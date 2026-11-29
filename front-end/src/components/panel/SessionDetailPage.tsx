@@ -311,7 +311,9 @@ export function SessionDetailPage({
             title={session.title}
             description={
               session.attendanceStatus === "absent"
-                ? "شما در این جلسه غایب بودید."
+                ? session.sessionDate || storedDateLabel(session.heldOn)
+                  ? `در ${session.sessionDate || storedDateLabel(session.heldOn)} کلاس تشکیل نشد.`
+                  : "شما در این جلسه غایب بودید."
                 : session.summary ===
                     "محتوای این جلسه پس از برگزاری کلاس فعال می‌شود."
                   ? session.homeworkTitle
@@ -322,7 +324,9 @@ export function SessionDetailPage({
           />
           {session.attendanceStatus === "absent" ? (
             <div className="mt-4 rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm leading-7 text-destructive">
-              شما در این جلسه غایب بودید و تکلیفی برایتان ثبت نشده است.
+              {session.sessionDate || storedDateLabel(session.heldOn)
+                ? `در ${session.sessionDate || storedDateLabel(session.heldOn)} کلاس تشکیل نشد و تکلیفی برایتان ثبت نشده است.`
+                : "شما در این جلسه غایب بودید و تکلیفی برایتان ثبت نشده است."}
             </div>
           ) : null}
         </div>

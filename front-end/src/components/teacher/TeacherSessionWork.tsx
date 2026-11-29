@@ -233,6 +233,43 @@ const statusLabel: Record<string, string> = {
   locked: "قفل",
 };
 
+const ABSENCE_DATE_KEY = "etude-teacher-absence-dates";
+
+function readAbsenceDates(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const parsed = JSON.parse(
+      window.sessionStorage.getItem(ABSENCE_DATE_KEY) || "{}",
+    ) as unknown;
+    if (!parsed || typeof parsed !== "object") return {};
+    return Object.fromEntries(
+      Object.entries(parsed).filter(
+        (entry): entry is [string, string] =>
+          typeof entry[0] === "string" && typeof entry[1] === "string",
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
+
+function rememberAbsenceDate(sessionId: string, iso: string) {
+  const next = { ...readAbsenceDates(), [sessionId]: iso.slice(0, 10) };
+  window.sessionStorage.setItem(ABSENCE_DATE_KEY, JSON.stringify(next));
+  return next;
+}
+
+function sessionOptionLabel(item: StudioStudentSession, draftHeldOn?: string) {
+  const raw = (item.heldOn || draftHeldOn || "").slice(0, 10);
+  const dated = raw ? formatJalali(raw, "") : "";
+  if (item.attendance === "absent") {
+    return `${dated || "بدون تاریخ"} · کلاس تشکیل نشد`;
+  }
+  const when = dated || (item.current ? "نوبت جاری" : "بدون تاریخ");
+  const access = teacherSessionStatus(item.attendance);
+  return `${when}${item.confirmed ? " · ثبت‌شده" : ""} · ${statusLabel[access]}`;
+}
+
 export function TeacherSessionWork({
   studentId,
   sessions,
@@ -267,6 +304,11 @@ export function TeacherSessionWork({
   const [error, setError] = useState<string | null>(null);
 
   const [heldOn, setHeldOn] = useState("");
+  const [absenceDates, setAbsenceDates] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setAbsenceDates(readAbsenceDates());
+  }, []);
 
   useEffect(() => {
     if (session?.heldOn) {
@@ -441,13 +483,16 @@ export function TeacherSessionWork({
   const mark = useMutation({
     mutationFn: (attendance: AttendanceStatus) => {
       if (!session) throw new Error("جلسه‌ای انتخاب نشده");
-      if (attendance !== "absent" && !heldOn) {
-        throw new Error("تاریخ برگزاری جلسه را وارد کنید.");
+      if (!heldOn) {
+        throw new Error("تاریخ این کلاس را وارد کنید.");
+      }
+      if (attendance === "absent") {
+        setAbsenceDates(rememberAbsenceDate(session.id, heldOn));
       }
       return studioApi.saveSessionWork(session.id, {
         studentId,
         attendance,
-        ...(attendance !== "absent" ? { heldOn } : {}),
+        heldOn,
         ...(term != null ? { term } : {}),
       });
     },
@@ -455,10 +500,15 @@ export function TeacherSessionWork({
       if (attendance === "absent" && session) {
         const nextId = nextOpenTeacherSessionId(sessions, session);
         onSessionIdChange(nextId ?? session.id);
+        const when = heldOn ? formatJalali(heldOn) : "";
         stay(
           nextId
-            ? "کلاس تشکیل نشد. جلسه بعد برای همین هنرجو باز شد."
-            : "کلاس تشکیل نشد. جلسه برای هنرجو باز می‌شود و پیام غیبت را می‌بیند؛ تکلیفی داده نمی‌شود.",
+            ? when
+              ? `در ${when} کلاس تشکیل نشد. جلسه بعد برای همین هنرجو باز شد.`
+              : "کلاس تشکیل نشد. جلسه بعد برای همین هنرجو باز شد."
+            : when
+              ? `در ${when} کلاس تشکیل نشد. جلسه برای هنرجو باز می‌شود و پیام غیبت را می‌بیند؛ تکلیفی داده نمی‌شود.`
+              : "کلاس تشکیل نشد. جلسه برای هنرجو باز می‌شود و پیام غیبت را می‌بیند؛ تکلیفی داده نمی‌شود.",
         );
       } else {
         if (session) onSessionIdChange(session.id);
@@ -469,7 +519,7 @@ export function TeacherSessionWork({
     onError: (err) => {
       setMessage(null);
       setError(
-        err instanceof Error && err.message === "تاریخ برگزاری جلسه را وارد کنید."
+        err instanceof Error && err.message === "تاریخ این کلاس را وارد کنید."
           ? err.message
           : audienceError(err, "ثبت حضور انجام نشد."),
       );
@@ -702,7 +752,7 @@ export function TeacherSessionWork({
     <div className="space-y-6">
       <WorkBlock
         title="تاریخ برگزاری"
-        hint="به‌جای شماره جلسه، تاریخ همان روزی را بزنید که کلاس تشکیل شده است."
+        hint="تاریخ همان روز را بزنید؛ چه کلاس تشکیل شده باشد چه نشده باشد."
       >
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] sm:items-end">
         <div>
@@ -723,19 +773,19 @@ export function TeacherSessionWork({
               <SelectValue placeholder="انتخاب نوبت" />
             </SelectTrigger>
             <SelectContent>
-              {sessions.map((item) => {
-                const access = teacherSessionStatus(item.attendance);
-                const when = item.heldOn
-                  ? formatJalali(item.heldOn)
-                  : item.current
-                    ? "نوبت جاری"
-                    : "بدون تاریخ";
-                return (
-                  <SelectItem key={item.id} value={item.id}>
-                    {`${when}${item.confirmed ? " · ثبت‌شده" : ""} · ${statusLabel[access]}`}
-                  </SelectItem>
-                );
-              })}
+              {sessions.map((item) => (
+                <SelectItem key={item.id} value={item.id}>
+                  {sessionOptionLabel(
+                    item,
+                    item.heldOn
+                      ? undefined
+                      : absenceDates[item.id] ||
+                        (item.id === session?.id && item.attendance === "absent"
+                          ? heldOn
+                          : undefined),
+                  )}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -760,7 +810,7 @@ export function TeacherSessionWork({
               <button
                 key={status.id}
                 type="button"
-                disabled={mark.isPending || (status.id !== "absent" && !heldOn)}
+                disabled={mark.isPending || !heldOn}
                 onClick={() => mark.mutate(status.id)}
                 className={cn(
                   "rounded-2xl px-3 py-2.5 text-sm font-medium ring-1 transition disabled:opacity-60",
@@ -782,8 +832,9 @@ export function TeacherSessionWork({
       {currentAttendance === "absent" ? (
         <div className="space-y-3">
           <p className="rounded-xl bg-rose-50 px-3 py-2.5 text-xs leading-6 text-rose-700">
-            کلاس تشکیل نشد. جلسه برای هنرجو باز می‌شود و پیام غیبت را می‌بیند؛
-            تکلیفی به او داده نمی‌شود.
+            {heldOn
+              ? `در ${formatJalali(heldOn)} کلاس تشکیل نشد. جلسه برای هنرجو باز می‌شود و پیام غیبت را می‌بیند؛ تکلیفی به او داده نمی‌شود.`
+              : "کلاس تشکیل نشد. جلسه برای هنرجو باز می‌شود و پیام غیبت را می‌بیند؛ تکلیفی به او داده نمی‌شود."}
           </p>
           {error ? (
             <p className="rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-700">

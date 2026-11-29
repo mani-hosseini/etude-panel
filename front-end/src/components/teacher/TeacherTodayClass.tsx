@@ -20,9 +20,10 @@ import { audienceError } from "@/lib/api/errors";
 import { studioApi, type StudioTodayStudent } from "@/lib/api/studio";
 import { studioKeys, useStudioTodayQuery } from "@/lib/api/studio-queries";
 import { toFa, toLatinDigits } from "@/lib/format";
-import { classDateLabel } from "@/lib/jalali";
+import { formatJalali } from "@/lib/jalali";
 import { teacherRoutes } from "@/lib/routes";
 import { studentDisplayName } from "@/lib/teacher-studio";
+import { cn } from "@/lib/utils";
 
 type RollStudent = StudioTodayStudent;
 
@@ -310,6 +311,13 @@ function MetaChip({
   );
 }
 
+function localTodayIso() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 function RollRow({
   student,
   index,
@@ -328,10 +336,28 @@ function RollRow({
     .map((item) => item.title)
     .filter(Boolean)
     .join(" · ");
+  const recorded =
+    student.sessionDate || formatJalali(student.sessionHeldOn, "");
+  const formed =
+    student.attendance === "absent"
+      ? false
+      : student.markedToday === true
+        ? Boolean(student.attendance)
+        : student.markedToday === false
+          ? false
+          : Boolean(recorded);
+  const missed = !formed;
+  const dateLabel = recorded || formatJalali(localTodayIso());
 
   return (
     <li>
-      <div className="group flex items-center gap-1 rounded-2xl transition hover:bg-brand-50/70 sm:gap-2">
+      <div
+        className={cn(
+          "group flex items-center gap-1 rounded-2xl transition sm:gap-2",
+          formed && "bg-emerald-50 ring-1 ring-emerald-200 hover:bg-emerald-100/70",
+          missed && "bg-rose-50 ring-1 ring-rose-200 hover:bg-rose-100/70",
+        )}
+      >
         <span className="w-7 shrink-0 text-center font-sans text-[11px] tabular-nums text-muted-foreground/80">
           {toFa(index + 1).padStart(2, "۰")}
         </span>
@@ -369,14 +395,24 @@ function RollRow({
               <span className="truncate text-[15px] font-semibold text-navy">
                 {name}
               </span>
+              <span
+                className={cn(
+                  "rounded-full px-2 py-0.5 text-[10px] font-medium",
+                  formed && "bg-emerald-100 text-emerald-800",
+                  missed && "bg-rose-100 text-rose-800",
+                  !formed && !missed && "bg-brand-50 text-brand",
+                )}
+              >
+                {dateLabel}
+                {formed
+                  ? " · تشکیل شد"
+                  : student.attendance === "absent"
+                    ? " · تشکیل نشد"
+                    : ""}
+              </span>
               <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                 سطح {toFa(student.level)}
               </span>
-              {student.sessionId ? (
-                <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand">
-                  {student.sessionDate || classDateLabel(student.sessionHeldOn)}
-                </span>
-              ) : null}
             </span>
             <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
               <Music2 className="size-3 shrink-0 opacity-60" strokeWidth={1.75} />

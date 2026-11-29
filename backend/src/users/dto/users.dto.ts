@@ -16,6 +16,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
+import { PERSIAN_NAME_PATTERN } from '../../common/utils/mappers';
 
 export class ListUsersQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ enum: Role })
@@ -52,16 +53,16 @@ export class UpdateUserDto {
   @ApiPropertyOptional({ example: 'آوا' })
   @IsOptional()
   @IsString()
-  @Matches(/^[\u0600-\u06FF\u200c\s]{2,40}$/, {
-    message: 'نام باید فارسی و بین ۲ تا ۴۰ کاراکتر باشد.',
+  @Matches(PERSIAN_NAME_PATTERN, {
+    message: 'نام باید فارسی و بین ۲ تا ۸۰ کاراکتر باشد. پرانتز مجاز است.',
   })
   firstName?: string;
 
   @ApiPropertyOptional({ example: 'محمدی' })
   @IsOptional()
   @IsString()
-  @Matches(/^[\u0600-\u06FF\u200c\s]{2,40}$/, {
-    message: 'نام خانوادگی باید فارسی و بین ۲ تا ۴۰ کاراکتر باشد.',
+  @Matches(PERSIAN_NAME_PATTERN, {
+    message: 'نام خانوادگی باید فارسی و بین ۲ تا ۸۰ کاراکتر باشد. پرانتز مجاز است.',
   })
   lastName?: string;
 

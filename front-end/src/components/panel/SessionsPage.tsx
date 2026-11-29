@@ -236,7 +236,9 @@ export function SessionsPage({ courseId }: { courseId?: string } = {}) {
                     )}
                   >
                     {session.attendanceStatus === "absent"
-                      ? "شما در این جلسه غایب بودید و تکلیفی برایتان ثبت نشده است."
+                      ? sessionWhen && sessionWhen !== "تاریخ ثبت نشده"
+                        ? `در ${sessionWhen} کلاس تشکیل نشد و تکلیفی برایتان ثبت نشده است.`
+                        : "شما در این جلسه غایب بودید و تکلیفی برایتان ثبت نشده است."
                       : clickable &&
                           (session.summary ===
                             "محتوای این جلسه پس از برگزاری کلاس فعال می‌شود." ||

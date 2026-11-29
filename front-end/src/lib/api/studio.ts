@@ -185,6 +185,7 @@ export type StudioTodayStudent = {
   sessionDate?: string | null;
   sessionTitle: string;
   attendance: string | null;
+  markedToday?: boolean;
   nextSessionNumber: number | null;
   nextHomework: Array<{ category: string; title: string }>;
 };
@@ -371,6 +372,7 @@ export const studioApi = {
   saveSessionWork: (sessionId: string, body: {
     studentId?: string;
     attendance?: string;
+    heldOn?: string;
     homeworkTitle?: string;
     homeworkSource?: string;
     homeworkNote?: string;

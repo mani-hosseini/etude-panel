@@ -1,4 +1,8 @@
-const PERSIAN_NAME_REGEX = /^[\u0600-\u06FF\u200c\s]{2,40}$/;
+/** Persian letters, ZWNJ, spaces, and parentheses for names like «مانی (علی)». */
+export const PERSIAN_NAME_PATTERN =
+  /^[\u0600-\u06FF\u200c\s()（）﴾﴿]{2,80}$/;
+
+const PERSIAN_NAME_REGEX = PERSIAN_NAME_PATTERN;
 
 export function isPersianName(value: string): boolean {
   return PERSIAN_NAME_REGEX.test(value.trim());

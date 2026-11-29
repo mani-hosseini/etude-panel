@@ -29,7 +29,7 @@ export function isTeacherSession(session: EtudeSession | null | undefined) {
 
 const STORAGE_KEY = "etude-panel-session-v2";
 
-const persianNameRegex = /^[\u0600-\u06FF\u200c\s]{2,40}$/;
+const persianNameRegex = /^[\u0600-\u06FF\u200c\s()（）﴾﴿]{2,80}$/;
 
 const listeners = new Set<() => void>();
 let cachedRaw: string | null | undefined;

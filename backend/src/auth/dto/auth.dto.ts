@@ -11,9 +11,12 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { Match } from '../../common/decorators/match.decorator';
-import { normalizeNationalId } from '../../common/utils/mappers';
+import {
+  normalizeNationalId,
+  PERSIAN_NAME_PATTERN,
+} from '../../common/utils/mappers';
 
-const PERSIAN_NAME = /^[\u0600-\u06FF\u200c\s]{2,40}$/;
+const PERSIAN_NAME = PERSIAN_NAME_PATTERN;
 const NATIONAL_ID = /^\d{8,16}$/;
 
 function emptyToUndefined(value: unknown) {
@@ -46,7 +49,7 @@ export class LoginDto {
   @IsString()
   @IsNotEmpty()
   @Matches(PERSIAN_NAME, {
-    message: 'نام باید فارسی و بین ۲ تا ۴۰ کاراکتر باشد.',
+    message: 'نام باید فارسی و بین ۲ تا ۸۰ کاراکتر باشد. پرانتز مجاز است.',
   })
   firstName?: string;
 
@@ -59,7 +62,7 @@ export class LoginDto {
   @IsString()
   @IsNotEmpty()
   @Matches(PERSIAN_NAME, {
-    message: 'نام خانوادگی باید فارسی و بین ۲ تا ۴۰ کاراکتر باشد.',
+    message: 'نام خانوادگی باید فارسی و بین ۲ تا ۸۰ کاراکتر باشد. پرانتز مجاز است.',
   })
   lastName?: string;
 
@@ -76,7 +79,7 @@ export class RegisterDto {
   @IsString()
   @IsNotEmpty()
   @Matches(PERSIAN_NAME, {
-    message: 'نام باید فارسی و بین ۲ تا ۴۰ کاراکتر باشد.',
+    message: 'نام باید فارسی و بین ۲ تا ۸۰ کاراکتر باشد. پرانتز مجاز است.',
   })
   firstName!: string;
 
@@ -84,7 +87,7 @@ export class RegisterDto {
   @IsString()
   @IsNotEmpty()
   @Matches(PERSIAN_NAME, {
-    message: 'نام خانوادگی باید فارسی و بین ۲ تا ۴۰ کاراکتر باشد.',
+    message: 'نام خانوادگی باید فارسی و بین ۲ تا ۸۰ کاراکتر باشد. پرانتز مجاز است.',
   })
   lastName!: string;
 
@@ -110,7 +113,7 @@ export class RegisterStudentDto {
   @IsString()
   @IsNotEmpty()
   @Matches(PERSIAN_NAME, {
-    message: 'نام باید فارسی و بین ۲ تا ۴۰ کاراکتر باشد.',
+    message: 'نام باید فارسی و بین ۲ تا ۸۰ کاراکتر باشد. پرانتز مجاز است.',
   })
   firstName!: string;
 
@@ -118,7 +121,7 @@ export class RegisterStudentDto {
   @IsString()
   @IsNotEmpty()
   @Matches(PERSIAN_NAME, {
-    message: 'نام خانوادگی باید فارسی و بین ۲ تا ۴۰ کاراکتر باشد.',
+    message: 'نام خانوادگی باید فارسی و بین ۲ تا ۸۰ کاراکتر باشد. پرانتز مجاز است.',
   })
   lastName!: string;
 
@@ -163,7 +166,7 @@ export class RegisterTeacherDto {
   @IsString()
   @IsNotEmpty()
   @Matches(PERSIAN_NAME, {
-    message: 'نام باید فارسی و بین ۲ تا ۴۰ کاراکتر باشد.',
+    message: 'نام باید فارسی و بین ۲ تا ۸۰ کاراکتر باشد. پرانتز مجاز است.',
   })
   firstName!: string;
 
@@ -171,7 +174,7 @@ export class RegisterTeacherDto {
   @IsString()
   @IsNotEmpty()
   @Matches(PERSIAN_NAME, {
-    message: 'نام خانوادگی باید فارسی و بین ۲ تا ۴۰ کاراکتر باشد.',
+    message: 'نام خانوادگی باید فارسی و بین ۲ تا ۸۰ کاراکتر باشد. پرانتز مجاز است.',
   })
   lastName!: string;
 

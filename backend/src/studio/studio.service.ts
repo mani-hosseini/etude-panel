@@ -476,6 +476,7 @@ export class StudioService {
       );
     }
 
+    const todayKey = tehranIsoDate(new Date());
     const classes = todaySlots.map((slot) => {
       const courseSessions = sessionsBySlug.get(slot.courseId) ?? [];
       const roster = slot.studentIds
@@ -488,9 +489,29 @@ export class StudioService {
             markByKey,
             cursorByStudentCourse,
           );
-          const mark = work
-            ? markByKey.get(`${student.id}:${work.id}`)
-            : undefined;
+          const todayMarked = courseSessions
+            .map((session) => ({
+              session,
+              mark: markByKey.get(`${student.id}:${session.id}`),
+            }))
+            .filter(
+              (
+                item,
+              ): item is {
+                session: (typeof courseSessions)[number];
+                mark: NonNullable<(typeof item)['mark']>;
+              } =>
+                Boolean(item.mark) &&
+                tehranIsoDate(item.mark!.updatedAt) === todayKey,
+            )
+            .sort(
+              (a, b) =>
+                b.mark.updatedAt.getTime() - a.mark.updatedAt.getTime(),
+            )[0];
+          const shown = todayMarked?.session ?? work;
+          const mark =
+            todayMarked?.mark ??
+            (work ? markByKey.get(`${student.id}:${work.id}`) : undefined);
           const attendance = mark?.status.toLowerCase() ?? null;
           const sessionHeldOn = mark?.heldOn
             ? mark.heldOn.toISOString().slice(0, 10)
@@ -517,12 +538,13 @@ export class StudioService {
             piece: student.piece,
             stars: student.stars,
             avatarUrl: student.avatarUrl ?? null,
-            sessionId: work?.id ?? null,
-            sessionNumber: work?.number ?? null,
+            sessionId: shown?.id ?? null,
+            sessionNumber: shown?.number ?? null,
             sessionHeldOn,
             sessionDate: formatIsoAsJalali(sessionHeldOn),
-            sessionTitle: work?.title ?? '',
+            sessionTitle: shown?.title ?? '',
             attendance,
+            markedToday: Boolean(todayMarked),
             nextSessionNumber: next?.number ?? null,
             nextHomework,
           };
@@ -589,10 +611,13 @@ export class StudioService {
   }
 
   async markTodayAttendance(teacherId: string, dto: MarkTodayAttendanceDto) {
+    const heldOn = tehranIsoDate(new Date());
     for (const mark of dto.marks) {
       await this.saveSessionWork(teacherId, mark.sessionId, {
         studentId: mark.studentId,
         attendance: mark.status,
+        heldOn,
+        ...(mark.term != null ? { term: mark.term } : {}),
       });
     }
     return this.todayRoster(teacherId);
@@ -988,11 +1013,12 @@ export class StudioService {
         );
       }
       const held = classWasHeld(dto.attendance);
-      if (held && !dto.heldOn) {
-        throw new BadRequestException('تاریخ برگزاری جلسه را وارد کنید.');
+      const recordsDate =
+        held || dto.attendance === AttendanceStatus.ABSENT;
+      if (recordsDate && !dto.heldOn) {
+        throw new BadRequestException('تاریخ این کلاس را وارد کنید.');
       }
-      const heldOn =
-        held && dto.heldOn ? this.parseHeldOn(dto.heldOn) : null;
+      const heldOn = dto.heldOn ? this.parseHeldOn(dto.heldOn) : null;
       await this.prisma.attendanceRecord.upsert({
         where: {
           courseId_studentId_meetingKey_term: {
@@ -1913,11 +1939,14 @@ export class StudioService {
         title: session.title,
         status,
         dateLabel:
-          status === 'available' && session.dateLabel === 'قفل'
+          (attendance?.heldOn
+            ? formatIsoAsJalali(attendance.heldOn.toISOString().slice(0, 10))
+            : null) ??
+          (status === 'available' && session.dateLabel === 'قفل'
             ? 'امروز'
             : status === 'locked'
               ? 'قفل'
-              : session.dateLabel,
+              : session.dateLabel),
         homeworkTitle: session.homeworkTitle,
         homeworkSource: session.homeworkSource,
         homeworkNote: session.homeworkNote,

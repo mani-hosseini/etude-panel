@@ -1623,7 +1623,7 @@ export class CatalogService {
       slideCount,
       attachmentCount,
       durationLabel: session.durationLabel,
-      dateLabel: session.dateLabel,
+      dateLabel: formatIsoAsJalali(heldOn) ?? session.dateLabel,
       timeLabel: formatTimeRange(
         session.timeStart,
         session.timeEnd,
