@@ -12,6 +12,7 @@ import {
   CalendarDays,
   Headset,
   PhoneCall,
+  Piano,
   ScrollText,
   Sparkles,
   Users,
@@ -81,6 +82,12 @@ const navItems = [
     label: "پشتیبانی",
     description: "تیکت هنرجو بر اساس واحد",
     icon: Headset,
+  },
+  {
+    href: adminRoutes.sales,
+    label: "فروش",
+    description: "پیانوهای فروخته‌شده",
+    icon: Piano,
   },
 ] as const;
 

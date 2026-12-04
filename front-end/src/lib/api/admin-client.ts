@@ -1,4 +1,5 @@
 import type { PaginationMeta } from "@/lib/api/http";
+import type { PianoSale } from "@/lib/piano-sales";
 import { adminHttp } from "@/lib/api/admin-tokens";
 import { fileUploadFormData } from "@/lib/api/upload-form";
 import type {
@@ -1009,6 +1010,22 @@ export const adminApi = {
     adminHttp.requestData<SupportTicket>(`/admin/support/tickets/${id}`, {
       method: "PATCH",
       body: { status },
+    }),
+
+  pianoSales: () =>
+    adminHttp.requestData<{ sales: PianoSale[] }>("/admin/piano-sales"),
+
+  createPianoSale: (
+    body: Omit<PianoSale, "id" | "createdAt">,
+  ) =>
+    adminHttp.requestData<PianoSale>("/admin/piano-sales", {
+      method: "POST",
+      body,
+    }),
+
+  deletePianoSale: (id: string) =>
+    adminHttp.requestData<{ deleted: boolean }>(`/admin/piano-sales/${id}`, {
+      method: "DELETE",
     }),
 };
 

@@ -56,6 +56,7 @@ function resolveTitle(pathname: string) {
   }
   if (pathname.startsWith(adminRoutes.logs)) return "لاگ";
   if (pathname.startsWith(adminRoutes.calendar)) return "تقویم";
+  if (pathname.startsWith(adminRoutes.sales)) return "فروش";
   return (
     mobileNav.find((item) => isNavActive(pathname, item.href))?.label ??
     "صفحه اصلی"

@@ -116,6 +116,7 @@ export const adminRoutes = {
   supportTicket: (id: string) => `/admin/support/${id}`,
   logs: "/admin/logs",
   calendar: "/admin/calendar",
+  sales: "/admin/sales",
 } as const;
 
 export function isNavActive(pathname: string, href: string): boolean {

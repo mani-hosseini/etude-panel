@@ -32,6 +32,7 @@ export const adminQueryKeys = {
   exams: (params: ListExamsParams) => ["admin", "exams", params] as const,
   exam: (id: string) => ["admin", "exam", id] as const,
   leads: ["admin", "leads"] as const,
+  pianoSales: ["admin", "piano-sales"] as const,
   lead: (id: string) => ["admin", "lead", id] as const,
   tasks: ["admin", "tasks"] as const,
   supportTickets: (params: AdminSupportListParams = {}) =>

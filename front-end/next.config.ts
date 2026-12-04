@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const apiProxyTarget = process.env.API_PROXY_TARGET?.replace(/\/$/, "");
+const salesProxyTarget = process.env.SALES_API_PROXY_TARGET?.replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
   serverExternalPackages: [
@@ -16,8 +17,22 @@ const nextConfig: NextConfig = {
     proxyClientMaxBodySize: "12mb",
   },
   async rewrites() {
-    if (!apiProxyTarget) return [];
+    const rules: { source: string; destination: string }[] = [];
+    if (salesProxyTarget) {
+      rules.push(
+        {
+          source: "/api/v1/admin/piano-sales",
+          destination: `${salesProxyTarget}/api/v1/admin/piano-sales`,
+        },
+        {
+          source: "/api/v1/admin/piano-sales/:path*",
+          destination: `${salesProxyTarget}/api/v1/admin/piano-sales/:path*`,
+        },
+      );
+    }
+    if (!apiProxyTarget) return rules;
     return [
+      ...rules,
       {
         source: "/api/v1/:path*",
         destination: `${apiProxyTarget}/api/v1/:path*`,

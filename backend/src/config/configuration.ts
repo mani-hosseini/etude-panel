@@ -115,6 +115,10 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsString()
   GAPGPT_BASE_URL?: string;
+
+  @IsOptional()
+  @IsString()
+  AUTH_INTROSPECT_URL?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>) {
@@ -164,6 +168,7 @@ export default () => ({
     apiKey: process.env.GEMINI_API_KEY?.trim() || '',
     model: process.env.GEMINI_MODEL?.trim() || 'gemini-3.6-flash',
   },
+  authIntrospectUrl: process.env.AUTH_INTROSPECT_URL?.trim() || '',
   gapgpt: {
     apiKey: process.env.GAPGPT_API_KEY?.trim() || '',
     model: process.env.GAPGPT_MODEL?.trim() || 'gapgpt-qwen-3.5',
