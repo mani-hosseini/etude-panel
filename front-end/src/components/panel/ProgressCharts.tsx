@@ -19,9 +19,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePathProgressQuery } from "@/lib/api/queries";
 import type { PathTrackStat } from "@/lib/api/types";
-import { toFa } from "@/lib/format";
+import { useI18n, type Translate } from "@/i18n/I18nProvider";
+import { presentText } from "@/lib/format";
 import { classDateLabel } from "@/lib/jalali";
-import { PATH_TRACKS } from "@/lib/piano-path";
+import { PATH_TRACKS, trackLabel, type PathTrackKey } from "@/lib/piano-path";
+import type { Locale } from "@/i18n/types";
 
 const BRAND = "#0047ff";
 const MUTED = "#dbe4ff";
@@ -33,16 +35,18 @@ const TRACK_COLORS: Record<string, string> = {
   piece: "#ff7ab6",
 };
 
-const barConfig = {
-  score: { label: "میانگین امتیاز", color: BRAND },
-} satisfies ChartConfig;
+function scoreBarConfig(tx: Translate): ChartConfig {
+  return { score: { label: tx("میانگین امتیاز", "Average score"), color: BRAND } };
+}
 
-const sessionBarConfig = {
-  technique: { label: "تکنیک", color: TRACK_COLORS.technique },
-  theory: { label: "تئوری موسیقی", color: TRACK_COLORS.theory },
-  solfege: { label: "سلفژ", color: TRACK_COLORS.solfege },
-  piece: { label: "قطعه", color: TRACK_COLORS.piece },
-} satisfies ChartConfig;
+function sessionBarConfig(locale: Locale): ChartConfig {
+  return {
+    technique: { label: trackLabel("technique", locale), color: TRACK_COLORS.technique },
+    theory: { label: trackLabel("theory", locale), color: TRACK_COLORS.theory },
+    solfege: { label: trackLabel("solfege", locale), color: TRACK_COLORS.solfege },
+    piece: { label: trackLabel("piece", locale), color: TRACK_COLORS.piece },
+  };
+}
 
 function fallbackStats(
   tracks?: {
@@ -79,18 +83,28 @@ function ScoreTooltip({
   label?: string;
   count?: number;
 }) {
+  const { tx, digits, fill } = useI18n();
   return (
     <div className="flex w-full items-center justify-between gap-4">
       <span className="text-muted-foreground">
         {label}
-        {count ? ` · ${toFa(count)} جلسه` : ""}
+        {count
+          ? ` · ${fill(
+              count === 1
+                ? tx("{count} جلسه", "{count} session")
+                : tx("{count} جلسه", "{count} sessions"),
+              { count: digits(count) },
+            )}`
+          : ""}
       </span>
-      <span className="font-mono font-medium tabular-nums">{toFa(value)}</span>
+      <span className="font-mono font-medium tabular-nums">{digits(value)}</span>
     </div>
   );
 }
 
 export function PracticeAreaChart() {
+  const { tx, digits, locale, fill } = useI18n();
+  const bars = sessionBarConfig(locale);
   const { query, stats } = useTrackStats();
   const sessionNumbers = [
     ...new Set(
@@ -110,15 +124,16 @@ export function PracticeAreaChart() {
     const point: Record<string, number | string> = {
       label:
         number > 0
-          ? stats
-              .flatMap((item) => item.sessions)
-              .find((row) => row.sessionNumber === number)?.sessionDate ||
-            classDateLabel(
-              stats
+          ? (() => {
+              const row = stats
                 .flatMap((item) => item.sessions)
-                .find((row) => row.sessionNumber === number)?.heldOn,
-            )
-          : "سایر",
+                .find((item) => item.sessionNumber === number);
+              const raw = row?.sessionDate || classDateLabel(row?.heldOn);
+              return raw === "تاریخ ثبت نشده"
+                ? tx("تاریخ ثبت نشده", "Date not recorded")
+                : presentText(raw, locale);
+            })()
+          : tx("سایر", "Other"),
     };
     for (const track of stats) {
       const hit = track.sessions.find((row) =>
@@ -138,9 +153,14 @@ export function PracticeAreaChart() {
   return (
     <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-navy text-white shadow-lift">
       <div className="px-4 pt-4 sm:px-5 sm:pt-5">
-        <h3 className="text-sm font-semibold tracking-tight">میانگین چهار محور</h3>
+        <h3 className="text-sm font-semibold tracking-tight">
+          {tx("میانگین چهار محور", "Average across four areas")}
+        </h3>
         <p className="mt-1 text-xs text-white/50">
-          نمرهٔ هر محور در هر جلسه؛ محور بدون نمره در آن جلسه خالی می‌ماند
+          {tx(
+            "نمرهٔ هر محور در هر جلسه؛ محور بدون نمره در آن جلسه خالی می‌ماند",
+            "Each area’s score in every session. An area with no score stays blank for that session.",
+          )}
         </p>
       </div>
       <div className="grid grid-cols-2 gap-2 px-4 pt-3 sm:grid-cols-4 sm:px-5 sm:pt-4">
@@ -154,15 +174,22 @@ export function PracticeAreaChart() {
                 className="size-1.5 shrink-0 rounded-full"
                 style={{ background: TRACK_COLORS[track.key] }}
               />
-              <span className="truncate">{track.label}</span>
+              <span className="truncate">
+                {trackLabel(track.key as PathTrackKey, locale)}
+              </span>
             </p>
             <p className="mt-1 font-sans text-base font-semibold tabular-nums">
-              {toFa(track.average)}
+              {digits(track.average)}
             </p>
             <p className="mt-0.5 text-[10px] text-white/40">
               {track.count > 0
-                ? `${toFa(track.count)} جلسه`
-                : "بدون نمره"}
+                ? fill(
+                    track.count === 1
+                      ? tx("{count} جلسه", "{count} session")
+                      : tx("{count} جلسه", "{count} sessions"),
+                    { count: digits(track.count) },
+                  )
+                : tx("بدون نمره", "No score")}
             </p>
           </div>
         ))}
@@ -170,11 +197,14 @@ export function PracticeAreaChart() {
       <div className="h-[180px] w-full min-w-0 px-1 pb-2 pt-2 sm:h-[220px] sm:px-2 sm:pb-3">
         {data.length === 0 ? (
           <div className="flex h-full items-center justify-center px-6 text-center text-xs text-white/45">
-            هنوز امتیازی از استاد ثبت نشده. با اولین نمره، نمودار جلسات پر می‌شود.
+            {tx(
+              "هنوز امتیازی از استاد ثبت نشده. با اولین نمره، نمودار جلسات پر می‌شود.",
+              "No score from your teacher yet. The session chart fills in with the first score.",
+            )}
           </div>
         ) : (
           <ChartContainer
-            config={sessionBarConfig}
+            config={bars}
             className="aspect-auto h-full w-full [&_.recharts-cartesian-axis-tick_text]:fill-white/45 [&_.recharts-cartesian-grid_line]:stroke-white/10"
           >
             <BarChart
@@ -195,7 +225,7 @@ export function PracticeAreaChart() {
                 tickLine={false}
                 axisLine={false}
                 width={28}
-                tickFormatter={(value) => toFa(Number(value))}
+                tickFormatter={(value) => digits(Number(value))}
               />
               <ChartTooltip
                 cursor={{ fill: "rgba(255,255,255,0.06)" }}
@@ -204,10 +234,9 @@ export function PracticeAreaChart() {
                     formatter={(value, name) => (
                       <ScoreTooltip
                         value={Number(value)}
-                        label={
-                          sessionBarConfig[name as keyof typeof sessionBarConfig]
-                            ?.label ?? String(name)
-                        }
+                        label={String(
+                          bars[name as keyof typeof bars]?.label ?? name,
+                        )}
                       />
                     )}
                   />
@@ -231,10 +260,12 @@ export function PracticeAreaChart() {
 }
 
 export function AssignmentBarChart() {
+  const { tx, digits, locale } = useI18n();
+  const bars = scoreBarConfig(tx);
   const { query, stats } = useTrackStats();
   const data = stats.map((track) => ({
     key: track.key,
-    label: track.label,
+    label: trackLabel(track.key as PathTrackKey, locale),
     score: track.average,
     count: track.count,
   }));
@@ -247,14 +278,17 @@ export function AssignmentBarChart() {
     <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card">
       <div className="px-4 pt-4 sm:px-5 sm:pt-5">
         <h3 className="text-sm font-semibold tracking-tight text-navy">
-          امتیاز اجرا بر محور
+          {tx("امتیاز اجرا بر محور", "Performance score by area")}
         </h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          میانگین نمرهٔ هر محور در تمام جلسات؛ محور بدون نمره صفر می‌ماند
+          {tx(
+            "میانگین نمرهٔ هر محور در تمام جلسات؛ محور بدون نمره صفر می‌ماند",
+            "The average score for each area across all sessions. An area with no score stays at zero.",
+          )}
         </p>
       </div>
       <div className="h-[200px] w-full min-w-0 px-1 pb-2 sm:h-[280px] sm:px-2 sm:pb-3">
-        <ChartContainer config={barConfig} className="aspect-auto h-full w-full">
+        <ChartContainer config={bars} className="aspect-auto h-full w-full">
           <BarChart data={data} margin={{ left: 4, right: 4, top: 24, bottom: 0 }}>
             <CartesianGrid vertical={false} />
             <XAxis
@@ -270,7 +304,7 @@ export function AssignmentBarChart() {
               tickLine={false}
               axisLine={false}
               width={28}
-              tickFormatter={(value) => toFa(Number(value))}
+              tickFormatter={(value) => digits(Number(value))}
             />
             <ChartTooltip
               cursor={false}
@@ -302,7 +336,7 @@ export function AssignmentBarChart() {
               <LabelList
                 dataKey="score"
                 position="top"
-                formatter={(value: number | string) => toFa(Number(value))}
+                formatter={(value: number | string) => digits(Number(value))}
                 className="fill-navy text-[11px]"
               />
             </Bar>

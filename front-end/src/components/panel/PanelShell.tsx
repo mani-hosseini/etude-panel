@@ -1,26 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
 import { IranClock } from "@/components/calendar/IranClock";
-
-const MusicAssistant = dynamic(
-  () =>
-    import("@/components/panel/MusicAssistant").then(
-      (mod) => mod.MusicAssistant,
-    ),
-  { ssr: false },
-);
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { PanelSidebar } from "@/components/panel/PanelSidebar";
 import { SupportBell } from "@/components/panel/support/SupportBell";
-import { copy } from "@/constants/copy";
 import { mobileNavItems, panelNavItems } from "@/constants/panel-nav";
+import { useI18n } from "@/i18n/I18nProvider";
 import { useDashboardQuery } from "@/lib/api/queries";
+import { presentText } from "@/lib/format";
 import { isNavActive } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +24,7 @@ type PanelShellProps = {
 
 export function PanelShell({ studentName, children }: PanelShellProps) {
   const pathname = usePathname();
+  const { m, fill, locale } = useI18n();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [pathForMenu, setPathForMenu] = useState(pathname);
@@ -55,9 +49,10 @@ export function PanelShell({ studentName, children }: PanelShellProps) {
     scrollerRef.current?.scrollTo(0, 0);
   }, [pathname]);
 
-  const title =
-    panelNavItems.find((item) => isNavActive(pathname, item.href))?.label ??
-    copy.nav.dashboard;
+  const activeNav = panelNavItems.find((item) =>
+    isNavActive(pathname, item.href),
+  );
+  const title = activeNav ? m.nav[activeNav.labelKey] : m.nav.home;
 
   return (
     <div className="h-dvh overflow-hidden bg-background">
@@ -77,7 +72,7 @@ export function PanelShell({ studentName, children }: PanelShellProps) {
                   type="button"
                   className="inline-flex size-10 items-center justify-center rounded-xl border border-border bg-white text-navy shadow-sm lg:hidden"
                   onClick={() => setOpen(true)}
-                  aria-label="باز کردن منو"
+                  aria-label={m.openMenu}
                 >
                   <Menu className="size-5" strokeWidth={1.75} />
                 </button>
@@ -85,7 +80,7 @@ export function PanelShell({ studentName, children }: PanelShellProps) {
                   <EtudeLogo size={34} priority />
                   <div className="min-w-0">
                     <p className="font-display text-xs font-bold tracking-[0.18em] text-brand">
-                      {copy.brand}
+                      {m.brand}
                     </p>
                     <p className="truncate text-[11px] text-muted-foreground">
                       {title}
@@ -93,19 +88,22 @@ export function PanelShell({ studentName, children }: PanelShellProps) {
                   </div>
                 </div>
                 <div className="hidden lg:block">
-                  <p className="text-xs text-muted-foreground">پنل هنرجو</p>
+                  <p className="text-xs text-muted-foreground">{m.studentPanel}</p>
                   <h1 key={title} className="page-title-in text-lg font-bold text-navy">
                     {title}
                   </h1>
                 </div>
               </div>
               <div className="flex items-center gap-2">
+                <LanguageSwitcher />
                 <IranClock audience="panel" />
                 {nextLesson ? (
                   <div className="hidden max-w-[min(100%,18rem)] items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 ring-1 ring-brand-100 sm:flex">
                     <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-brand" />
                     <span className="truncate">
-                      {`کلاس بعدی: ${nextLesson.title}`}
+                      {fill(m.nextClass, {
+                        title: presentText(nextLesson.title, locale),
+                      })}
                     </span>
                   </div>
                 ) : null}
@@ -121,7 +119,7 @@ export function PanelShell({ studentName, children }: PanelShellProps) {
           </main>
 
           <footer className="hidden border-t border-border/70 px-8 py-4 text-center text-xs text-muted-foreground lg:block">
-            {copy.copyright}
+            {m.copyright}
           </footer>
 
           <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
@@ -145,7 +143,7 @@ export function PanelShell({ studentName, children }: PanelShellProps) {
                       )}
                       strokeWidth={active ? 2 : 1.75}
                     />
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate">{m.nav[item.labelKey]}</span>
                   </Link>
                 );
               })}
@@ -153,23 +151,22 @@ export function PanelShell({ studentName, children }: PanelShellProps) {
           </nav>
         </div>
       </div>
-      <MusicAssistant />
 
       {open ? (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
             className="fade-in absolute inset-0 bg-navy/45"
-            aria-label="بستن منو"
+            aria-label={m.closeMenu}
             onClick={() => setOpen(false)}
           />
-          <div className="drawer-in absolute inset-y-0 right-0 flex w-[min(88vw,300px)] flex-col overflow-hidden shadow-2xl">
-            <div className="absolute left-3 top-3 z-10">
+          <div className="drawer-in absolute inset-y-0 start-0 flex w-[min(88vw,300px)] flex-col overflow-hidden shadow-2xl">
+            <div className="absolute end-3 top-3 z-10">
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 className="rounded-lg bg-white/10 p-2 text-white/90 ring-1 ring-white/15 backdrop-blur"
-                aria-label="بستن"
+                aria-label={m.close}
               >
                 <X className="size-5" />
               </button>

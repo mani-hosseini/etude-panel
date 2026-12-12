@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useI18n } from "@/i18n/I18nProvider";
 import { ApiError } from "@/lib/api/client";
 import { audienceError } from "@/lib/api/errors";
 import {
@@ -24,7 +25,7 @@ import {
   type StudioStudentSession,
 } from "@/lib/api/studio";
 import { studioKeys } from "@/lib/api/studio-queries";
-import { toFa, toLatinDigits } from "@/lib/format";
+import { toLatinDigits } from "@/lib/format";
 import { calendarApi } from "@/lib/api/calendar";
 import { buildLocalNow } from "@/lib/calendar/local";
 import { formatJalali } from "@/lib/jalali";
@@ -38,9 +39,28 @@ import { announceSaved } from "@/lib/save-feedback";
 import { cn } from "@/lib/utils";
 
 const CLASS_MARKS = [
-  { id: "present", label: "کلاس تشکیل شد" },
-  { id: "absent", label: "کلاس تشکیل نشد" },
+  { id: "present" },
+  { id: "offline" },
+  { id: "absent" },
 ] as const;
+
+const CATEGORY_LABELS: Record<string, [string, string]> = {
+  تکنیک: ["تکنیک", "Technique"],
+  هانون: ["هانون", "Hanon"],
+  گام: ["گام", "Scales"],
+  تئوری: ["تئوری", "Theory"],
+  "تئوری موسیقی": ["تئوری موسیقی", "Music theory"],
+  سلفژ: ["سلفژ", "Solfège"],
+  قطعه: ["قطعه", "Piece"],
+};
+
+function categoryLabel(
+  category: string,
+  tx: (fa: string, en: string) => string,
+) {
+  const pair = CATEGORY_LABELS[category];
+  return pair ? tx(pair[0], pair[1]) : category;
+}
 
 const AXES = ["تکنیک", "تئوری موسیقی", "قطعه", "سلفژ"] as const;
 type Axis = (typeof AXES)[number];
@@ -52,6 +72,28 @@ const MAX_LESSONS = 8;
 
 const TITLES_STORAGE_KEY = "etude-exercise-titles-v1";
 const LAST_TITLES_KEY = "etude-last-exercise-titles-v1";
+
+const BOOK_EN: Record<string, string> = {
+  بیر: "Beyer",
+  "چرنی ۵۹۹": "Czerny 599",
+  "چرنی ۲۹۹": "Czerny 299",
+  "کلاسیک فاوریز": "Classics Favorites",
+  "گام و آرپژ": "Scales and arpeggios",
+  "تئوری موسیقی پرویز منصوری": "Parviz Mansouri, music theory",
+  "کتاب هارمونی دوبوفسکی": "Dubovsky harmony",
+  پوزولی: "Pozzoli",
+  فونتن: "Fonteneau",
+};
+
+function exerciseLabel(value: string, locale: "fa" | "en") {
+  if (locale !== "en") return value;
+  if (BOOK_EN[value]) return BOOK_EN[value];
+  return value
+    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/درس\s*/g, "Lesson ")
+    .replace(/کلاس بعد/g, "Next class")
+    .replace(/،/g, ",");
+}
 
 const DEFAULT_TITLES: Record<Axis, string[]> = {
   تکنیک: ["بیر", "چرنی ۵۹۹", "چرنی ۲۹۹", "کلاسیک فاوریز", "گام و آرپژ"],
@@ -227,10 +269,12 @@ function collectItems(drafts: Drafts) {
 
 type AttendanceStatus = (typeof CLASS_MARKS)[number]["id"];
 
-const statusLabel: Record<string, string> = {
-  available: "در دسترس",
-  upcoming: "به‌زودی",
-  locked: "قفل",
+type SessionLabelCopy = {
+  noDate: string;
+  missed: string;
+  current: string;
+  saved: string;
+  access: Record<string, string>;
 };
 
 const ABSENCE_DATE_KEY = "etude-teacher-absence-dates";
@@ -259,15 +303,20 @@ function rememberAbsenceDate(sessionId: string, iso: string) {
   return next;
 }
 
-function sessionOptionLabel(item: StudioStudentSession, draftHeldOn?: string) {
+function sessionOptionLabel(
+  item: StudioStudentSession,
+  draftHeldOn: string | undefined,
+  copy: SessionLabelCopy,
+  locale: "fa" | "en",
+) {
   const raw = (item.heldOn || draftHeldOn || "").slice(0, 10);
-  const dated = raw ? formatJalali(raw, "") : "";
+  const dated = raw ? formatJalali(raw, "", locale) : "";
   if (item.attendance === "absent") {
-    return `${dated || "بدون تاریخ"} · کلاس تشکیل نشد`;
+    return `${dated || copy.noDate} · ${copy.missed}`;
   }
-  const when = dated || (item.current ? "نوبت جاری" : "بدون تاریخ");
+  const when = dated || (item.current ? copy.current : copy.noDate);
   const access = teacherSessionStatus(item.attendance);
-  return `${when}${item.confirmed ? " · ثبت‌شده" : ""} · ${statusLabel[access]}`;
+  return `${when}${item.confirmed ? ` · ${copy.saved}` : ""} · ${copy.access[access]}`;
 }
 
 export function TeacherSessionWork({
@@ -288,6 +337,40 @@ export function TeacherSessionWork({
   onLastSessionSaved?: () => void;
 }) {
   const queryClient = useQueryClient();
+  const { tx, digits, locale, m, fill } = useI18n();
+  const noSession = tx("جلسه‌ای انتخاب نشده", "No session selected");
+  const dateRequired = tx(
+    "تاریخ این کلاس را وارد کنید.",
+    "Enter the date for this class.",
+  );
+  const needExercise = tx(
+    "حداقل یک تمرین را کامل کنید.",
+    "Complete at least one exercise.",
+  );
+  const noLastWeekSession = tx(
+    "جلسه‌ای برای هفته گذشته پیدا نشد.",
+    "No session was found for last week.",
+  );
+  const noLastWeekWork = tx(
+    "برای هفته گذشته تمرینی ثبت نشده است.",
+    "No exercises were saved for last week.",
+  );
+  const alreadyCopied = tx(
+    "تمرین‌های هفته گذشته قبلاً برای این جلسه ثبت شده‌اند.",
+    "Last week’s exercises are already saved for this session.",
+  );
+  const accessLabel: Record<string, string> = {
+    available: tx("در دسترس", "Available"),
+    upcoming: tx("به‌زودی", "Coming up"),
+    locked: tx("قفل", "Locked"),
+  };
+  const sessionCopy: SessionLabelCopy = {
+    noDate: tx("بدون تاریخ", "No date"),
+    missed: tx("کلاس تشکیل نشد", "Class not held"),
+    current: tx("نوبت جاری", "Current turn"),
+    saved: tx("ثبت‌شده", "Saved"),
+    access: accessLabel,
+  };
   const session =
     sessions.find((item) => item.id === sessionId) ??
     (sessionId ? null : sessions[0] ?? null);
@@ -482,9 +565,9 @@ export function TeacherSessionWork({
 
   const mark = useMutation({
     mutationFn: (attendance: AttendanceStatus) => {
-      if (!session) throw new Error("جلسه‌ای انتخاب نشده");
+      if (!session) throw new Error(noSession);
       if (!heldOn) {
-        throw new Error("تاریخ این کلاس را وارد کنید.");
+        throw new Error(dateRequired);
       }
       if (attendance === "absent") {
         setAbsenceDates(rememberAbsenceDate(session.id, heldOn));
@@ -500,38 +583,73 @@ export function TeacherSessionWork({
       if (attendance === "absent" && session) {
         const nextId = nextOpenTeacherSessionId(sessions, session);
         onSessionIdChange(nextId ?? session.id);
-        const when = heldOn ? formatJalali(heldOn) : "";
+        const when = heldOn ? formatJalali(heldOn, "—", locale) : "";
         stay(
           nextId
             ? when
-              ? `در ${when} کلاس تشکیل نشد. جلسه بعد برای همین هنرجو باز شد.`
-              : "کلاس تشکیل نشد. جلسه بعد برای همین هنرجو باز شد."
+              ? fill(
+                  tx(
+                    "در {when} کلاس تشکیل نشد. جلسه بعد برای همین هنرجو باز شد.",
+                    "On {when} the class was not held. The next session is open for this student.",
+                  ),
+                  { when },
+                )
+              : tx(
+                  "کلاس تشکیل نشد. جلسه بعد برای همین هنرجو باز شد.",
+                  "The class was not held. The next session is open for this student.",
+                )
             : when
-              ? `در ${when} کلاس تشکیل نشد. جلسه برای هنرجو باز می‌شود و پیام غیبت را می‌بیند؛ تکلیفی داده نمی‌شود.`
-              : "کلاس تشکیل نشد. جلسه برای هنرجو باز می‌شود و پیام غیبت را می‌بیند؛ تکلیفی داده نمی‌شود.",
+              ? fill(
+                  tx(
+                    "در {when} کلاس تشکیل نشد. جلسه برای هنرجو باز می‌شود و پیام غیبت را می‌بیند؛ تکلیفی داده نمی‌شود.",
+                    "On {when} the class was not held. The session opens for the student with an absence note, and no work is assigned.",
+                  ),
+                  { when },
+                )
+              : tx(
+                  "کلاس تشکیل نشد. جلسه برای هنرجو باز می‌شود و پیام غیبت را می‌بیند؛ تکلیفی داده نمی‌شود.",
+                  "The class was not held. The session opens for the student with an absence note, and no work is assigned.",
+                ),
+        );
+      } else if (attendance === "offline") {
+        if (session) onSessionIdChange(session.id);
+        stay(
+          tx(
+            "کلاس آفلاین ثبت شد و این جلسه برای همین هنرجو باز شد.",
+            "The offline class was saved and this session is open for this student.",
+          ),
         );
       } else {
         if (session) onSessionIdChange(session.id);
-        stay("کلاس تشکیل شد و این جلسه برای همین هنرجو باز شد.");
+        stay(
+          tx(
+            "کلاس تشکیل شد و این جلسه برای همین هنرجو باز شد.",
+            "The class was held and this session is open for this student.",
+          ),
+        );
       }
       await refresh();
     },
     onError: (err) => {
       setMessage(null);
       setError(
-        err instanceof Error && err.message === "تاریخ این کلاس را وارد کنید."
+        err instanceof Error && err.message === dateRequired
           ? err.message
-          : audienceError(err, "ثبت حضور انجام نشد."),
+          : audienceError(
+              err,
+              tx("ثبت حضور انجام نشد.", "Attendance could not be saved."),
+              locale,
+            ),
       );
     },
   });
 
   const create = useMutation({
     mutationFn: async () => {
-      if (!session) throw new Error("جلسه‌ای انتخاب نشده");
+      if (!session) throw new Error(noSession);
       const items = collectItems(drafts);
       if (items.length === 0) {
-        throw new Error("حداقل یک تمرین را کامل کنید.");
+        throw new Error(needExercise);
       }
       const payload = {
         courseId: session.courseId,
@@ -618,11 +736,21 @@ export function TeacherSessionWork({
       });
       setAddingBook(null);
       setNewTitle("");
-      const when = heldOn ? formatJalali(heldOn) : "این تاریخ";
+      const when = heldOn
+        ? formatJalali(heldOn, "—", locale)
+        : tx("این تاریخ", "this date");
       stay(
         result.saved > 1
-          ? `${toFa(result.saved)} تمرین برای ${when} ثبت شد.`
-          : `تمرین برای ${when} ثبت شد.`,
+          ? fill(
+              tx(
+                "{count} تمرین برای {when} ثبت شد.",
+                "{count} exercises were saved for {when}.",
+              ),
+              { count: digits(result.saved), when },
+            )
+          : fill(tx("تمرین برای {when} ثبت شد.", "The exercise was saved for {when}."), {
+              when,
+            }),
       );
       await refresh();
       if (isLastSession) onLastSessionSaved?.();
@@ -630,23 +758,27 @@ export function TeacherSessionWork({
     onError: (err) => {
       setMessage(null);
       setError(
-        err instanceof Error && err.message === "حداقل یک تمرین را کامل کنید."
+        err instanceof Error && err.message === needExercise
           ? err.message
-          : audienceError(err, "ثبت تمرین انجام نشد."),
+          : audienceError(
+              err,
+              tx("ثبت تمرین انجام نشد.", "The exercise could not be saved."),
+              locale,
+            ),
       );
     },
   });
 
   const repeat = useMutation({
     mutationFn: async () => {
-      if (!session) throw new Error("جلسه‌ای انتخاب نشده");
+      if (!session) throw new Error(noSession);
       const dueLabel = heldOn ? formatJalali(heldOn) : "کلاس بعد";
       const copyFromLoadedAssignments = async () => {
         const previous =
           sessions.find((item) => item.id === session.reviewSessionId) ??
           previousSessionForReview(sessions, session, term ?? 1);
         if (!previous || previous.id === session.id) {
-          throw new Error("جلسه‌ای برای هفته گذشته پیدا نشد.");
+          throw new Error(noLastWeekSession);
         }
         const sourceTerm = session.reviewTerm ?? term;
         const previousItems = assignmentsForSession(
@@ -655,7 +787,7 @@ export function TeacherSessionWork({
           sourceTerm,
         );
         if (previousItems.length === 0) {
-          throw new Error("برای هفته گذشته تمرینی ثبت نشده است.");
+          throw new Error(noLastWeekWork);
         }
         const currentItems = assignmentsForSession(assignments, session, term);
         const already = new Set(
@@ -677,9 +809,7 @@ export function TeacherSessionWork({
             ...(item.source.trim() ? { source: item.source } : {}),
           }));
         if (items.length === 0) {
-          throw new Error(
-            "تمرین‌های هفته گذشته قبلاً برای این جلسه ثبت شده‌اند.",
-          );
+          throw new Error(alreadyCopied);
         }
         const created = await studioApi.createAssignments({
           courseId: session.courseId,
@@ -714,25 +844,48 @@ export function TeacherSessionWork({
     },
     onSuccess: async (result) => {
       if (session && !isLastSession) onSessionIdChange(session.id);
-      const when = heldOn ? formatJalali(heldOn) : "این جلسه";
+      const when = heldOn
+        ? formatJalali(heldOn, "—", locale)
+        : tx("این جلسه", "this session");
       stay(
         result.saved > 1
-          ? `${toFa(result.saved)} تمرین هفته گذشته برای ${when} ثبت شد.`
-          : `تمرین هفته گذشته برای ${when} ثبت شد.`,
+          ? fill(
+              tx(
+                "{count} تمرین هفته گذشته برای {when} ثبت شد.",
+                "{count} exercises from last week were saved for {when}.",
+              ),
+              { count: digits(result.saved), when },
+            )
+          : fill(
+              tx(
+                "تمرین هفته گذشته برای {when} ثبت شد.",
+                "Last week’s exercise was saved for {when}.",
+              ),
+              { when },
+            ),
       );
       await refresh();
       if (isLastSession) onLastSessionSaved?.();
     },
     onError: (err) => {
       setMessage(null);
-      setError(audienceError(err, "تکرار تمرین‌های هفته گذشته انجام نشد."));
+      setError(
+        audienceError(
+          err,
+          tx(
+            "تکرار تمرین‌های هفته گذشته انجام نشد.",
+            "Last week’s exercises could not be repeated.",
+          ),
+          locale,
+        ),
+      );
     },
   });
 
   const remove = useMutation({
     mutationFn: (id: string) => studioApi.deleteAssignment(id),
     onSuccess: async () => {
-      announceSaved("تمرین حذف شد.", { scroll: false });
+      announceSaved(tx("تمرین حذف شد.", "Exercise removed."), { scroll: false });
       await refresh();
     },
   });
@@ -743,7 +896,10 @@ export function TeacherSessionWork({
   if (sessions.length === 0) {
     return (
       <p className="py-6 text-center text-sm text-muted-foreground">
-        برای این هنرجو جلسه‌ای در کلاس‌های شما نیست.
+        {tx(
+          "برای این هنرجو جلسه‌ای در کلاس‌های شما نیست.",
+          "This student has no session in your classes.",
+        )}
       </p>
     );
   }
@@ -751,16 +907,21 @@ export function TeacherSessionWork({
   return (
     <div className="space-y-6">
       <WorkBlock
-        title="تاریخ برگزاری"
-        hint="تاریخ همان روز را بزنید؛ چه کلاس تشکیل شده باشد چه نشده باشد."
+        title={tx("تاریخ برگزاری", "Class date")}
+        hint={tx(
+          "تاریخ همان روز را بزنید؛ چه کلاس تشکیل شده باشد چه نشده باشد.",
+          "Pick the date of that day, whether the class was held or not.",
+        )}
       >
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] sm:items-end">
         <div>
-          <Label className="mb-1.5 block">تاریخ برگزاری</Label>
+          <Label className="mb-1.5 block">{tx("تاریخ برگزاری", "Class date")}</Label>
           <JalaliDateField value={heldOn} onChange={setHeldOn} />
         </div>
         <div>
-          <Label className="mb-1.5 block">نوبت ثبت‌شده</Label>
+          <Label className="mb-1.5 block">
+            {tx("نوبت ثبت‌شده", "Recorded session")}
+          </Label>
           <Select
             value={session?.id}
             onValueChange={(value) => {
@@ -770,7 +931,7 @@ export function TeacherSessionWork({
             }}
           >
             <SelectTrigger>
-              <SelectValue placeholder="انتخاب نوبت" />
+              <SelectValue placeholder={tx("انتخاب نوبت", "Choose a session")} />
             </SelectTrigger>
             <SelectContent>
               {sessions.map((item) => (
@@ -783,6 +944,8 @@ export function TeacherSessionWork({
                         (item.id === session?.id && item.attendance === "absent"
                           ? heldOn
                           : undefined),
+                    sessionCopy,
+                    locale,
                   )}
                 </SelectItem>
               ))}
@@ -792,20 +955,15 @@ export function TeacherSessionWork({
         {session ? (
           <p className="text-xs text-muted-foreground">
             {session.courseTitle} ·{" "}
-            {statusLabel[teacherSessionStatus(session.attendance)]}
+            {accessLabel[teacherSessionStatus(session.attendance)]}
           </p>
         ) : null}
       </div>
 
       {session ? (
-        <div className="grid grid-cols-2 gap-2 sm:max-w-md">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:max-w-2xl">
           {CLASS_MARKS.map((status) => {
-            const classHeld =
-              currentAttendance != null && currentAttendance !== "absent";
-            const selected =
-              status.id === "absent"
-                ? currentAttendance === "absent"
-                : classHeld;
+            const selected = currentAttendance === status.id;
             return (
               <button
                 key={status.id}
@@ -821,7 +979,11 @@ export function TeacherSessionWork({
                     : "bg-white text-muted-foreground ring-border hover:text-navy",
                 )}
               >
-                {status.label}
+                {status.id === "present"
+                  ? tx("کلاس تشکیل شد", "Class held")
+                  : status.id === "offline"
+                    ? tx("کلاس آفلاین", "Offline class")
+                    : tx("کلاس تشکیل نشد", "Class not held")}
               </button>
             );
           })}
@@ -833,8 +995,17 @@ export function TeacherSessionWork({
         <div className="space-y-3">
           <p className="rounded-xl bg-rose-50 px-3 py-2.5 text-xs leading-6 text-rose-700">
             {heldOn
-              ? `در ${formatJalali(heldOn)} کلاس تشکیل نشد. جلسه برای هنرجو باز می‌شود و پیام غیبت را می‌بیند؛ تکلیفی به او داده نمی‌شود.`
-              : "کلاس تشکیل نشد. جلسه برای هنرجو باز می‌شود و پیام غیبت را می‌بیند؛ تکلیفی به او داده نمی‌شود."}
+              ? fill(
+                  tx(
+                    "در {when} کلاس تشکیل نشد. جلسه برای هنرجو باز می‌شود و پیام غیبت را می‌بیند؛ تکلیفی به او داده نمی‌شود.",
+                    "On {when} the class was not held. The session opens for the student with an absence note, and no work is assigned.",
+                  ),
+                  { when: formatJalali(heldOn, "—", locale) },
+                )
+              : tx(
+                  "کلاس تشکیل نشد. جلسه برای هنرجو باز می‌شود و پیام غیبت را می‌بیند؛ تکلیفی داده نمی‌شود.",
+                  "The class was not held. The session opens for the student with an absence note, and no work is assigned.",
+                )}
           </p>
           {error ? (
             <p className="rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
@@ -851,13 +1022,21 @@ export function TeacherSessionWork({
         <WorkBlock
           title={
             heldOn
-              ? `تمرین این کلاس · ${formatJalali(heldOn)}`
-              : "تمرین این کلاس"
+              ? fill(tx("تمرین این کلاس · {date}", "This class’s exercise · {date}"), {
+                  date: formatJalali(heldOn, "—", locale),
+                })
+              : tx("تمرین این کلاس", "This class’s exercise")
           }
           hint={
             isLastSession
-              ? "برای هر محور چند تمرین یا قطعه بدهید و یک‌بار ثبت کنید. با ثبت تکلیف آخرین جلسه، ترم بعد باز می‌شود."
-              : "کنار درس + بزنید تا شماره درس همان کتاب اضافه شود. + تمرین یک عنوان تازه باز می‌کند. یک‌بار ثبت کافی است."
+              ? tx(
+                  "برای هر محور چند تمرین یا قطعه بدهید و یک‌بار ثبت کنید. با ثبت تکلیف آخرین جلسه، ترم بعد باز می‌شود.",
+                  "Add several exercises or pieces for each track, then save once. Saving the last session’s work opens the next term.",
+                )
+              : tx(
+                  "کنار درس + بزنید تا شماره درس همان کتاب اضافه شود. + تمرین یک عنوان تازه باز می‌کند. یک‌بار ثبت کافی است.",
+                  "Use + beside Lesson to add another lesson number for the same book. + Exercise opens a new title. One save is enough.",
+                )
           }
         >
           <Button
@@ -869,8 +1048,8 @@ export function TeacherSessionWork({
           >
             <RotateCcw className={cn("size-4", repeat.isPending && "animate-spin")} />
             {repeat.isPending
-              ? "در حال تکرار…"
-              : "تکرار تمرین‌های هفته گذشته"}
+              ? tx("در حال تکرار…", "Repeating…")
+              : tx("تکرار تمرین‌های هفته گذشته", "Repeat last week’s exercises")}
           </Button>
           {error ? (
             <p className="rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
@@ -892,23 +1071,25 @@ export function TeacherSessionWork({
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-navy">
-                      {item.title}
+                      {exerciseLabel(item.title, locale)}
                       {item.source ? (
                         <span className="font-normal text-muted-foreground">
                           {" "}
-                          · {item.source}
+                          · {exerciseLabel(item.source, locale)}
                         </span>
                       ) : null}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <Badge variant="outline">{item.category}</Badge>
+                    <Badge variant="outline">
+                      {categoryLabel(item.category, tx)}
+                    </Badge>
                     <button
                       type="button"
                       onClick={() => remove.mutate(item.id)}
                       className="text-[11px] text-muted-foreground hover:text-destructive"
                     >
-                      حذف
+                      {m.action.delete}
                     </button>
                   </div>
                 </li>
@@ -936,7 +1117,9 @@ export function TeacherSessionWork({
                       axis === "قطعه" && "sm:col-span-2",
                     )}
                   >
-                    <p className="text-xs font-semibold text-navy">{axis}</p>
+                    <p className="text-xs font-semibold text-navy">
+                      {categoryLabel(axis, tx)}
+                    </p>
                     <div className="space-y-3">
                       {rows.map((row, index) => {
                         const lessons =
@@ -961,7 +1144,9 @@ export function TeacherSessionWork({
                                   })
                                 }
                                 placeholder={
-                                  index === 0 ? "نام قطعه" : "قطعه بعدی"
+                                  index === 0
+                                    ? tx("نام قطعه", "Piece name")
+                                    : tx("قطعه بعدی", "Next piece")
                                 }
                               />
                               {rows.length > 1 ? (
@@ -969,7 +1154,7 @@ export function TeacherSessionWork({
                                   type="button"
                                   onClick={() => removeDraft(axis, row.id)}
                                   className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground ring-1 ring-border hover:text-destructive"
-                                  aria-label="حذف قطعه"
+                                  aria-label={tx("حذف قطعه", "Remove piece")}
                                 >
                                   <Minus className="size-4" />
                                 </button>
@@ -994,7 +1179,7 @@ export function TeacherSessionWork({
                                         : "bg-white text-muted-foreground ring-border hover:text-navy",
                                     )}
                                   >
-                                    {item}
+                                    {exerciseLabel(item, locale)}
                                   </button>
                                 ))}
                                 <button
@@ -1010,7 +1195,7 @@ export function TeacherSessionWork({
                                   className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] text-muted-foreground ring-1 ring-dashed ring-border hover:text-navy"
                                 >
                                   <Plus className="size-3" />
-                                  جدید
+                                  {tx("جدید", "New")}
                                 </button>
                               </div>
                               {addingBook?.axis === axis &&
@@ -1021,7 +1206,7 @@ export function TeacherSessionWork({
                                     onChange={(event) =>
                                       setNewTitle(event.target.value)
                                     }
-                                    placeholder="عنوان جدید"
+                                    placeholder={tx("عنوان جدید", "New title")}
                                     autoFocus
                                     onKeyDown={(event) => {
                                       if (event.key === "Enter") {
@@ -1048,13 +1233,13 @@ export function TeacherSessionWork({
                                       )
                                     }
                                   >
-                                    افزودن
+                                    {tx("افزودن", "Add")}
                                   </Button>
                                 </div>
                               ) : null}
                               <div className="flex flex-wrap items-center gap-2">
                                 <span className="shrink-0 text-sm font-medium text-navy">
-                                  درس
+                                  {tx("درس", "Lesson")}
                                 </span>
                                 {lessons.map((lesson, lessonIndex) => (
                                   <div
@@ -1072,7 +1257,7 @@ export function TeacherSessionWork({
                                         )
                                       }
                                       inputMode="numeric"
-                                      placeholder={lessonIndex === 0 ? "۴" : ""}
+                                      placeholder={lessonIndex === 0 ? digits(4) : ""}
                                       className="h-11 w-16 text-center text-base"
                                       autoComplete="off"
                                     />
@@ -1083,7 +1268,7 @@ export function TeacherSessionWork({
                                           removeLesson(axis, row.id, lesson.id)
                                         }
                                         className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground ring-1 ring-border hover:text-destructive"
-                                        aria-label="حذف درس"
+                                        aria-label={tx("حذف درس", "Remove lesson")}
                                       >
                                         <Minus className="size-4" />
                                       </button>
@@ -1095,7 +1280,7 @@ export function TeacherSessionWork({
                                   disabled={lessons.length >= MAX_LESSONS}
                                   onClick={() => addLesson(axis, row.id)}
                                   className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-navy ring-1 ring-border hover:bg-brand-50 disabled:opacity-40"
-                                  aria-label="افزودن درس"
+                                  aria-label={tx("افزودن درس", "Add lesson")}
                                 >
                                   <Plus className="size-4" />
                                 </button>
@@ -1105,7 +1290,7 @@ export function TeacherSessionWork({
                                     onClick={() => removeDraft(axis, row.id)}
                                     className="text-[11px] text-muted-foreground hover:text-destructive"
                                   >
-                                    حذف تمرین
+                                    {tx("حذف تمرین", "Remove exercise")}
                                   </button>
                                 ) : null}
                               </div>
@@ -1122,7 +1307,9 @@ export function TeacherSessionWork({
                       className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-navy ring-1 ring-dashed ring-brand/40 hover:bg-brand-50 disabled:opacity-40"
                     >
                       <Plus className="size-3" />
-                      {axis === "قطعه" ? "قطعه" : "تمرین"}
+                      {axis === "قطعه"
+                        ? tx("قطعه", "Piece")
+                        : tx("تمرین", "Exercise")}
                     </button>
                   </div>
                 );
@@ -1143,12 +1330,16 @@ export function TeacherSessionWork({
             <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
               <Button type="submit" disabled={!canSubmit}>
                 {create.isPending
-                  ? "در حال ثبت…"
+                  ? tx("در حال ثبت…", "Saving…")
                   : pendingItems.length > 1
-                    ? `ثبت ${toFa(pendingItems.length)} تمرین`
+                    ? fill(tx("ثبت {count} تمرین", "Save {count} exercises"), {
+                        count: digits(pendingItems.length),
+                      })
                     : heldOn
-                      ? `ثبت تمرین ${formatJalali(heldOn)}`
-                      : "ثبت تمرین"}
+                      ? fill(tx("ثبت تمرین {date}", "Save exercise {date}"), {
+                          date: formatJalali(heldOn, "—", locale),
+                        })
+                      : tx("ثبت تمرین", "Save exercise")}
               </Button>
             </div>
           </form>

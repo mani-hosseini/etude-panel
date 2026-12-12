@@ -20,7 +20,7 @@ export function SessionStatCards({ items }: { items: SessionStatCardItem[] }) {
         const Icon = item.icon;
         const interactive = Boolean(item.onSelect);
         const className = cn(
-          "surface-panel flex w-full items-center gap-3 p-4 text-right transition",
+          "surface-panel flex w-full items-center gap-3 p-4 text-start transition",
           interactive &&
             "cursor-pointer hover:border-brand-200 hover:shadow-lift",
           item.active && "border-brand-300 ring-2 ring-brand/20",

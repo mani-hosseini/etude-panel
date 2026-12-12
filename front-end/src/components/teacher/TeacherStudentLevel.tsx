@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { StudentLevelSelect } from "@/components/admin/StudentLevelSelect";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
 import { studioApi } from "@/lib/api/studio";
 import { studioKeys } from "@/lib/api/studio-queries";
@@ -18,6 +19,7 @@ export function TeacherStudentLevel({
   level: number | string | null | undefined;
 }) {
   const queryClient = useQueryClient();
+  const { tx, digits, locale, fill } = useI18n();
   const [value, setValue] = useState(String(parseStudentLevel(level)));
   const [error, setError] = useState<string | null>(null);
 
@@ -30,7 +32,11 @@ export function TeacherStudentLevel({
     onSuccess: async (result) => {
       setError(null);
       setValue(String(result.level));
-      announceSaved(`سطح هنرجو ${result.level} ذخیره شد.`);
+      announceSaved(
+        fill(tx("سطح هنرجو {level} ذخیره شد.", "Student level {level} saved."), {
+          level: digits(result.level),
+        }),
+      );
       await queryClient.invalidateQueries({ queryKey: studioKeys.students });
       await queryClient.invalidateQueries({ queryKey: studioKeys.overview });
       await queryClient.invalidateQueries({
@@ -39,7 +45,13 @@ export function TeacherStudentLevel({
     },
     onError: (err) => {
       setValue(String(parseStudentLevel(level)));
-      setError(audienceError(err, "سطح هنرجو ذخیره نشد."));
+      setError(
+        audienceError(
+          err,
+          tx("سطح هنرجو ذخیره نشد.", "The student level could not be saved."),
+          locale,
+        ),
+      );
     },
   });
 

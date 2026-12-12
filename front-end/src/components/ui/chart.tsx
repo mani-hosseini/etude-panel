@@ -3,6 +3,7 @@
 import * as React from "react";
 import * as RechartsPrimitive from "recharts";
 
+import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 
 const THEMES = { light: "", dark: ".dark" } as const;
@@ -123,6 +124,7 @@ function ChartTooltipContent({
     labelKey?: string;
   }) {
   const { config } = useChart();
+  const { digits } = useI18n();
 
   const tooltipLabel = React.useMemo(() => {
     if (hideLabel || !payload?.length) return null;
@@ -227,8 +229,8 @@ function ChartTooltipContent({
                       {item.value != null ? (
                         <span className="font-mono font-medium tabular-nums text-foreground">
                           {typeof item.value === "number"
-                            ? item.value.toLocaleString("fa-IR")
-                            : String(item.value)}
+                            ? digits(item.value)
+                            : digits(String(item.value))}
                         </span>
                       ) : null}
                     </div>

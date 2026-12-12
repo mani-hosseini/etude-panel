@@ -6,7 +6,7 @@ import { calendarApi } from "@/lib/api/calendar";
 import { projectedEpoch, tehranPartsFromEpoch } from "@/lib/calendar/clock";
 import { buildLocalNow } from "@/lib/calendar/local";
 import type { CalendarAudience, CalendarNow } from "@/lib/calendar/types";
-import { toFa } from "@/lib/format";
+import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 
 type IranClockProps = {
@@ -21,6 +21,7 @@ export function IranClock({ audience, className }: IranClockProps) {
     null,
   );
   const [tick, setTick] = useState<string | null>(null);
+  const { m, digits, locale } = useI18n();
 
   useEffect(() => {
     let cancelled = false;
@@ -89,16 +90,22 @@ export function IranClock({ audience, className }: IranClockProps) {
           : "bg-brand/5 text-brand ring-1 ring-brand/15",
         className,
       )}
-      title={stale ? "آخرین ساعت همگام‌شده؛ اتصال لحظه‌ای قطع است" : "ساعت تهران"}
+      title={stale ? m.clockStale : m.tehranTime}
     >
-      <span className="font-sans text-sm font-bold tabular-nums tracking-wide">
-        {toFa(tick)}
+      <span className="font-sans text-sm font-bold tabular-nums tracking-wide" dir="ltr">
+        {digits(tick)}
       </span>
       <span className="hidden font-sans font-medium sm:inline">
-        {snapshot.weekdayName} {toFa(snapshot.jalali.day)}{" "}
-        {snapshot.jalali.monthName}
+        {locale === "en"
+          ? new Intl.DateTimeFormat("en-GB", {
+              timeZone: "Asia/Tehran",
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+            }).format(new Date(snapshot.epochMs))
+          : `${snapshot.weekdayName} ${digits(snapshot.jalali.day)} ${snapshot.jalali.monthName}`}
       </span>
-      {holiday ? <span className="font-semibold">تعطیل</span> : null}
+      {holiday ? <span className="font-semibold">{m.holiday}</span> : null}
     </div>
   );
 }

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, Maximize2, Music2, NotebookPen, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Maximize2, Music2, NotebookPen, X } from "lucide-react";
 
 import { SlideView } from "@/components/slides/SlideView";
 import { DeckNavArrow } from "@/components/slides/DeckNavArrow";
 import { useDeck } from "@/components/slides/useDeck";
 import { useSlideProgressSync } from "@/hooks/useSlideProgressSync";
-import { executionScoreLabel, toFa } from "@/lib/format";
+import { useI18n } from "@/i18n/I18nProvider";
+import { displayStoredText, executionScoreLabel } from "@/lib/format";
 import {
   assignmentDateText,
   formatJalali,
@@ -69,10 +70,15 @@ export function SlideDeck({
   homework = [],
   absent = false,
 }: SlideDeckProps) {
+  const { tx, digits, locale, fill } = useI18n();
+  const show = (value: string | null | undefined) =>
+    displayStoredText(value, locale);
   const registeredOn =
     sharedRegisteredOn(homework) || visibleAssignmentDate(homework);
   const registeredPhrase = registeredOn
-    ? `ثبت شده در ${formatJalali(registeredOn) || registeredOn}`
+    ? fill(tx("ثبت شده در {date}", "Recorded on {date}"), {
+        date: show(formatJalali(registeredOn, "", locale) || registeredOn),
+      })
     : null;
   const total = slides.length;
   const { index, direction, next, prev, goTo } = useDeck(total, true, {
@@ -104,19 +110,25 @@ export function SlideDeck({
         {absent ? (
           <div className="relative max-w-md rounded-3xl border border-white/10 bg-white/5 px-8 py-8 backdrop-blur-sm">
             <p className="text-base font-semibold text-white">
-              شما در این جلسه غایب بودید
+              {tx("شما در این جلسه غایب بودید", "You were absent from this session")}
             </p>
             <p className="mt-2 text-sm leading-7 text-white/60">
-              برای این جلسه تکلیفی برایتان ثبت نشده است.
+              {tx(
+                "برای این جلسه تکلیفی برایتان ثبت نشده است.",
+                "No exercise was recorded for you in this session.",
+              )}
             </p>
           </div>
         ) : homework.length > 0 ? (
-          <div className="relative w-full max-w-3xl py-8 text-right">
+          <div className="relative w-full max-w-3xl py-8 text-start">
             <div className="mb-4 flex items-center justify-between gap-3 px-1">
               <p className="text-[11px] font-medium tracking-wide text-brand-300">
-                تکلیف این جلسه
+                {tx("تکلیف این جلسه", "This session’s exercise")}
                 {registeredPhrase ? ` · ${registeredPhrase}` : ""} ·{" "}
-                {toFa(homework.length)} مورد
+                {fill(
+                  tx("{count} مورد", "{count} items"),
+                  { count: digits(homework.length) },
+                )}
               </p>
               <span className="flex size-10 items-center justify-center rounded-2xl bg-brand/25 ring-1 ring-brand/40">
                 <NotebookPen className="size-4 text-white" />
@@ -126,41 +138,43 @@ export function SlideDeck({
               {homework.map((item) => (
                 <li
                   key={item.id}
-                  className="rounded-3xl border border-white/10 bg-white/6 px-5 py-5 text-right shadow-[0_20px_60px_-28px_rgba(0,71,255,0.55)] backdrop-blur-sm"
+                  className="rounded-3xl border border-white/10 bg-white/6 px-5 py-5 text-start shadow-[0_20px_60px_-28px_rgba(0,71,255,0.55)] backdrop-blur-sm"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <p className="text-lg font-bold leading-8 text-white">
-                      {item.title}
+                      {show(item.title)}
                     </p>
                     <span className="shrink-0 rounded-full bg-white/8 px-2.5 py-1 text-[11px] text-white/70 ring-1 ring-white/10">
-                      {item.category}
+                      {show(item.category)}
                     </span>
                   </div>
                   {assignmentDateText(item) ? (
                     <p className="mt-2 text-xs text-white/70">
-                      ثبت شده در {assignmentDateText(item)}
+                      {fill(tx("ثبت شده در {date}", "Recorded on {date}"), {
+                        date: show(assignmentDateText(item)),
+                      })}
                     </p>
                   ) : null}
                   {item.source ? (
-                    <p className="mt-2 text-xs text-white/60">{item.source}</p>
+                    <p className="mt-2 text-xs text-white/60">{show(item.source)}</p>
                   ) : null}
                   {item.note ? (
                     <p className="mt-3 rounded-2xl bg-black/25 px-4 py-3 text-sm leading-8 text-white/80">
-                      {item.note}
+                      {show(item.note)}
                     </p>
                   ) : null}
                   <p className="mt-3 font-sans text-sm tabular-nums text-white/80">
-                    {executionScoreLabel(item.score)}
+                    {executionScoreLabel(item.score, locale)}
                   </p>
                 </li>
               ))}
             </ul>
           </div>
         ) : homeworkTitle || homeworkNote ? (
-          <div className="relative w-full max-w-lg rounded-3xl border border-white/10 bg-white/6 px-7 py-8 text-right shadow-[0_20px_60px_-28px_rgba(0,71,255,0.55)] backdrop-blur-sm">
+          <div className="relative w-full max-w-lg rounded-3xl border border-white/10 bg-white/6 px-7 py-8 text-start shadow-[0_20px_60px_-28px_rgba(0,71,255,0.55)] backdrop-blur-sm">
             <div className="mb-4 flex items-center justify-between gap-3">
               <p className="text-[11px] font-medium tracking-wide text-brand-300">
-                تکلیف این جلسه
+                {tx("تکلیف این جلسه", "This session’s exercise")}
               </p>
               <span className="flex size-10 items-center justify-center rounded-2xl bg-brand/25 ring-1 ring-brand/40">
                 <NotebookPen className="size-4 text-white" />
@@ -168,17 +182,17 @@ export function SlideDeck({
             </div>
             {homeworkTitle ? (
               <p className="text-xl font-bold leading-8 text-white">
-                {homeworkTitle}
+                {show(homeworkTitle)}
               </p>
             ) : null}
             {homeworkSource ? (
               <p className="mt-2 inline-flex rounded-full bg-white/8 px-3 py-1 text-xs text-white/70 ring-1 ring-white/10">
-                {homeworkSource}
+                {show(homeworkSource)}
               </p>
             ) : null}
             {homeworkNote ? (
               <p className="mt-4 rounded-2xl bg-black/25 px-4 py-3 text-sm leading-8 text-white/80">
-                {homeworkNote}
+                {show(homeworkNote)}
               </p>
             ) : null}
           </div>
@@ -186,7 +200,10 @@ export function SlideDeck({
           <div className="relative max-w-md rounded-3xl border border-white/10 bg-white/5 px-8 py-8">
             <Music2 className="mx-auto mb-3 size-6 text-white/35" />
             <p className="text-sm text-white/70">
-              هنوز تکلیفی برای این جلسه ثبت نشده است.
+              {tx(
+                "هنوز تکلیفی برای این جلسه ثبت نشده است.",
+                "No exercise has been saved for this session yet.",
+              )}
             </p>
           </div>
         )}
@@ -199,12 +216,12 @@ export function SlideDeck({
     total > 0 ? ((Math.max(index, farthestIndex) + 1) / total) * 100 : 0;
   const label =
     slide.kind === "visual"
-      ? `${slide.title} · تصویر`
+      ? `${show(slide.title)} · ${tx("تصویر", "Image")}`
       : slide.kind === "cover"
-        ? "شروع"
+        ? tx("شروع", "Start")
         : slide.kind === "outro"
-          ? "پایان"
-          : slide.title;
+          ? tx("پایان", "End")
+          : show(slide.title);
 
   return (
     <div
@@ -233,8 +250,12 @@ export function SlideDeck({
                 href={backHref}
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/4 px-3 py-1.5 text-xs text-white/80 hover:bg-white/8"
               >
-                <ArrowRight className="size-3.5" />
-                بازگشت
+                {locale === "en" ? (
+                  <ArrowLeft className="size-3.5" />
+                ) : (
+                  <ArrowRight className="size-3.5" />
+                )}
+                {tx("بازگشت", "Back")}
               </Link>
             ) : (
               <Link
@@ -242,22 +263,22 @@ export function SlideDeck({
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/4 px-3 py-1.5 text-xs text-white/80 hover:bg-white/8"
               >
                 <Maximize2 className="size-3.5" />
-                تمام‌صفحه
+                {tx("تمام‌صفحه", "Fullscreen")}
               </Link>
             )}
             <div className="min-w-0">
               <p className="font-display text-sm font-bold tracking-[0.14em]">
-                اتود
+                ETUDE
               </p>
               <p className="truncate font-sans text-[11px] text-white/60">
-                {sessionLabel}
+                {show(sessionLabel)}
               </p>
             </div>
           </div>
           <div className="font-sans flex items-baseline gap-2 rounded-full border border-white/8 bg-white/3 px-3 py-1.5 text-sm font-bold tabular-nums">
-            <span>{toFa(String(index + 1).padStart(2, "0"))}</span>
+            <span>{digits(String(index + 1).padStart(2, "0"))}</span>
             <span className="text-white/15">/</span>
-            <span className="text-[#8ba0c0]">{toFa(total)}</span>
+            <span className="text-[#8ba0c0]">{digits(total)}</span>
           </div>
         </div>
         <div className="h-px w-full overflow-hidden bg-white/5">
@@ -290,18 +311,22 @@ export function SlideDeck({
 
       <nav
         className="relative z-30 flex shrink-0 justify-center px-2 pb-2 pt-0.5"
-        aria-label="ناوبری اسلایدها"
+        aria-label={tx("ناوبری اسلایدها", "Slide navigation")}
       >
         <div className="flex w-full max-w-360 items-center gap-1.5 rounded-full border border-white/10 bg-white/4 px-1.5 py-1 backdrop-blur-md sm:gap-2 sm:px-2">
-          <DeckNavArrow onClick={prev} disabled={index === 0} label="اسلاید قبلی" />
+          <DeckNavArrow
+            onClick={prev}
+            disabled={index === 0}
+            label={tx("اسلاید قبلی", "Previous slide")}
+          />
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-center gap-1.5">
               <span className="font-sans shrink-0 text-[11px] font-bold tabular-nums">
-                {toFa(index + 1)}
+                {digits(index + 1)}
                 <span className="mx-0.5 font-normal text-white/25">/</span>
                 <span className="font-normal text-gray-400">
-                  {toFa(total)}
+                  {digits(total)}
                 </span>
               </span>
               <span className="truncate text-[10px] text-gray-400/70">
@@ -321,7 +346,7 @@ export function SlideDeck({
           <DeckNavArrow
             onClick={next}
             disabled={index === total - 1}
-            label="اسلاید بعدی"
+            label={tx("اسلاید بعدی", "Next slide")}
             flip
           />
         </div>
@@ -331,7 +356,7 @@ export function SlideDeck({
         <Link
           href={backHref}
           className="absolute left-3 top-3 z-40 grid size-9 place-items-center rounded-full border border-white/10 bg-white/5 text-white/80 backdrop-blur sm:hidden"
-          aria-label="بستن"
+          aria-label={tx("بستن", "Close")}
         >
           <X className="size-4" />
         </Link>

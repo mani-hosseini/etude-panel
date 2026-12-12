@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useI18n } from "@/i18n/I18nProvider";
 import type { SlideKind } from "@/lib/api/admin-client";
 import { cn } from "@/lib/utils";
 
@@ -51,6 +52,7 @@ export function SlideEditorForm({
   onSubmit,
   onClose,
 }: SlideEditorFormProps) {
+  const { tx, m, dir } = useI18n();
   const isVisual = form.kind === "VISUAL";
   const textDisabled = isVisual;
   const imageDisabled = !isVisual;
@@ -64,10 +66,10 @@ export function SlideEditorForm({
     <Card className="rounded-2xl border-slate-200 shadow-sm">
       <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-base">
-          {isEdit ? "ویرایش اسلاید" : "اسلاید جدید"}
+          {isEdit ? tx("ویرایش اسلاید", "Edit slide") : tx("اسلاید جدید", "New slide")}
         </CardTitle>
         <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-          بستن
+          {m.action.close}
         </Button>
       </CardHeader>
       <CardContent>
@@ -80,7 +82,7 @@ export function SlideEditorForm({
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>فصل</Label>
+              <Label>{tx("فصل", "Chapter")}</Label>
               <Input
                 required
                 className="rounded-xl"
@@ -89,7 +91,7 @@ export function SlideEditorForm({
               />
             </div>
             <div className="space-y-1.5">
-              <Label>نوع</Label>
+              <Label>{tx("نوع", "Type")}</Label>
               <Select
                 value={form.kind}
                 onValueChange={(value) =>
@@ -105,17 +107,17 @@ export function SlideEditorForm({
                 <SelectTrigger className="rounded-xl">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="COVER">جلد</SelectItem>
-                  <SelectItem value="LESSON">درس (توضیحی)</SelectItem>
-                  <SelectItem value="VISUAL">تصویری (فقط عکس)</SelectItem>
-                  <SelectItem value="OUTRO">پایانی</SelectItem>
+                <SelectContent dir={dir}>
+                  <SelectItem value="COVER">{tx("جلد", "Cover")}</SelectItem>
+                  <SelectItem value="LESSON">{tx("درس (توضیحی)", "Lesson (text)")}</SelectItem>
+                  <SelectItem value="VISUAL">{tx("تصویری (فقط عکس)", "Visual (image only)")}</SelectItem>
+                  <SelectItem value="OUTRO">{tx("پایانی", "Closing")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-1.5 sm:col-span-2">
-              <Label>عنوان</Label>
+              <Label>{tx("عنوان", "Title")}</Label>
               <Input
                 required
                 className="rounded-xl"
@@ -139,12 +141,15 @@ export function SlideEditorForm({
               >
                 <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500 ring-1 ring-slate-200">
                   {textDisabled
-                    ? "برای اسلاید تصویری، بخش توضیحات غیرفعال است. فقط عکس آپلود کنید."
-                    : "محتوای توضیحی اسلاید"}
+                    ? tx(
+                        "برای اسلاید تصویری، بخش توضیحات غیرفعال است. فقط عکس آپلود کنید.",
+                        "Text is off for a visual slide. Upload the image only.",
+                      )
+                    : tx("محتوای توضیحی اسلاید", "Slide text")}
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5 sm:col-span-2">
-                    <Label>هدف</Label>
+                    <Label>{tx("هدف", "Goal")}</Label>
                     <Input
                       className="rounded-xl"
                       value={form.goal}
@@ -153,7 +158,7 @@ export function SlideEditorForm({
                     />
                   </div>
                   <div className="space-y-1.5 sm:col-span-2">
-                    <Label>متن اصلی</Label>
+                    <Label>{tx("متن اصلی", "Main text")}</Label>
                     <Textarea
                       required={!isVisual}
                       rows={4}
@@ -163,7 +168,7 @@ export function SlideEditorForm({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>نکات کلیدی (هر خط)</Label>
+                    <Label>{tx("نکات کلیدی (هر خط)", "Key points (one per line)")}</Label>
                     <Textarea
                       rows={4}
                       value={form.bulletsText}
@@ -172,7 +177,7 @@ export function SlideEditorForm({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>اشتباهات رایج (هر خط)</Label>
+                    <Label>{tx("اشتباهات رایج (هر خط)", "Common mistakes (one per line)")}</Label>
                     <Textarea
                       rows={4}
                       value={form.mistakesText}
@@ -181,7 +186,9 @@ export function SlideEditorForm({
                     />
                   </div>
                   <div className="space-y-1.5 sm:col-span-2">
-                    <Label>اصطلاحات (هر خط: انگلیسی | فارسی)</Label>
+                    <Label>
+                      {tx("اصطلاحات (هر خط: انگلیسی | فارسی)", "Terms (one per line: English | Persian)")}
+                    </Label>
                     <Textarea
                       rows={3}
                       value={form.termsText}
@@ -191,7 +198,7 @@ export function SlideEditorForm({
                     />
                   </div>
                   <div className="space-y-1.5 sm:col-span-2">
-                    <Label>نکته جالب</Label>
+                    <Label>{tx("نکته جالب", "Fun fact")}</Label>
                     <Input
                       className="rounded-xl"
                       value={form.funFact}
@@ -211,7 +218,10 @@ export function SlideEditorForm({
             >
               {!isVisual ? (
                 <p className="mb-2 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500 ring-1 ring-slate-200">
-                  آپلود عکس فقط برای نوع «تصویری» فعال است.
+                  {tx(
+                    "آپلود عکس فقط برای نوع «تصویری» فعال است.",
+                    "Image upload is only available for the Visual type.",
+                  )}
                 </p>
               ) : null}
               <SlideImageUpload
@@ -234,10 +244,10 @@ export function SlideEditorForm({
             {pending ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                ذخیره…
+                {tx("ذخیره…", "Saving…")}
               </>
             ) : (
-              "ذخیره اسلاید"
+              tx("ذخیره اسلاید", "Save slide")
             )}
           </Button>
         </form>

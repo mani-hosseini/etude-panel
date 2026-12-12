@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { adminApi } from "@/lib/api/admin-client";
 import { adminQueryKeys } from "@/lib/api/admin-queries";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
 import { announceSaved } from "@/lib/save-feedback";
 
@@ -20,12 +21,13 @@ type AdminCreateTeacherFormProps = {
 export function AdminCreateTeacherForm({
   onClose,
 }: AdminCreateTeacherFormProps) {
+  const { tx, m, locale } = useI18n();
   const queryClient = useQueryClient();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [nationalId, setNationalId] = useState("");
-  const [title, setTitle] = useState("استاد پیانو");
-  const [instrument, setInstrument] = useState("پیانو");
+  const [title, setTitle] = useState(() => tx("استاد پیانو", "Piano teacher"));
+  const [instrument, setInstrument] = useState(() => tx("پیانو", "Piano"));
   const [room, setRoom] = useState("");
   const [phone, setPhone] = useState("");
   const [bio, setBio] = useState("");
@@ -44,20 +46,24 @@ export function AdminCreateTeacherForm({
         bio: bio.trim() || undefined,
       }),
     onSuccess: async () => {
-      announceSaved("استاد ثبت شد.");
+      announceSaved(tx("استاد ثبت شد.", "Teacher saved."));
       await queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
       await queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats });
       onClose();
     },
     onError: (err) => {
-      setError(audienceError(err, "ثبت استاد انجام نشد."));
+      setError(
+        audienceError(err, tx("ثبت استاد انجام نشد.", "Couldn’t save the teacher."), locale),
+      );
     },
   });
 
   return (
     <Card className="rounded-2xl border-brand/20 bg-brand/5 p-5 shadow-sm">
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-bold text-slate-900">استاد جدید</h3>
+        <h3 className="text-sm font-bold text-slate-900">
+          {tx("استاد جدید", "New teacher")}
+        </h3>
         <Button
           type="button"
           size="icon"
@@ -78,7 +84,7 @@ export function AdminCreateTeacherForm({
         className="grid gap-4 sm:grid-cols-2"
       >
         <div className="space-y-1.5">
-          <Label htmlFor="teacher-firstName">نام</Label>
+          <Label htmlFor="teacher-firstName">{tx("نام", "First name")}</Label>
           <Input
             id="teacher-firstName"
             value={firstName}
@@ -89,7 +95,7 @@ export function AdminCreateTeacherForm({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="teacher-lastName">نام خانوادگی</Label>
+          <Label htmlFor="teacher-lastName">{tx("نام خانوادگی", "Last name")}</Label>
           <Input
             id="teacher-lastName"
             value={lastName}
@@ -100,7 +106,7 @@ export function AdminCreateTeacherForm({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="teacher-nationalId">کد ملی</Label>
+          <Label htmlFor="teacher-nationalId">{tx("کد ملی", "National ID")}</Label>
           <Input
             id="teacher-nationalId"
             inputMode="numeric"
@@ -108,23 +114,23 @@ export function AdminCreateTeacherForm({
             value={nationalId}
             onChange={(e) => setNationalId(e.target.value)}
             className="rounded-xl bg-white text-left"
-            placeholder="نام کاربری و رمز ورود"
+            placeholder={tx("نام کاربری و رمز ورود", "Username and password")}
             required
             minLength={8}
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="teacher-title">عنوان</Label>
+          <Label htmlFor="teacher-title">{tx("عنوان", "Title")}</Label>
           <Input
             id="teacher-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className="rounded-xl bg-white"
-            placeholder="استاد پیانو"
+            placeholder={tx("استاد پیانو", "Piano teacher")}
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="teacher-instrument">ساز</Label>
+          <Label htmlFor="teacher-instrument">{tx("ساز", "Instrument")}</Label>
           <Input
             id="teacher-instrument"
             value={instrument}
@@ -133,7 +139,7 @@ export function AdminCreateTeacherForm({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="teacher-room">اتاق / استودیو</Label>
+          <Label htmlFor="teacher-room">{tx("اتاق / استودیو", "Room / studio")}</Label>
           <Input
             id="teacher-room"
             value={room}
@@ -142,7 +148,7 @@ export function AdminCreateTeacherForm({
           />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="teacher-phone">تلفن</Label>
+          <Label htmlFor="teacher-phone">{tx("تلفن", "Phone")}</Label>
           <Input
             id="teacher-phone"
             value={phone}
@@ -152,7 +158,7 @@ export function AdminCreateTeacherForm({
           />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="teacher-bio">معرفی کوتاه</Label>
+          <Label htmlFor="teacher-bio">{tx("معرفی کوتاه", "Short bio")}</Label>
           <Input
             id="teacher-bio"
             value={bio}
@@ -167,7 +173,9 @@ export function AdminCreateTeacherForm({
             disabled={create.isPending}
           >
             <Plus className="size-4" />
-            {create.isPending ? "در حال ثبت…" : "ثبت استاد"}
+            {create.isPending
+              ? tx("در حال ثبت…", "Saving…")
+              : tx("ثبت استاد", "Save teacher")}
           </Button>
           <Button
             type="button"
@@ -175,7 +183,7 @@ export function AdminCreateTeacherForm({
             className="rounded-xl"
             onClick={onClose}
           >
-            انصراف
+            {m.action.cancel}
           </Button>
         </div>
       </form>

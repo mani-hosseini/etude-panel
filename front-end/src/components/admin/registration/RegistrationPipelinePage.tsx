@@ -13,16 +13,16 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { adminApi } from "@/lib/api/admin-client";
 import { adminQueryKeys, useAdminLeadsQuery } from "@/lib/api/admin-queries";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
-import { toFa } from "@/lib/format";
 import { adminRoutes } from "@/lib/routes";
 import { announceSaved } from "@/lib/save-feedback";
 import {
   REGISTRATION_STATUSES,
-  STATUS_META,
   followUpState,
   formatLeadDate,
   leadFullName,
+  statusMeta,
   type RegistrationLead,
   type RegistrationStatus,
 } from "@/lib/registration-pipeline";
@@ -46,6 +46,7 @@ const DOT: Record<string, string> = {
 };
 
 export function RegistrationPipelinePage() {
+  const { tx, digits, locale } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
   const leadsQuery = useAdminLeadsQuery();
@@ -71,7 +72,7 @@ export function RegistrationPipelinePage() {
     onSuccess: async (lead) => {
       await invalidate();
       setComposer(false);
-      announceSaved("تماس ذخیره شد.", { scroll: false });
+      announceSaved(tx("تماس ذخیره شد.", "Call saved."), { scroll: false });
       router.push(adminRoutes.registrationLead(lead.id));
     },
   });
@@ -82,7 +83,10 @@ export function RegistrationPipelinePage() {
     onSuccess: async (lead, vars) => {
       await invalidate();
       if (vars.status === "enrolled") {
-        announceSaved("تسک ثبت در سایت برای CRM ساخته شد.", { scroll: false });
+        announceSaved(
+          tx("تسک ثبت در سایت برای CRM ساخته شد.", "A site-enrollment task was created for CRM."),
+          { scroll: false },
+        );
       }
       return lead;
     },
@@ -127,15 +131,19 @@ export function RegistrationPipelinePage() {
   if (leadsQuery.isError) {
     return (
       <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-700">
-        {audienceError(leadsQuery.error, "پرونده‌های ثبت‌نام الان در دسترس نیست.")}
+        {audienceError(
+          leadsQuery.error,
+          tx("پرونده‌های ثبت‌نام الان در دسترس نیست.", "Registration files aren’t available right now."),
+          locale,
+        )}
       </div>
     );
   }
 
   const filters: { id: BoardFilter; label: string; count: number }[] = [
-    { id: "all", label: "همه", count: counts.total },
-    { id: "today", label: "زنگ امروز", count: counts.today },
-    { id: "overdue", label: "عقب‌افتاده", count: counts.overdue },
+    { id: "all", label: tx("همه", "All"), count: counts.total },
+    { id: "today", label: tx("زنگ امروز", "Call today"), count: counts.today },
+    { id: "overdue", label: tx("عقب‌افتاده", "Overdue"), count: counts.overdue },
   ];
 
   return (
@@ -144,12 +152,15 @@ export function RegistrationPipelinePage() {
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">CRM</h2>
           <p className="mt-0.5 text-sm text-slate-500">
-            تماس بگیر، وضعیت را عوض کن، کارت را بکش.
+            {tx(
+              "تماس بگیر، وضعیت را عوض کن، کارت را بکش.",
+              "Call them, change the status, or drag the card.",
+            )}
           </p>
         </div>
         <Button onClick={() => setComposer(true)} className="rounded-xl">
           <Plus className="size-4" />
-          تماس جدید
+          {tx("تماس جدید", "New call")}
         </Button>
       </div>
 
@@ -178,7 +189,7 @@ export function RegistrationPipelinePage() {
                     active ? "bg-slate-100 text-slate-700" : "bg-white/70 text-slate-400",
                   )}
                 >
-                  {toFa(item.count)}
+                  {digits(item.count)}
                 </span>
               </button>
             );
@@ -190,14 +201,14 @@ export function RegistrationPipelinePage() {
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="نام یا شماره"
+              placeholder={tx("نام یا شماره", "Name or number")}
               className="h-10 border-0 bg-slate-50 ps-10 shadow-none"
             />
           </div>
           <div className="flex shrink-0 rounded-xl bg-slate-100 p-1">
             <button
               type="button"
-              aria-label="نمای ستون‌ها"
+              aria-label={tx("نمای ستون‌ها", "Column view")}
               onClick={() => setView("board")}
               className={cn(
                 "inline-flex size-9 items-center justify-center rounded-lg",
@@ -208,7 +219,7 @@ export function RegistrationPipelinePage() {
             </button>
             <button
               type="button"
-              aria-label="نمای فهرست"
+              aria-label={tx("نمای فهرست", "List view")}
               onClick={() => setView("list")}
               className={cn(
                 "inline-flex size-9 items-center justify-center rounded-lg",
@@ -225,7 +236,7 @@ export function RegistrationPipelinePage() {
         <div className="-mx-3 flex gap-3 overflow-x-auto px-3 pb-1 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
           {REGISTRATION_STATUSES.map((status) => {
             const items = filtered.filter((lead) => lead.status === status);
-            const meta = STATUS_META[status];
+            const meta = statusMeta(status, locale);
             return (
               <section
                 key={status}
@@ -253,7 +264,7 @@ export function RegistrationPipelinePage() {
                     <p className="text-[13px] font-bold text-slate-800">{meta.short}</p>
                   </div>
                   <span className="text-xs tabular-nums text-slate-500">
-                    {toFa(items.length)}
+                    {digits(items.length)}
                   </span>
                 </header>
                 <div className="flex min-h-36 flex-1 flex-col gap-2">
@@ -284,7 +295,7 @@ export function RegistrationPipelinePage() {
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           {filtered.length === 0 ? (
             <p className="px-4 py-12 text-center text-sm text-slate-400">
-              پرونده‌ای پیدا نشد.
+              {tx("پرونده‌ای پیدا نشد.", "No files found.")}
             </p>
           ) : (
             filtered.map((lead) => (
@@ -292,18 +303,18 @@ export function RegistrationPipelinePage() {
                 key={lead.id}
                 type="button"
                 onClick={() => router.push(adminRoutes.registrationLead(lead.id))}
-                className="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 text-right last:border-0 hover:bg-slate-50"
+                className="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 text-start last:border-0 hover:bg-slate-50"
               >
                 <span>
                   <span className="block text-sm font-semibold text-slate-900">
-                    {leadFullName(lead)}
+                    {leadFullName(lead, locale)}
                   </span>
                   <span className="text-[11px] text-slate-400" dir="ltr">
                     {lead.phone}
                   </span>
                 </span>
-                <Badge className={STATUS_META[lead.status].chip}>
-                  {STATUS_META[lead.status].short}
+                <Badge className={statusMeta(lead.status, locale).chip}>
+                  {statusMeta(lead.status, locale).short}
                 </Badge>
               </button>
             ))
@@ -316,7 +327,11 @@ export function RegistrationPipelinePage() {
           busy={createLead.isPending}
           error={
             createLead.isError
-              ? audienceError(createLead.error, "ثبت تماس انجام نشد.")
+              ? audienceError(
+                  createLead.error,
+                  tx("ثبت تماس انجام نشد.", "Couldn’t save the call."),
+                  locale,
+                )
               : null
           }
           onClose={() => {
@@ -345,6 +360,7 @@ function LeadCard({
   onDragEnd: () => void;
   onOpen: () => void;
 }) {
+  const { tx, digits, locale, fill } = useI18n();
   const follow = followUpState(lead.followUpDate);
   const showFollow =
     follow !== "none" && lead.status !== "enrolled" && lead.status !== "lost";
@@ -363,18 +379,18 @@ function LeadCard({
       }}
       onDragEnd={onDragEnd}
       className={cn(
-        "cursor-grab rounded-xl bg-white p-3 text-right shadow-sm ring-1 ring-slate-200/70 transition hover:ring-slate-300 active:cursor-grabbing",
+        "cursor-grab rounded-xl bg-white p-3 text-start shadow-sm ring-1 ring-slate-200/70 transition hover:ring-slate-300 active:cursor-grabbing",
         dragging && "opacity-40",
       )}
     >
-      <button type="button" onClick={onOpen} className="w-full text-right">
+      <button type="button" onClick={onOpen} className="w-full text-start">
         <div className="flex items-baseline justify-between gap-2">
           <p className="truncate text-sm font-bold text-slate-900">
-            {leadFullName(lead)}
+            {leadFullName(lead, locale)}
           </p>
           {lead.age ? (
             <span className="shrink-0 text-[10px] text-slate-400">
-              {toFa(lead.age)} سال
+              {fill(tx("{age} سال", "{age} years"), { age: digits(lead.age) })}
             </span>
           ) : null}
         </div>
@@ -391,9 +407,11 @@ function LeadCard({
             )}
           >
             {follow === "overdue"
-              ? `عقب‌افتاده · ${formatLeadDate(lead.followUpDate)}`
+              ? fill(tx("عقب‌افتاده · {date}", "Overdue · {date}"), {
+                  date: formatLeadDate(lead.followUpDate),
+                })
               : follow === "today"
-                ? "زنگ امروز"
+                ? tx("زنگ امروز", "Call today")
                 : formatLeadDate(lead.followUpDate)}
           </p>
         ) : null}
@@ -410,7 +428,7 @@ function LeadCard({
           }}
           className="mt-2 inline-flex text-[11px] font-semibold text-brand hover:underline"
         >
-          تسک CRM
+          {tx("تسک CRM", "CRM task")}
         </Link>
       ) : null}
     </article>

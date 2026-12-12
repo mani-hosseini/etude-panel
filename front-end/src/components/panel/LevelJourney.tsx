@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 
+import { useI18n } from "@/i18n/I18nProvider";
 import { parseStudentLevel } from "@/lib/student-level";
 import { PIANO_PATH, levelState } from "@/lib/piano-path";
-import { toFa } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +22,7 @@ export function LevelJourney({
   href = routes.path,
   tone = "light",
 }: LevelJourneyProps) {
+  const { digits, fill, m } = useI18n();
   const current = parseStudentLevel(level);
   const active = selected ?? current;
   const onDark = tone === "onDark";
@@ -40,7 +41,7 @@ export function LevelJourney({
             >
               <Link
                 href={`${href}?level=${item.level}`}
-                aria-label={`سطح ${toFa(item.level)}`}
+                aria-label={fill(m.level, { level: digits(item.level) })}
                 aria-current={isSelected ? "step" : undefined}
                 className={cn(
                   "relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold transition sm:size-9 sm:text-[11px]",
@@ -68,7 +69,7 @@ export function LevelJourney({
                 {state === "done" && !isSelected ? (
                   <Check className="size-3.5" strokeWidth={2.4} />
                 ) : (
-                  toFa(item.level)
+                  digits(item.level)
                 )}
               </Link>
               {index < PIANO_PATH.length - 1 ? (

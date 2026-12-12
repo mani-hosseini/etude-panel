@@ -19,76 +19,26 @@ import {
 } from "lucide-react";
 
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
+import { useI18n } from "@/i18n/I18nProvider";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { adminLogoutWithApi } from "@/lib/auth/admin-auth";
-import { toFa } from "@/lib/format";
 import { useAdminSupportStatsQuery } from "@/lib/api/admin-queries";
 import { adminRoutes, isNavActive, teacherRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  {
-    href: adminRoutes.root,
-    label: "صفحه اصلی",
-    description: "نمای کلی سیستم",
-    icon: LayoutDashboard,
-  },
-  {
-    href: adminRoutes.courses,
-    label: "دوره‌ها",
-    description: "محتوا و جلسات",
-    icon: BookOpen,
-  },
-  {
-    href: adminRoutes.exams,
-    label: "آزمون‌ها",
-    description: "برگه، پاسخ‌نامه و ارسال‌ها",
-    icon: ClipboardCheck,
-  },
-  {
-    href: adminRoutes.users,
-    label: "کاربران",
-    description: "هنرجو، استاد و دسترسی",
-    icon: Users,
-  },
-  {
-    href: adminRoutes.logs,
-    label: "لاگ",
-    description: "درس‌های ثبت‌شده هر استاد",
-    icon: ScrollText,
-  },
-  {
-    href: adminRoutes.calendar,
-    label: "تقویم",
-    description: "ساعت تهران، مناسبت و تعطیلی",
-    icon: CalendarDays,
-  },
-  {
-    href: adminRoutes.registrations,
-    label: "CRM",
-    description: "تماس‌ها تا ثبت‌نام",
-    icon: PhoneCall,
-  },
-  {
-    href: adminRoutes.tasks,
-    label: "تسک‌ها",
-    description: "کارهای CRM و ثبت در سایت",
-    icon: ListTodo,
-  },
-  {
-    href: adminRoutes.support,
-    label: "پشتیبانی",
-    description: "تیکت هنرجو بر اساس واحد",
-    icon: Headset,
-  },
-  {
-    href: adminRoutes.sales,
-    label: "فروش",
-    description: "پیانوهای فروخته‌شده",
-    icon: Piano,
-  },
+  { href: adminRoutes.root, key: "home", icon: LayoutDashboard },
+  { href: adminRoutes.courses, key: "courses", icon: BookOpen },
+  { href: adminRoutes.exams, key: "exams", icon: ClipboardCheck },
+  { href: adminRoutes.users, key: "users", icon: Users },
+  { href: adminRoutes.logs, key: "logs", icon: ScrollText },
+  { href: adminRoutes.calendar, key: "calendar", icon: CalendarDays },
+  { href: adminRoutes.registrations, key: "crm", icon: PhoneCall },
+  { href: adminRoutes.tasks, key: "tasks", icon: ListTodo },
+  { href: adminRoutes.support, key: "support", icon: Headset },
+  { href: adminRoutes.sales, key: "sales", icon: Piano },
 ] as const;
 
 type AdminSidebarProps = {
@@ -97,9 +47,9 @@ type AdminSidebarProps = {
   onNavigate?: () => void;
 };
 
-function initials(name: string) {
+function initials(name: string, fallback: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "اد";
+  if (parts.length === 0) return fallback;
   if (parts.length === 1) return parts[0].slice(0, 2);
   return `${parts[0][0]}${parts[1][0]}`;
 }
@@ -111,6 +61,7 @@ export function AdminSidebar({
 }: AdminSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { m, tx, digits } = useI18n();
   const pendingSupport = useAdminSupportStatsQuery().data?.pending ?? 0;
 
   const logout = () => {
@@ -122,7 +73,7 @@ export function AdminSidebar({
   return (
     <aside
       className={cn(
-        "relative flex h-full flex-col overflow-hidden border-l border-slate-200/80 bg-white",
+        "relative flex h-full flex-col overflow-hidden border-e border-slate-200/80 bg-white",
         className,
       )}
     >
@@ -143,7 +94,7 @@ export function AdminSidebar({
                 ADMIN
               </span>
             </div>
-            <p className="truncate text-xs text-slate-500">کنترل‌پنل مدیریت</p>
+            <p className="truncate text-xs text-slate-500">{m.adminControl}</p>
           </div>
         </div>
       </div>
@@ -154,9 +105,9 @@ export function AdminSidebar({
             <Sparkles className="size-3.5" strokeWidth={2} />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-slate-800">مدیریت محتوا</p>
+            <p className="text-xs font-semibold text-slate-800">{m.contentAdmin}</p>
             <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
-              دوره، جلسه، آزمون و اسلاید را از یکجا کنترل کنید.
+              {m.contentAdminHint}
             </p>
           </div>
         </div>
@@ -166,7 +117,7 @@ export function AdminSidebar({
 
       <nav className="relative flex-1 space-y-1 overflow-y-auto px-3 py-4">
         <p className="px-3 pb-2 text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
-          منو
+          {m.menu}
         </p>
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -198,7 +149,7 @@ export function AdminSidebar({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-2">
-                  <span className="block text-sm font-semibold">{item.label}</span>
+                  <span className="block text-sm font-semibold">{m.nav[item.key]}</span>
                   {item.href === adminRoutes.support && pendingSupport > 0 ? (
                     <span
                       className={cn(
@@ -208,7 +159,7 @@ export function AdminSidebar({
                           : "bg-amber-50 text-amber-800",
                       )}
                     >
-                      {toFa(pendingSupport)}
+                      {digits(pendingSupport)}
                     </span>
                   ) : null}
                 </span>
@@ -218,7 +169,7 @@ export function AdminSidebar({
                     active ? "text-white/60" : "text-slate-400",
                   )}
                 >
-                  {item.description}
+                  {m.adminNav[item.key]}
                 </span>
               </span>
             </Link>
@@ -230,14 +181,14 @@ export function AdminSidebar({
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-2.5">
           <Avatar className="size-10 rounded-xl">
             <AvatarFallback className="rounded-xl bg-brand/10 text-brand">
-              {initials(adminName)}
+              {initials(adminName, tx("اد", "AD"))}
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-slate-900">
               {adminName}
             </p>
-            <p className="text-[11px] text-slate-500">مدیر سیستم</p>
+            <p className="text-[11px] text-slate-500">{m.systemAdmin}</p>
           </div>
         </div>
 
@@ -248,7 +199,7 @@ export function AdminSidebar({
         >
           <Link href="/dashboard" onClick={onNavigate}>
             <ExternalLink className="size-4" />
-            پنل هنرجو
+            {m.studentPanel}
           </Link>
         </Button>
         <Button
@@ -258,7 +209,7 @@ export function AdminSidebar({
         >
           <Link href={teacherRoutes.root} onClick={onNavigate}>
             <ExternalLink className="size-4" />
-            پنل استاد
+            {m.teacherPanel}
           </Link>
         </Button>
 
@@ -269,7 +220,7 @@ export function AdminSidebar({
           className="h-10 w-full justify-start rounded-xl text-rose-600 hover:bg-rose-50 hover:text-rose-700"
         >
           <LogOut className="size-4" />
-          خروج از حساب
+          {m.logoutAccount}
         </Button>
       </div>
     </aside>

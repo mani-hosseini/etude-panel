@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, Images, Maximize2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Images, Maximize2, X } from "lucide-react";
 
 import { DeckNavArrow } from "@/components/slides/DeckNavArrow";
 import { useDeck } from "@/components/slides/useDeck";
 import { RemoteImg } from "@/components/media/remote-img";
+import { useI18n } from "@/i18n/I18nProvider";
 import { resolveMediaUrl } from "@/lib/api/http";
 import type { SessionAttachment } from "@/lib/api/types";
-import { toFa } from "@/lib/format";
+import { displayStoredText } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const ease = [0.16, 1, 0.3, 1] as const;
@@ -41,6 +42,7 @@ export function AttachmentGallery({
   playHref,
   backHref,
 }: AttachmentGalleryProps) {
+  const { tx, digits, locale } = useI18n();
   const total = attachments.length;
   const { index, direction, next, prev } = useDeck(Math.max(total, 1), true, {
     capturePageKeys: mode === "fullscreen",
@@ -48,7 +50,10 @@ export function AttachmentGallery({
   const item = attachments[index];
   const progress = total > 0 ? ((index + 1) / total) * 100 : 0;
   const src = resolveMediaUrl(item?.path);
-  const caption = item?.caption || item?.filename || "پیوست جلسه";
+  const caption = displayStoredText(
+    item?.caption || item?.filename || tx("پیوست جلسه", "Session file"),
+    locale,
+  );
 
   return (
     <div
@@ -73,8 +78,12 @@ export function AttachmentGallery({
                 href={backHref}
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/4 px-3 py-1.5 text-xs text-white/80 hover:bg-white/8"
               >
-                <ArrowRight className="size-3.5" />
-                بازگشت
+                {locale === "en" ? (
+                  <ArrowLeft className="size-3.5" />
+                ) : (
+                  <ArrowRight className="size-3.5" />
+                )}
+                {tx("بازگشت", "Back")}
               </Link>
             ) : playHref ? (
               <Link
@@ -82,20 +91,21 @@ export function AttachmentGallery({
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/4 px-3 py-1.5 text-xs text-white/80 hover:bg-white/8"
               >
                 <Maximize2 className="size-3.5" />
-                تمام‌صفحه
+                {tx("تمام‌صفحه", "Fullscreen")}
               </Link>
             ) : null}
             <div className="min-w-0">
-              <p className="font-display text-sm font-bold tracking-[0.14em]">اتود</p>
+              <p className="font-display text-sm font-bold tracking-[0.14em]">ETUDE</p>
               <p className="truncate font-sans text-[11px] text-white/60">
-                {sessionLabel} · فایل‌های پیوست
+                {displayStoredText(sessionLabel, locale)} ·{" "}
+                {tx("فایل‌های پیوست", "Attached files")}
               </p>
             </div>
           </div>
           <div className="font-sans flex items-baseline gap-2 rounded-full border border-white/8 bg-white/3 px-3 py-1.5 text-sm font-bold tabular-nums">
-            <span>{toFa(String(Math.min(index + 1, total || 1)).padStart(2, "0"))}</span>
+            <span>{digits(String(Math.min(index + 1, total || 1)).padStart(2, "0"))}</span>
             <span className="text-white/15">/</span>
-            <span className="text-[#8ba0c0]">{toFa(total)}</span>
+            <span className="text-[#8ba0c0]">{digits(total)}</span>
           </div>
         </div>
         <div className="h-px w-full overflow-hidden bg-white/5">
@@ -114,7 +124,12 @@ export function AttachmentGallery({
             <span className="grid size-14 place-items-center rounded-2xl bg-white/6 text-white/70">
               <Images className="size-6" />
             </span>
-            <p className="text-sm text-white/70">هنوز فایلی برای این جلسه پیوست نشده است.</p>
+            <p className="text-sm text-white/70">
+              {tx(
+                "هنوز فایلی برای این جلسه پیوست نشده است.",
+                "No file has been attached to this session yet.",
+              )}
+            </p>
           </div>
         ) : (
           <AnimatePresence mode="wait" custom={direction}>
@@ -138,7 +153,10 @@ export function AttachmentGallery({
                     </span>
                     <p className="text-sm text-white/80">{caption}</p>
                     <p className="text-xs leading-6 text-white/50">
-                      این فایل روی سرور پیدا نشد. از پنل ادمین دوباره آپلود کنید.
+                      {tx(
+                        "این فایل روی سرور پیدا نشد. از پنل ادمین دوباره آپلود کنید.",
+                        "This file was not found on the server. Upload it again from the admin panel.",
+                      )}
                     </p>
                   </div>
                 }
@@ -150,20 +168,20 @@ export function AttachmentGallery({
 
       <nav
         className="relative z-30 flex shrink-0 justify-center px-2 pb-2 pt-0.5"
-        aria-label="ناوبری فایل‌های پیوست"
+        aria-label={tx("ناوبری فایل‌های پیوست", "Attachment navigation")}
       >
         <div className="flex w-full max-w-360 items-center gap-1.5 rounded-full border border-white/10 bg-white/4 px-1.5 py-1 backdrop-blur-md sm:gap-2 sm:px-2">
           <DeckNavArrow
             onClick={prev}
             disabled={index === 0 || total <= 1}
-            label="عکس قبلی"
+            label={tx("عکس قبلی", "Previous photo")}
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-center gap-1.5">
               <span className="font-sans shrink-0 text-[11px] font-bold tabular-nums">
-                {toFa(total === 0 ? 0 : index + 1)}
+                {digits(total === 0 ? 0 : index + 1)}
                 <span className="mx-0.5 font-normal text-white/25">/</span>
-                <span className="font-normal text-gray-400">{toFa(total)}</span>
+                <span className="font-normal text-gray-400">{digits(total)}</span>
               </span>
               <span className="truncate text-[10px] text-gray-400/70">{caption}</span>
             </div>
@@ -179,7 +197,7 @@ export function AttachmentGallery({
           <DeckNavArrow
             onClick={next}
             disabled={index >= total - 1 || total <= 1}
-            label="عکس بعدی"
+            label={tx("عکس بعدی", "Next photo")}
             flip
           />
         </div>
@@ -189,7 +207,7 @@ export function AttachmentGallery({
         <Link
           href={backHref}
           className="absolute left-3 top-3 z-40 grid size-9 place-items-center rounded-full border border-white/10 bg-white/5 text-white/80 backdrop-blur sm:hidden"
-          aria-label="بستن"
+          aria-label={tx("بستن", "Close")}
         >
           <X className="size-4" />
         </Link>

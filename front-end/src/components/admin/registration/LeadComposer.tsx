@@ -7,10 +7,10 @@ import { LeadFields } from "@/components/admin/registration/LeadFields";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { toFa } from "@/lib/format";
+import { useI18n } from "@/i18n/I18nProvider";
 import {
   emptyLeadDraft,
-  NOTE_TEMPLATES,
+  noteTemplates,
   type LeadDraft,
 } from "@/lib/registration-pipeline";
 
@@ -27,6 +27,7 @@ export function LeadComposer({
   busy = false,
   error: submitError,
 }: LeadComposerProps) {
+  const { tx, digits, m, locale } = useI18n();
   const [draft, setDraft] = useState<LeadDraft>(emptyLeadDraft);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -35,19 +36,19 @@ export function LeadComposer({
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!draft.firstName.trim() || !draft.lastName.trim()) {
-      setError("نام و نام خانوادگی را بنویس.");
+      setError(tx("نام و نام خانوادگی را بنویس.", "Enter the first and last name."));
       return;
     }
     if (!/^[0-9+]{8,15}$/.test(draft.phone.trim())) {
-      setError("شماره تماس را درست بنویس.");
+      setError(tx("شماره تماس را درست بنویس.", "Enter a valid phone number."));
       return;
     }
     if (!draft.contactDate) {
-      setError("تاریخ تماس را مشخص کن.");
+      setError(tx("تاریخ تماس را مشخص کن.", "Choose the contact date."));
       return;
     }
     if (!draft.district) {
-      setError("محدوده سکونت را انتخاب کن.");
+      setError(tx("محدوده سکونت را انتخاب کن.", "Choose the area they live in."));
       return;
     }
     onCreate(draft, note);
@@ -65,13 +66,18 @@ export function LeadComposer({
               <Phone className="size-5" strokeWidth={1.8} />
             </span>
             <div>
-              <h3 className="text-lg font-bold text-slate-900">ثبت تماس</h3>
+              <h3 className="text-lg font-bold text-slate-900">
+                {tx("ثبت تماس", "Log a call")}
+              </h3>
               <p className="mt-0.5 text-sm text-slate-500">
-                مشخصات را بگیر، بگو کی زنگ بزنی، و نوت بگذار.
+                {tx(
+                  "مشخصات را بگیر، بگو کی زنگ بزنی، و نوت بگذار.",
+                  "Take the details, set the next call, and leave a note.",
+                )}
               </p>
             </div>
           </div>
-          <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="بستن">
+          <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label={m.action.close}>
             <X className="size-4" />
           </Button>
         </div>
@@ -88,18 +94,22 @@ export function LeadComposer({
             onClick={() => setMore((v) => !v)}
             className="text-xs font-semibold text-brand hover:underline"
           >
-            {more ? "بستن جزئیات اضافه" : "ولی، روز کلاس و جزئیات بیشتر"}
+            {more
+              ? tx("بستن جزئیات اضافه", "Hide extra details")
+              : tx("ولی، روز کلاس و جزئیات بیشتر", "Parent, class days, and more")}
           </button>
 
           <section className="space-y-2">
             <div className="flex items-center gap-2">
               <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[11px] font-bold text-white">
-                {toFa(more ? 5 : 4)}
+                {digits(more ? 5 : 4)}
               </span>
-              <Label className="text-sm font-bold text-slate-900">چی گفت؟</Label>
+              <Label className="text-sm font-bold text-slate-900">
+                {tx("چی گفت؟", "What did they say?")}
+              </Label>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {NOTE_TEMPLATES.slice(0, 4).map((item) => (
+              {noteTemplates(locale).slice(0, 4).map((item) => (
                 <button
                   key={item}
                   type="button"
@@ -114,7 +124,10 @@ export function LeadComposer({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={3}
-              placeholder="مثلاً: صحبت کردم، گفت فردا عصر باهام تماس بگیرم."
+              placeholder={tx(
+                "مثلاً: صحبت کردم، گفت فردا عصر باهام تماس بگیرم.",
+                "e.g. We talked. They asked me to call tomorrow afternoon.",
+              )}
             />
           </section>
 
@@ -127,10 +140,10 @@ export function LeadComposer({
 
         <div className="flex items-center justify-end gap-2 border-t border-slate-100 px-5 py-4">
           <Button type="button" variant="outline" onClick={onClose}>
-            انصراف
+            {m.action.cancel}
           </Button>
           <Button type="submit" disabled={busy}>
-            {busy ? "در حال ذخیره…" : "ذخیره تماس"}
+            {busy ? tx("در حال ذخیره…", "Saving…") : tx("ذخیره تماس", "Save call")}
           </Button>
         </div>
       </form>

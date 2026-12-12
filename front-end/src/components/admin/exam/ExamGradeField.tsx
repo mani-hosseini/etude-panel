@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2 } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
+import { useI18n } from "@/i18n/I18nProvider";
 import { adminApi } from "@/lib/api/admin-client";
 import { audienceError } from "@/lib/api/errors";
 import { EXAM_SCORE_MAX, toLatinDigits } from "@/lib/format";
@@ -38,6 +39,7 @@ export function ExamGradeField({
   score: number | null;
   invalidateKeys?: readonly (readonly unknown[])[];
 }) {
+  const { tx, digits, locale, fill } = useI18n();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(() => scoreToInput(score));
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +64,9 @@ export function ExamGradeField({
     },
     onError: (err) => {
       setSaved(false);
-      setError(audienceError(err, "ثبت نمره انجام نشد."));
+      setError(
+        audienceError(err, tx("ثبت نمره انجام نشد.", "Couldn’t save the score."), locale),
+      );
     },
   });
 
@@ -70,7 +74,15 @@ export function ExamGradeField({
     const parsed = parseScore(draft);
     if (!parsed.ok) {
       setSaved(false);
-      setError("نمره باید بین ۰ تا ۱۰۰ باشد.");
+      setError(
+        fill(
+          tx(
+            "نمره باید بین {min} تا {max} باشد.",
+            "The score must be between {min} and {max}.",
+          ),
+          { min: digits(0), max: digits(EXAM_SCORE_MAX) },
+        ),
+      );
       return;
     }
     if (parsed.value === (score ?? null)) {
@@ -86,7 +98,7 @@ export function ExamGradeField({
         <Input
           inputMode="decimal"
           dir="ltr"
-          aria-label="نمره از صد"
+          aria-label={tx("نمره از صد", "Score out of 100")}
           placeholder="—"
           value={draft}
           disabled={save.isPending}
@@ -104,7 +116,9 @@ export function ExamGradeField({
           }}
           className="h-10 w-22 px-2 text-center tabular-nums"
         />
-        <span className="shrink-0 text-xs text-slate-500">از ۱۰۰</span>
+        <span className="shrink-0 text-xs text-slate-500">
+          {fill(tx("از {max}", "of {max}"), { max: digits(EXAM_SCORE_MAX) })}
+        </span>
         {save.isPending ? (
           <Loader2 className="size-4 shrink-0 animate-spin text-slate-400" />
         ) : saved ? (

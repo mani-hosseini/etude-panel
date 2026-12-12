@@ -1,7 +1,9 @@
+"use client";
+
 import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { toFa } from "@/lib/format";
+import { useI18n } from "@/i18n/I18nProvider";
 import { compactToman, formatToman } from "@/lib/piano-sales";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +15,7 @@ type SalesOverviewProps = {
 };
 
 export function SalesOverview({ summary, onCreate }: SalesOverviewProps) {
+  const { tx, digits, locale, fill } = useI18n();
   return (
     <section className="overflow-hidden rounded-[28px] bg-white shadow-soft ring-1 ring-slate-200/80">
       <div className="piano-stripe h-2" />
@@ -31,49 +34,53 @@ export function SalesOverview({ summary, onCreate }: SalesOverviewProps) {
               className="h-10 rounded-full bg-white px-4 text-navy shadow-none hover:bg-white/90"
             >
               <Plus className="size-4" />
-              ثبت فروش
+              {tx("ثبت فروش", "Record a sale")}
             </Button>
           </div>
           <h2 className="relative mt-10 text-[2rem] leading-none font-semibold tracking-tight sm:text-5xl">
-            دفتر فروش پیانو
+            {tx("دفتر فروش پیانو", "Piano sales ledger")}
           </h2>
           <p className="relative mt-4 max-w-md text-sm leading-7 text-white/55">
-            هر فروش با نام خریدار، تاریخ، تلفن، آدرس، مبلغ و مشخصات ساز ثبت
-            می‌شود.
+            {tx(
+              "هر فروش با نام خریدار، تاریخ، تلفن، آدرس، مبلغ و مشخصات ساز ثبت می‌شود.",
+              "Each sale records the buyer, date, phone, address, amount, and the instrument.",
+            )}
           </p>
           <div className="relative mt-10 border-t border-white/10 pt-6">
             <p className="text-[11px] tracking-[0.18em] text-white/40">
-              درآمد ثبت‌شده
+              {tx("درآمد ثبت‌شده", "Recorded revenue")}
             </p>
-            <p className="mt-2 font-display text-4xl font-medium tracking-tight tabular-nums sm:text-5xl">
-              {compactToman(summary.total)}
+            <p className="mt-2 font-display text-4xl font-medium tracking-tight tabular-nums sm:text-5xl" dir="ltr">
+              {compactToman(summary.total, locale)}
             </p>
-            <p className="mt-2 text-sm tabular-nums text-white/45">
+            <p className="mt-2 text-sm tabular-nums text-white/45" dir="ltr">
               {summary.count
-                ? formatToman(summary.total)
-                : "اولین فروش هنوز ثبت نشده"}
+                ? formatToman(summary.total, locale)
+                : tx("اولین فروش هنوز ثبت نشده", "No sale recorded yet")}
             </p>
           </div>
         </div>
 
         <div className="grid bg-[#f7f4ef] sm:grid-cols-3 lg:grid-cols-1">
           <Metric
-            label="تعداد"
-            value={toFa(summary.count)}
-            hint="فروش قطعی"
+            label={tx("تعداد", "Count")}
+            value={digits(summary.count)}
+            hint={tx("فروش قطعی", "Confirmed sales")}
           />
           <Metric
-            label="میانگین"
-            value={summary.count ? compactToman(summary.average) : "—"}
-            hint="مبلغ هر پیانو"
+            label={tx("میانگین", "Average")}
+            value={summary.count ? compactToman(summary.average, locale) : "—"}
+            hint={tx("مبلغ هر پیانو", "Amount per piano")}
           />
           <Metric
-            label="این ماه"
-            value={compactToman(summary.monthTotal)}
+            label={tx("این ماه", "This month")}
+            value={compactToman(summary.monthTotal, locale)}
             hint={
               summary.monthCount
-                ? `${toFa(summary.monthCount)} فروش`
-                : "فروشی در این ماه نیست"
+                ? fill(tx("{count} فروش", "{count} sales"), {
+                    count: digits(summary.monthCount),
+                  })
+                : tx("فروشی در این ماه نیست", "No sales this month")
             }
             delta={summary.delta}
           />
@@ -94,6 +101,7 @@ function Metric({
   hint: string;
   delta?: number | null;
 }) {
+  const { digits, tx } = useI18n();
   return (
     <div className="flex flex-col justify-center border-white/70 px-6 py-6 not-first:border-t sm:not-first:border-t-0 sm:not-first:border-s lg:not-first:border-s-0 lg:not-first:border-t lg:px-8">
       <div className="flex items-center justify-between gap-3">
@@ -108,7 +116,8 @@ function Metric({
             )}
           >
             {delta >= 0 ? "+" : ""}
-            {toFa(delta)}٪
+            {digits(delta)}
+            {tx("٪", "%")}
           </span>
         ) : null}
       </div>

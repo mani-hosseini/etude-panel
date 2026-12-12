@@ -9,13 +9,9 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import { toFa } from "@/lib/format";
+import { useI18n } from "@/i18n/I18nProvider";
 import { compactToman, formatToman, type RevenuePoint } from "@/lib/piano-sales";
 import { cn } from "@/lib/utils";
-
-const chartConfig = {
-  revenue: { label: "درآمد", color: "#0047ff" },
-} satisfies ChartConfig;
 
 type SalesRevenueChartProps = {
   points: RevenuePoint[];
@@ -28,17 +24,21 @@ export function SalesRevenueChart({
   delta,
   empty,
 }: SalesRevenueChartProps) {
+  const { tx, digits, locale, fill } = useI18n();
   const gradientId = useId().replace(/:/g, "");
+  const chartConfig = {
+    revenue: { label: tx("درآمد", "Revenue"), color: "#0047ff" },
+  } satisfies ChartConfig;
 
   return (
     <section className="flex flex-col overflow-hidden rounded-[28px] bg-white shadow-soft ring-1 ring-slate-200/80">
       <div className="flex items-end justify-between gap-4 px-6 pt-6 sm:px-7">
         <div>
           <p className="text-[11px] tracking-[0.16em] text-slate-400">
-            دوازده ماه اخیر
+            {tx("دوازده ماه اخیر", "Last twelve months")}
           </p>
           <h3 className="mt-1.5 text-xl font-semibold tracking-tight text-navy">
-            روند درآمد
+            {tx("روند درآمد", "Revenue trend")}
           </h3>
         </div>
         {delta != null ? (
@@ -49,9 +49,10 @@ export function SalesRevenueChart({
             )}
           >
             {delta >= 0 ? "+" : ""}
-            {toFa(delta)}٪
+            {digits(delta)}
+            {tx("٪", "%")}
             <span className="ms-1.5 text-xs font-normal text-slate-400">
-              نسبت به ماه قبل
+              {tx("نسبت به ماه قبل", "vs last month")}
             </span>
           </p>
         ) : null}
@@ -60,7 +61,10 @@ export function SalesRevenueChart({
       <div className="h-[320px] px-2 pt-2 pb-4">
         {empty ? (
           <div className="flex h-full items-center justify-center px-8 text-center text-sm leading-7 text-slate-400">
-            با ثبت اولین فروش، خط درآمد این‌جا کشیده می‌شود.
+            {tx(
+              "با ثبت اولین فروش، خط درآمد این‌جا کشیده می‌شود.",
+              "The revenue line appears here after the first sale.",
+            )}
           </div>
         ) : (
           <ChartContainer
@@ -98,7 +102,7 @@ export function SalesRevenueChart({
                 tickLine={false}
                 axisLine={false}
                 tick={{ fontSize: 11, fill: "#94a3b8" }}
-                tickFormatter={(value) => compactToman(Number(value))}
+                tickFormatter={(value) => compactToman(Number(value), locale)}
               />
               <ChartTooltip
                 cursor={{ stroke: "#0047ff", strokeOpacity: 0.18 }}
@@ -115,10 +119,14 @@ export function SalesRevenueChart({
                       return (
                         <div className="flex w-full items-center justify-between gap-6">
                           <span className="text-muted-foreground">
-                            {count ? `${toFa(count)} فروش` : "درآمد"}
+                            {count
+                              ? fill(tx("{count} فروش", "{count} sales"), {
+                                  count: digits(count),
+                                })
+                              : tx("درآمد", "Revenue")}
                           </span>
-                          <span className="font-medium tabular-nums">
-                            {formatToman(amount)}
+                          <span className="font-medium tabular-nums" dir="ltr">
+                            {formatToman(amount, locale)}
                           </span>
                         </div>
                       );

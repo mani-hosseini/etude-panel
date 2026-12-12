@@ -13,20 +13,19 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StarRating } from "@/components/ui/star-rating";
 import { StudentLevelBadge } from "@/components/ui/student-level-badge";
-import { copy } from "@/constants/copy";
+import { useI18n } from "@/i18n/I18nProvider";
 import { useStudentSession } from "@/hooks/useStudentSession";
 import { api } from "@/lib/api/client";
 import { announceSaved } from "@/lib/save-feedback";
 import { audienceError } from "@/lib/api/errors";
+import { displayStoredText } from "@/lib/format";
 import type { ProfilePayload } from "@/lib/api/types";
 import {
-  queryErrorMessage,
   queryKeys,
   useProfileQuery,
 } from "@/lib/api/queries";
 import { saveSession } from "@/lib/auth";
 import { parseStudentLevel } from "@/lib/student-level";
-import { toFa } from "@/lib/format";
 import { routes } from "@/lib/routes";
 
 function ProfileEditForm({
@@ -36,6 +35,7 @@ function ProfileEditForm({
   student: ProfilePayload["student"];
   loggedInAt: string;
 }) {
+  const { tx, locale, m } = useI18n();
   const queryClient = useQueryClient();
   const [firstName, setFirstName] = useState(student.firstName);
   const [lastName, setLastName] = useState(student.lastName);
@@ -58,8 +58,9 @@ function ProfileEditForm({
       }),
     onSuccess: async (data) => {
       setFormError(null);
-      setFormSuccess("اطلاعات با موفقیت ذخیره شد.");
-      announceSaved("اطلاعات با موفقیت ذخیره شد.");
+      const saved = tx("اطلاعات با موفقیت ذخیره شد.", "Your details were saved.");
+      setFormSuccess(saved);
+      announceSaved(saved);
       setPassword("");
       saveSession({
         firstName: data.student.firstName,
@@ -76,16 +77,25 @@ function ProfileEditForm({
     },
     onError: (err) => {
       setFormSuccess(null);
-      setFormError(audienceError(err, "ذخیره اطلاعات انجام نشد."));
+      setFormError(
+        audienceError(
+          err,
+          tx("ذخیره اطلاعات انجام نشد.", "Couldn’t save your details."),
+          locale,
+        ),
+      );
     },
   });
 
   return (
     <section className="surface-panel overflow-hidden">
       <div className="border-b border-border px-5 py-4 sm:px-6">
-        <h3 className="text-base font-bold">ویرایش اطلاعات</h3>
+        <h3 className="text-base font-bold">{tx("ویرایش اطلاعات", "Edit details")}</h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          نام و در صورت نیاز رمز عبور خود را به‌روز کنید
+          {tx(
+            "نام و در صورت نیاز رمز عبور خود را به‌روز کنید",
+            "Update your name and, if you want, your password",
+          )}
         </p>
       </div>
       <form
@@ -99,7 +109,7 @@ function ProfileEditForm({
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="profile-firstName">نام</Label>
+            <Label htmlFor="profile-firstName">{tx("نام", "First name")}</Label>
             <Input
               id="profile-firstName"
               value={firstName}
@@ -109,7 +119,7 @@ function ProfileEditForm({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="profile-lastName">نام خانوادگی</Label>
+            <Label htmlFor="profile-lastName">{tx("نام خانوادگی", "Last name")}</Label>
             <Input
               id="profile-lastName"
               value={lastName}
@@ -119,19 +129,19 @@ function ProfileEditForm({
             />
           </div>
           <div className="space-y-1.5">
-            <Label>سطح</Label>
+            <Label>{tx("سطح", "Level")}</Label>
             <div className="flex h-10 items-center justify-between gap-2 rounded-xl border border-input bg-muted/40 px-3">
               <StudentLevelBadge level={student.level} />
               <Link
                 href={routes.path}
                 className="text-[11px] font-semibold text-brand hover:text-brand-600"
               >
-                مسیر آموزشی
+                {m.nav.path}
               </Link>
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="profile-phone">شماره تلفن</Label>
+            <Label htmlFor="profile-phone">{tx("شماره تلفن", "Phone number")}</Label>
             <Input
               id="profile-phone"
               value={phone}
@@ -142,7 +152,7 @@ function ProfileEditForm({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="profile-nationalId">کد ملی</Label>
+            <Label htmlFor="profile-nationalId">{tx("کد ملی", "National ID")}</Label>
             <Input
               id="profile-nationalId"
               value={nationalId}
@@ -153,24 +163,27 @@ function ProfileEditForm({
             />
           </div>
           <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="profile-address">آدرس</Label>
+            <Label htmlFor="profile-address">{tx("آدرس", "Address")}</Label>
             <Input
               id="profile-address"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               className="rounded-xl"
-              placeholder="شهر، خیابان، پلاک…"
+              placeholder={tx("شهر، خیابان، پلاک…", "City, street, number…")}
             />
           </div>
           <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="profile-password">رمز عبور جدید</Label>
+            <Label htmlFor="profile-password">{tx("رمز عبور جدید", "New password")}</Label>
             <Input
               id="profile-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="rounded-xl"
-              placeholder="خالی بگذارید اگر نمی‌خواهید عوض شود"
+              placeholder={tx(
+                "خالی بگذارید اگر نمی‌خواهید عوض شود",
+                "Leave blank if you don’t want to change it",
+              )}
               autoComplete="new-password"
             />
           </div>
@@ -183,7 +196,9 @@ function ProfileEditForm({
         ) : null}
         <Button type="submit" className="rounded-xl" disabled={save.isPending}>
           <Save className="size-4" />
-          {save.isPending ? "در حال ذخیره…" : "ذخیره تغییرات"}
+          {save.isPending
+            ? tx("در حال ذخیره…", "Saving…")
+            : tx("ذخیره تغییرات", "Save changes")}
         </Button>
       </form>
     </section>
@@ -191,6 +206,7 @@ function ProfileEditForm({
 }
 
 export function ProfilePage() {
+  const { tx, digits, locale, m, fill } = useI18n();
   const queryClient = useQueryClient();
   const session = useStudentSession();
   const query = useProfileQuery();
@@ -202,14 +218,21 @@ export function ProfilePage() {
   if (query.isError) {
     return (
       <div className="surface-panel p-8 text-center text-sm text-destructive">
-        {queryErrorMessage(query.error)}
+        {audienceError(
+          query.error,
+          tx(
+            "الان امکان انجام این کار نیست. کمی بعد دوباره تلاش کنید.",
+            "This can’t be done right now. Try again in a moment.",
+          ),
+          locale,
+        )}
       </div>
     );
   }
 
   const { student, primaryCourse, achievements, courses } = query.data;
   const fullName = student.displayName;
-  const initial = student.firstName.charAt(0) || "ه";
+  const initial = student.firstName.charAt(0) || tx("ه", "?");
 
   const invalidateAvatar = async () => {
     await Promise.all([
@@ -221,9 +244,20 @@ export function ProfilePage() {
   return (
     <div className="space-y-6 pb-4 sm:space-y-8">
       <PageHeader
-        eyebrow="هنرجوی اتود"
-        title="پروفایل هنرجو"
-        description={`اطلاعات شما و دوره‌های ثبت‌شده در ${copy.academyName}.`}
+        eyebrow={tx("هنرجوی اتود", "Etude student")}
+        title={tx("پروفایل هنرجو", "Student profile")}
+        description={fill(
+          tx(
+            "اطلاعات شما و دوره‌های ثبت‌شده در {academy}.",
+            "Your details and the courses you are enrolled in at {academy}.",
+          ),
+          {
+            academy: tx(
+              "پنل هنرجویی آکادمی تخصصی پیانو اتود",
+              "Etude Academy student panel",
+            ),
+          },
+        )}
       />
 
       <section className="brand-gradient relative overflow-hidden rounded-3xl p-5 text-white shadow-lift sm:p-8">
@@ -247,16 +281,18 @@ export function ProfilePage() {
                   await invalidateAvatar();
                 }}
               />
-              <span className="pointer-events-none absolute bottom-8 -left-1 inline-flex items-center gap-1 rounded-full bg-success px-2 py-0.5 text-[10px] font-semibold text-white">
+              <span className="pointer-events-none absolute bottom-8 -end-1 inline-flex items-center gap-1 rounded-full bg-success px-2 py-0.5 text-[10px] font-semibold text-white">
                 <BadgeCheck className="size-3" />
-                تاییدشده
+                {tx("تاییدشده", "Verified")}
               </span>
             </div>
-            <div className="text-center sm:text-right">
+            <div className="text-center sm:text-start">
               <h3 className="text-2xl font-bold sm:text-3xl">{fullName}</h3>
               <p className="mt-1.5 text-sm text-white/80">
-                {student.programTitle} · سطح{" "}
-                {toFa(parseStudentLevel(student.level))}
+                {student.programTitle} ·{" "}
+                {fill(m.level, {
+                  level: digits(parseStudentLevel(student.level)),
+                })}
               </p>
               <div className="mt-2 flex justify-center sm:justify-start">
                 <StarRating
@@ -267,16 +303,22 @@ export function ProfilePage() {
               </div>
               <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs text-white/85">
                 <Music2 className="size-3.5" strokeWidth={1.75} />
-                {primaryCourse?.teacher ?? `${courses.length} دوره`}
+                {primaryCourse?.teacher ??
+                  fill(
+                    courses.length === 1
+                      ? tx("{count} دوره", "{count} course")
+                      : tx("{count} دوره", "{count} courses"),
+                    { count: digits(courses.length) },
+                  )}
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             {[
-              { label: "حضور", value: student.attendanceRate },
-              { label: "جلسات", value: student.totalHours },
-              { label: "دوره", value: student.activeCoursesCount },
+              { label: tx("حضور", "Attendance"), value: digits(student.attendanceRate) },
+              { label: m.nav.sessions, value: digits(student.totalHours) },
+              { label: tx("دوره", "Course"), value: digits(student.activeCoursesCount) },
             ].map((item) => (
               <div
                 key={item.label}
@@ -284,7 +326,7 @@ export function ProfilePage() {
               >
                 <p className="text-[11px] text-white/65">{item.label}</p>
                 <p className="mt-1 font-sans text-lg font-bold tabular-nums sm:text-xl">
-                  {toFa(item.value)}
+                  {item.value}
                 </p>
               </div>
             ))}
@@ -300,23 +342,39 @@ export function ProfilePage() {
 
       <section className="surface-panel overflow-hidden">
         <div className="border-b border-border px-5 py-4 sm:px-6">
-          <h3 className="text-base font-bold">مسیر یادگیری</h3>
+          <h3 className="text-base font-bold">{tx("مسیر یادگیری", "Learning path")}</h3>
           <p className="mt-1 text-xs text-muted-foreground">
-            وضعیت فعلی شما در دوره‌های {copy.academyName}
+            {fill(
+              tx(
+                "وضعیت فعلی شما در دوره‌های {academy}",
+                "Where you are in {academy} courses",
+              ),
+              {
+                academy: tx(
+                  "پنل هنرجویی آکادمی تخصصی پیانو اتود",
+                  "the Etude Academy student panel",
+                ),
+              },
+            )}
           </p>
         </div>
         <dl className="grid sm:grid-cols-2">
           {[
-            { label: "دوره فعال", value: student.programTitle },
+            { label: tx("دوره فعال", "Active course"), value: student.programTitle },
             {
-              label: "مدرس",
+              label: tx("مدرس", "Teacher"),
               value: primaryCourse?.teacher ?? "—",
             },
-            { label: "سطح", value: `سطح ${toFa(parseStudentLevel(student.level))}` },
+            {
+              label: tx("سطح", "Level"),
+              value: fill(m.level, {
+                level: digits(parseStudentLevel(student.level)),
+              }),
+            },
           ].map((field) => (
             <div
               key={field.label}
-              className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5 last:border-b-0 sm:px-6 sm:odd:border-l"
+              className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5 last:border-b-0 sm:px-6 sm:odd:border-e"
             >
               <dt className="text-xs text-muted-foreground">{field.label}</dt>
               <dd className="text-sm font-semibold text-navy">{field.value}</dd>
@@ -331,9 +389,11 @@ export function ProfilePage() {
             <Award className="size-4" strokeWidth={1.75} />
           </span>
           <div>
-            <h3 className="text-base font-bold">دستاوردهای اخیر</h3>
+            <h3 className="text-base font-bold">
+              {tx("دستاوردهای اخیر", "Recent achievements")}
+            </h3>
             <p className="text-xs text-muted-foreground">
-              نشان‌های پیشرفت در مسیر موسیقی
+              {tx("نشان‌های پیشرفت در مسیر موسیقی", "Progress marks along the music path")}
             </p>
           </div>
         </div>
@@ -343,9 +403,11 @@ export function ProfilePage() {
               key={item.id}
               className="rounded-2xl border border-brand-100 bg-linear-to-b from-brand-50/80 to-white p-4"
             >
-              <p className="text-sm font-bold text-navy">{item.title}</p>
+              <p className="text-sm font-bold text-navy">
+                {displayStoredText(item.title, locale)}
+              </p>
               <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
-                {item.desc}
+                {displayStoredText(item.desc, locale)}
               </p>
             </div>
           ))}

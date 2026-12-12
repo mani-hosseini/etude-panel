@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { JalaliDateField } from "@/components/ui/jalali-date-field";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
 import { formatJalali } from "@/lib/jalali";
 import {
@@ -15,7 +16,7 @@ import {
   buyerInitials,
   emptySaleDraft,
   formatPriceInput,
-  formatToman,
+  formatTomanAmount,
   parsePrice,
   pianoKindLabel,
   validateSaleDraft,
@@ -30,6 +31,7 @@ type SaleComposerProps = {
 };
 
 export function SaleComposer({ onClose, onCreate }: SaleComposerProps) {
+  const { tx, m, locale } = useI18n();
   const [draft, setDraft] = useState<PianoSaleDraft>(emptySaleDraft);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -57,7 +59,7 @@ export function SaleComposer({ onClose, onCreate }: SaleComposerProps) {
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    const message = validateSaleDraft(draft);
+    const message = validateSaleDraft(draft, locale);
     if (message) {
       setError(message);
       return;
@@ -66,7 +68,9 @@ export function SaleComposer({ onClose, onCreate }: SaleComposerProps) {
     try {
       await onCreate(draft);
     } catch (err) {
-      setError(audienceError(err, "فروش ثبت نشد."));
+      setError(
+        audienceError(err, tx("فروش ثبت نشد.", "Couldn’t save the sale."), locale),
+      );
     } finally {
       setPending(false);
     }
@@ -84,14 +88,16 @@ export function SaleComposer({ onClose, onCreate }: SaleComposerProps) {
             <p className="font-display text-[11px] tracking-[0.28em] text-slate-400">
               NEW SALE
             </p>
-            <h3 className="mt-1 text-lg font-semibold text-navy">ثبت فروش پیانو</h3>
+            <h3 className="mt-1 text-lg font-semibold text-navy">
+              {tx("ثبت فروش پیانو", "Record a piano sale")}
+            </h3>
           </div>
           <Button
             type="button"
             variant="ghost"
             size="icon"
             onClick={onClose}
-            aria-label="بستن"
+            aria-label={m.action.close}
             className="rounded-full"
           >
             <X className="size-4" />
@@ -108,23 +114,24 @@ export function SaleComposer({ onClose, onCreate }: SaleComposerProps) {
                 })}
               </span>
               <p className="mt-5 text-[11px] tracking-[0.16em] text-white/40">
-                پیش‌نمایش
+                {tx("پیش‌نمایش", "Preview")}
               </p>
               <p className="mt-2 text-xl font-semibold leading-8">
-                {name || "نام خریدار"}
+                {name || tx("نام خریدار", "Buyer name")}
               </p>
               <p className="mt-1 text-sm text-white/55">
-                {instrument || "برند و مدل ساز"}
+                {instrument || tx("برند و مدل ساز", "Brand and model")}
                 <span className="mx-1.5 text-white/25">·</span>
-                {pianoKindLabel(draft.kind)}
+                {pianoKindLabel(draft.kind, locale)}
               </p>
             </div>
             <div className="mt-8 border-t border-white/10 pt-5">
-              <p className="font-display text-3xl font-medium tracking-tight tabular-nums">
-                {price > 0 ? formatToman(price).replace(" تومان", "") : "—"}
+              <p className="font-display text-3xl font-medium tracking-tight tabular-nums" dir="ltr">
+                {price > 0 ? formatTomanAmount(price, locale) : "—"}
               </p>
               <p className="mt-1 text-[11px] tracking-[0.16em] text-white/40">
-                تومان · {draft.soldAt ? formatJalali(draft.soldAt) : "بدون تاریخ"}
+                {tx("تومان", "Toman")} ·{" "}
+                {draft.soldAt ? formatJalali(draft.soldAt) : tx("بدون تاریخ", "No date")}
               </p>
             </div>
           </aside>
@@ -137,32 +144,32 @@ export function SaleComposer({ onClose, onCreate }: SaleComposerProps) {
             ) : null}
 
             <div className="space-y-7">
-              <Band title="خریدار">
+              <Band title={tx("خریدار", "Buyer")}>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label="نام">
+                  <Field label={tx("نام", "First name")}>
                     <Input
                       value={draft.firstName}
                       onChange={(event) => patch({ firstName: event.target.value })}
-                      placeholder="سارا"
+                      placeholder={tx("سارا", "Sara")}
                       autoFocus
                       className={fieldClass}
                     />
                   </Field>
-                  <Field label="نام خانوادگی">
+                  <Field label={tx("نام خانوادگی", "Last name")}>
                     <Input
                       value={draft.lastName}
                       onChange={(event) => patch({ lastName: event.target.value })}
-                      placeholder="نوری"
+                      placeholder={tx("نوری", "Nouri")}
                       className={fieldClass}
                     />
                   </Field>
-                  <Field label="تاریخ فروش">
+                  <Field label={tx("تاریخ فروش", "Sale date")}>
                     <JalaliDateField
                       value={draft.soldAt}
                       onChange={(soldAt) => patch({ soldAt })}
                     />
                   </Field>
-                  <Field label="تلفن">
+                  <Field label={tx("تلفن", "Phone")}>
                     <Input
                       dir="ltr"
                       inputMode="tel"
@@ -173,26 +180,30 @@ export function SaleComposer({ onClose, onCreate }: SaleComposerProps) {
                     />
                   </Field>
                 </div>
-                <Field label="آدرس">
+                <Field label={tx("آدرس", "Address")}>
                   <Textarea
                     value={draft.address}
                     onChange={(event) => patch({ address: event.target.value })}
                     rows={2}
-                    placeholder="شهر، محله، خیابان و پلاک"
+                    placeholder={tx(
+                      "شهر، محله، خیابان و پلاک",
+                      "City, neighborhood, street, and number",
+                    )}
                     className="shadow-none"
                   />
                 </Field>
               </Band>
 
-              <Band title="مبلغ">
-                <Field label="قیمت به تومان">
+              <Band title={tx("مبلغ", "Amount")}>
+                <Field label={tx("قیمت به تومان", "Price in Toman")}>
                   <Input
                     inputMode="numeric"
+                    dir="ltr"
                     value={draft.price}
                     onChange={(event) =>
-                      patch({ price: formatPriceInput(event.target.value) })
+                      patch({ price: formatPriceInput(event.target.value, locale) })
                     }
-                    placeholder="۲۸۰٬۰۰۰٬۰۰۰"
+                    placeholder={tx("۲۸۰٬۰۰۰٬۰۰۰", "280,000,000")}
                     className={cn(
                       fieldClass,
                       "h-14 bg-[#f7f4ef] font-display text-2xl font-medium tabular-nums",
@@ -201,7 +212,7 @@ export function SaleComposer({ onClose, onCreate }: SaleComposerProps) {
                 </Field>
               </Band>
 
-              <Band title="ساز">
+              <Band title={tx("ساز", "Instrument")}>
                 <div className="flex gap-5 border-b border-slate-100">
                   {PIANO_KINDS.map((kind) => {
                     const active = draft.kind === kind.id;
@@ -217,13 +228,13 @@ export function SaleComposer({ onClose, onCreate }: SaleComposerProps) {
                             : "border-transparent text-slate-400 hover:text-slate-600",
                         )}
                       >
-                        {kind.label}
+                        {pianoKindLabel(kind.id, locale)}
                       </button>
                     );
                   })}
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label="برند">
+                  <Field label={tx("برند", "Brand")}>
                     <Input
                       dir="ltr"
                       value={draft.brand}
@@ -232,7 +243,7 @@ export function SaleComposer({ onClose, onCreate }: SaleComposerProps) {
                       className={cn(fieldClass, "text-left")}
                     />
                   </Field>
-                  <Field label="مدل">
+                  <Field label={tx("مدل", "Model")}>
                     <Input
                       dir="ltr"
                       value={draft.model}
@@ -241,15 +252,15 @@ export function SaleComposer({ onClose, onCreate }: SaleComposerProps) {
                       className={cn(fieldClass, "text-left")}
                     />
                   </Field>
-                  <Field label="رنگ">
+                  <Field label={tx("رنگ", "Color")}>
                     <Input
                       value={draft.color}
                       onChange={(event) => patch({ color: event.target.value })}
-                      placeholder="مشکی براق"
+                      placeholder={tx("مشکی براق", "Gloss black")}
                       className={fieldClass}
                     />
                   </Field>
-                  <Field label="شماره سریال">
+                  <Field label={tx("شماره سریال", "Serial number")}>
                     <Input
                       dir="ltr"
                       value={draft.serial}
@@ -259,12 +270,15 @@ export function SaleComposer({ onClose, onCreate }: SaleComposerProps) {
                     />
                   </Field>
                 </div>
-                <Field label="توضیح تکمیلی">
+                <Field label={tx("توضیح تکمیلی", "Extra notes")}>
                   <Textarea
                     value={draft.notes}
                     onChange={(event) => patch({ notes: event.target.value })}
                     rows={2}
-                    placeholder="وضعیت ساز، متعلقات یا نکتهٔ تحویل"
+                    placeholder={tx(
+                      "وضعیت ساز، متعلقات یا نکتهٔ تحویل",
+                      "Condition, accessories, or delivery notes",
+                    )}
                     className="shadow-none"
                   />
                 </Field>
@@ -279,10 +293,12 @@ export function SaleComposer({ onClose, onCreate }: SaleComposerProps) {
                 disabled={pending}
                 className="rounded-full"
               >
-                انصراف
+                {m.action.cancel}
               </Button>
               <Button type="submit" disabled={pending} className="rounded-full">
-                {pending ? "در حال ثبت…" : "ثبت در دفتر"}
+                {pending
+                  ? tx("در حال ثبت…", "Saving…")
+                  : tx("ثبت در دفتر", "Save to the ledger")}
               </Button>
             </div>
           </div>

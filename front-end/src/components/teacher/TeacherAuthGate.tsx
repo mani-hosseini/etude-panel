@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
 import { TeacherShell } from "@/components/teacher/TeacherShell";
 import { SessionProvider } from "@/components/panel/SessionProvider";
+import { useI18n } from "@/i18n/I18nProvider";
 import {
   getServerSession,
   getSession,
@@ -17,6 +18,7 @@ import { routes } from "@/lib/routes";
 
 export function TeacherAuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const { tx } = useI18n();
   const [hydrated, setHydrated] = useState(false);
   const session = useSyncExternalStore(
     subscribeSession,
@@ -44,7 +46,9 @@ export function TeacherAuthGate({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-dvh items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
           <EtudeLogo size={72} />
-          <p className="text-sm text-muted-foreground">در حال بارگذاری پنل استاد…</p>
+          <p className="text-sm text-muted-foreground">
+            {tx("در حال بارگذاری پنل استاد…", "Loading the teacher panel…")}
+          </p>
         </div>
       </div>
     );

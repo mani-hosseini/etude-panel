@@ -185,7 +185,11 @@ export type StudioTodayStudent = {
   sessionDate?: string | null;
   sessionTitle: string;
   attendance: string | null;
+  /** open = teacher has not marked this session, held = class held, missed = class not held. */
+  rollMark?: "open" | "held" | "missed";
   markedToday?: boolean;
+  /** Jalali date of this class day. The roll label always uses this, not an older session. */
+  classDate?: string | null;
   nextSessionNumber: number | null;
   nextHomework: Array<{ category: string; title: string }>;
 };

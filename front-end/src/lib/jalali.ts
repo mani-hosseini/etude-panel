@@ -1,3 +1,4 @@
+import type { Locale } from "@/i18n/types";
 import { toFa } from "@/lib/format";
 
 const BREAKS = [
@@ -20,7 +21,26 @@ export const JALALI_MONTHS = [
   "اسفند",
 ] as const;
 
+export const JALALI_MONTHS_EN = [
+  "Farvardin",
+  "Ordibehesht",
+  "Khordad",
+  "Tir",
+  "Mordad",
+  "Shahrivar",
+  "Mehr",
+  "Aban",
+  "Azar",
+  "Dey",
+  "Bahman",
+  "Esfand",
+] as const;
+
 export const JALALI_WEEKDAYS = ["ش", "ی", "د", "س", "چ", "پ", "ج"] as const;
+
+export function jalaliMonthName(index: number, locale: Locale = "fa") {
+  return locale === "en" ? JALALI_MONTHS_EN[index] : JALALI_MONTHS[index];
+}
 
 export type JalaliDate = { jy: number; jm: number; jd: number };
 
@@ -134,8 +154,11 @@ export function todayJalali(): JalaliDate {
 export function classDateLabel(
   heldOn: string | null | undefined,
   empty = "تاریخ ثبت نشده",
+  locale: Locale = "fa",
 ) {
-  return formatJalali(heldOn, empty);
+  const fallback =
+    locale === "en" && empty === "تاریخ ثبت نشده" ? "Date not saved" : empty;
+  return formatJalali(heldOn, fallback, locale);
 }
 
 export function sharedRegisteredOn(
@@ -207,11 +230,17 @@ export function assignmentsRegisteredPhrase(value: string | null | undefined) {
   return label ? `تکالیف در ${label} ثبت شده` : null;
 }
 
-export function formatJalali(iso: string | null | undefined, empty = "—") {
+export function formatJalali(
+  iso: string | null | undefined,
+  empty = "—",
+  locale: Locale = "fa",
+) {
   if (!iso) return empty;
   const jalali = isoToJalali(iso);
   if (!jalali) return empty;
-  return `${toFa(jalali.jd)} ${JALALI_MONTHS[jalali.jm - 1]} ${toFa(jalali.jy)}`;
+  const day = locale === "en" ? String(jalali.jd) : toFa(jalali.jd);
+  const year = locale === "en" ? String(jalali.jy) : toFa(jalali.jy);
+  return `${day} ${jalaliMonthName(jalali.jm - 1, locale)} ${year}`;
 }
 
 export function shiftJalaliMonth(jy: number, jm: number, delta: number) {

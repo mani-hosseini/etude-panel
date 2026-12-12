@@ -14,6 +14,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n/I18nProvider";
 
 type AdminConfirmDeleteProps = {
   title: string;
@@ -29,9 +30,11 @@ export function AdminConfirmDelete({
   description,
   onConfirm,
   disabled,
-  triggerLabel = "حذف",
+  triggerLabel,
   iconOnly = true,
 }: AdminConfirmDeleteProps) {
+  const { m } = useI18n();
+  const label = triggerLabel ?? m.action.delete;
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
@@ -47,7 +50,7 @@ export function AdminConfirmDelete({
           }
         >
           <Trash2 className="size-4" />
-          {iconOnly ? null : triggerLabel}
+          {iconOnly ? null : label}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -56,12 +59,12 @@ export function AdminConfirmDelete({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="rounded-xl">انصراف</AlertDialogCancel>
+          <AlertDialogCancel className="rounded-xl">{m.action.cancel}</AlertDialogCancel>
           <AlertDialogAction
             className="rounded-xl bg-rose-600 hover:bg-rose-700"
             onClick={onConfirm}
           >
-            حذف
+            {m.action.delete}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

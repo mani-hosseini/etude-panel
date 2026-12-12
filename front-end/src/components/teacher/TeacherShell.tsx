@@ -7,10 +7,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
 import { IranClock } from "@/components/calendar/IranClock";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { TeacherSidebar } from "@/components/teacher/TeacherSidebar";
 import { teacherNavItems, teacherSidebarItems } from "@/constants/teacher-nav";
-import { copy } from "@/constants/copy";
-import { toFa } from "@/lib/format";
+import { useI18n } from "@/i18n/I18nProvider";
+import { displayWeekday } from "@/lib/format";
 import { useStudioOverviewQuery } from "@/lib/api/studio-queries";
 import { isNavActive } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,7 @@ type TeacherShellProps = {
 
 export function TeacherShell({ teacherName, children }: TeacherShellProps) {
   const pathname = usePathname();
+  const { m, fill, digits, locale } = useI18n();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [pathForMenu, setPathForMenu] = useState(pathname);
@@ -55,9 +57,10 @@ export function TeacherShell({ teacherName, children }: TeacherShellProps) {
     scrollerRef.current?.scrollTo(0, 0);
   }, [pathname]);
 
-  const title =
-    teacherSidebarItems.find((item) => isNavActive(pathname, item.href))
-      ?.label ?? "صفحه اصلی";
+  const activeNav = teacherSidebarItems.find((item) =>
+    isNavActive(pathname, item.href),
+  );
+  const title = activeNav ? m.nav[activeNav.labelKey] : m.nav.home;
 
   return (
     <div className="h-dvh overflow-hidden bg-background">
@@ -77,7 +80,7 @@ export function TeacherShell({ teacherName, children }: TeacherShellProps) {
                   type="button"
                   className="inline-flex size-10 items-center justify-center rounded-xl border border-border bg-white text-navy shadow-sm lg:hidden"
                   onClick={() => setOpen(true)}
-                  aria-label="باز کردن منو"
+                  aria-label={m.openMenu}
                 >
                   <Menu className="size-5" strokeWidth={1.75} />
                 </button>
@@ -85,7 +88,7 @@ export function TeacherShell({ teacherName, children }: TeacherShellProps) {
                   <EtudeLogo size={34} />
                   <div className="min-w-0">
                     <p className="font-display text-xs font-bold tracking-[0.18em] text-brand">
-                      {copy.brand}
+                      {m.brand}
                     </p>
                     <p className="truncate text-[11px] text-muted-foreground">
                       {title}
@@ -93,19 +96,24 @@ export function TeacherShell({ teacherName, children }: TeacherShellProps) {
                   </div>
                 </div>
                 <div className="hidden lg:block">
-                  <p className="text-xs text-muted-foreground">پنل استاد</p>
+                  <p className="text-xs text-muted-foreground">{m.teacherPanel}</p>
                   <h1 key={title} className="page-title-in text-lg font-bold text-navy">
                     {title}
                   </h1>
                 </div>
               </div>
+              <LanguageSwitcher />
               <IranClock audience="panel" />
               <div className="hidden max-w-[min(100%,22rem)] items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 ring-1 ring-brand-100 lg:flex">
                 <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-brand" />
                 <span className="truncate">
                   {nextClass
-                    ? `کلاس بعد: ${nextClass.day} ${toFa(nextClass.start)} · ${toFa(nextCount)} هنرجو`
-                    : "دوره‌ای واگذار نشده"}
+                    ? fill(m.nextTeacherClass, {
+                        day: displayWeekday(nextClass.day, locale),
+                        time: digits(nextClass.start),
+                        count: digits(nextCount),
+                      })
+                    : m.noCourseAssigned}
                 </span>
               </div>
             </div>
@@ -118,7 +126,7 @@ export function TeacherShell({ teacherName, children }: TeacherShellProps) {
           </main>
 
           <footer className="hidden border-t border-border/70 px-8 py-4 text-center text-xs text-muted-foreground lg:block">
-            {copy.copyright}
+            {m.copyright}
           </footer>
 
           <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
@@ -128,7 +136,7 @@ export function TeacherShell({ teacherName, children }: TeacherShellProps) {
                 const active = isNavActive(pathname, item.href);
                 return (
                   <Link
-                    key={item.label}
+                    key={item.href}
                     href={item.href}
                     className={cn(
                       "flex w-full flex-col items-center justify-center gap-1 px-2 py-1.5 text-[10px] font-medium transition-colors duration-200 active:scale-[0.98]",
@@ -142,7 +150,7 @@ export function TeacherShell({ teacherName, children }: TeacherShellProps) {
                       )}
                       strokeWidth={active ? 2 : 1.75}
                     />
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate">{m.nav[item.labelKey]}</span>
                   </Link>
                 );
               })}
@@ -156,16 +164,16 @@ export function TeacherShell({ teacherName, children }: TeacherShellProps) {
           <button
             type="button"
             className="fade-in absolute inset-0 bg-navy/45"
-            aria-label="بستن منو"
+            aria-label={m.closeMenu}
             onClick={() => setOpen(false)}
           />
-          <div className="drawer-in absolute inset-y-0 right-0 flex w-[min(88vw,300px)] flex-col overflow-hidden shadow-2xl">
-            <div className="absolute left-3 top-3 z-10">
+          <div className="drawer-in absolute inset-y-0 start-0 flex w-[min(88vw,300px)] flex-col overflow-hidden shadow-2xl">
+            <div className="absolute end-3 top-3 z-10">
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 className="rounded-lg bg-white/10 p-2 text-white/90 ring-1 ring-white/15 backdrop-blur"
-                aria-label="بستن"
+                aria-label={m.close}
               >
                 <X className="size-5" />
               </button>

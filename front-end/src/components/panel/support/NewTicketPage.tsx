@@ -11,19 +11,22 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useI18n } from "@/i18n/I18nProvider";
 import { api } from "@/lib/api/client";
 import { audienceError } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/queries";
 import { routes } from "@/lib/routes";
 import { announceSaved } from "@/lib/save-feedback";
 import {
-  SUPPORT_UNITS,
   isSupportUnitId,
+  supportUnits,
   type SupportUnitId,
 } from "@/lib/support-tickets";
 import { cn } from "@/lib/utils";
 
 export function NewTicketPage() {
+  const { tx, locale, m, fill } = useI18n();
+  const units = supportUnits(locale);
   const router = useRouter();
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
@@ -36,8 +39,8 @@ export function NewTicketPage() {
   const [error, setError] = useState<string | null>(null);
 
   const selected = useMemo(
-    () => SUPPORT_UNITS.find((unit) => unit.id === unitId) ?? null,
-    [unitId],
+    () => units.find((unit) => unit.id === unitId) ?? null,
+    [units, unitId],
   );
 
   const createTicket = useMutation({
@@ -49,20 +52,35 @@ export function NewTicketPage() {
       }),
     onSuccess: async (ticket) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.supportTickets });
-      announceSaved(`برای ${selected?.label} ثبت شد.`, { scroll: false });
+      announceSaved(
+        fill(tx("برای {team} ثبت شد.", "Sent to {team}."), {
+          team: selected?.label ?? "",
+        }),
+        { scroll: false },
+      );
       router.push(routes.supportTicket(ticket.id));
     },
-    onError: (err) => setError(audienceError(err)),
+    onError: (err) =>
+      setError(
+        audienceError(
+          err,
+          tx(
+            "الان امکان انجام این کار نیست. کمی بعد دوباره تلاش کنید.",
+            "This can’t be done right now. Try again in a moment.",
+          ),
+          locale,
+        ),
+      ),
   });
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!unitId) {
-      setError("اول واحد را انتخاب کنید.");
+      setError(tx("اول واحد را انتخاب کنید.", "Choose a team first."));
       return;
     }
     if (!title.trim() || !body.trim()) {
-      setError("عنوان و متن را بنویسید.");
+      setError(tx("عنوان و متن را بنویسید.", "Write a subject and a message."));
       return;
     }
     setError(null);
@@ -75,19 +93,22 @@ export function NewTicketPage() {
         href={routes.support}
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-navy"
       >
-        <ChevronRight className="size-4" />
-        پشتیبانی
+        <ChevronRight className="size-4 ltr:rotate-180" />
+        {m.nav.support}
       </Link>
 
       <div>
-        <h2 className="text-xl font-bold text-navy">تیکت جدید</h2>
+        <h2 className="text-xl font-bold text-navy">{tx("تیکت جدید", "New ticket")}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          واحد را انتخاب کنید تا پیام به همان تیم برسد.
+          {tx(
+            "واحد را انتخاب کنید تا پیام به همان تیم برسد.",
+            "Choose a team so the message reaches the right people.",
+          )}
         </p>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        {SUPPORT_UNITS.map((unit) => {
+        {units.map((unit) => {
           const tone = UNIT_TONE[unit.id];
           const active = unitId === unit.id;
           return (
@@ -99,7 +120,7 @@ export function NewTicketPage() {
                 setError(null);
               }}
               className={cn(
-                "flex items-center gap-3 rounded-2xl border bg-white p-3 text-right transition",
+                "flex items-center gap-3 rounded-2xl border bg-white p-3 text-start transition",
                 active
                   ? `border-transparent ring-2 ${tone.ring}`
                   : "border-border hover:border-brand/25",
@@ -129,33 +150,40 @@ export function NewTicketPage() {
         className="space-y-4 rounded-2xl border border-border bg-white p-5"
       >
         <div className="space-y-2">
-          <Label htmlFor="ticket-title">عنوان</Label>
+          <Label htmlFor="ticket-title">{tx("عنوان", "Subject")}</Label>
           <Input
             id="ticket-title"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder={
-              selected ? `موضوع ${selected.label}` : "موضوع را کوتاه بنویسید"
+              selected
+                ? fill(tx("موضوع {team}", "Subject for {team}"), {
+                    team: selected.label,
+                  })
+                : tx("موضوع را کوتاه بنویسید", "Write a short subject")
             }
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="ticket-body">پیام</Label>
+          <Label htmlFor="ticket-body">{tx("پیام", "Message")}</Label>
           <Textarea
             id="ticket-body"
             value={body}
             onChange={(event) => setBody(event.target.value)}
             className="min-h-32"
-            placeholder="جزئیات را برای همان واحد بنویسید."
+            placeholder={tx(
+              "جزئیات را برای همان واحد بنویسید.",
+              "Write the details for that team.",
+            )}
           />
         </div>
         {error ? <p className="text-sm text-rose-600">{error}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={!unitId || createTicket.isPending}>
-            {createTicket.isPending ? "در حال ارسال…" : "ارسال"}
+            {createTicket.isPending ? tx("در حال ارسال…", "Sending…") : tx("ارسال", "Send")}
           </Button>
           <Button type="button" variant="outline" asChild>
-            <Link href={routes.support}>انصراف</Link>
+            <Link href={routes.support}>{m.action.cancel}</Link>
           </Button>
         </div>
       </form>

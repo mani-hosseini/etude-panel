@@ -14,18 +14,24 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { adminApi } from "@/lib/api/admin-client";
 import { useAdminCoursesQuery } from "@/lib/api/admin-queries";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
-import { toFa } from "@/lib/format";
+import { displayWeekday } from "@/lib/format";
 import { adminRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-const statusLabel: Record<string, string> = {
-  ACTIVE: "فعال",
-  UPCOMING: "به‌زودی",
-  COMPLETED: "پایان‌یافته",
-};
+function courseStatusLabel(
+  status: string,
+  tx: (fa: string, en: string) => string,
+) {
+  if (status === "ACTIVE") return tx("فعال", "Active");
+  if (status === "UPCOMING") return tx("به‌زودی", "Coming soon");
+  if (status === "COMPLETED") return tx("پایان‌یافته", "Completed");
+  return status;
+}
 
 export function AdminCoursesPage() {
+  const { tx, digits, m, locale, fill } = useI18n();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [searchDraft, setSearchDraft] = useState("");
@@ -56,7 +62,11 @@ export function AdminCoursesPage() {
   if (query.isError) {
     return (
       <Card className="rounded-2xl border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-700">
-        {audienceError(query.error, "فهرست دوره‌ها الان در دسترس نیست.")}
+        {audienceError(
+          query.error,
+          tx("فهرست دوره‌ها الان در دسترس نیست.", "The course list isn’t available right now."),
+          locale,
+        )}
       </Card>
     );
   }
@@ -67,14 +77,17 @@ export function AdminCoursesPage() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        eyebrow="مدیریت محتوا"
-        title="دوره‌ها"
-        description="ساخت، ویرایش و حذف دوره‌ها و جلسات آموزشی."
+        eyebrow={tx("مدیریت محتوا", "Content")}
+        title={tx("دوره‌ها", "Courses")}
+        description={tx(
+          "ساخت، ویرایش و حذف دوره‌ها و جلسات آموزشی.",
+          "Create, edit, and delete courses and sessions.",
+        )}
         actions={
           <Button asChild className="rounded-xl">
             <Link href={adminRoutes.courseNew}>
               <Plus className="size-4" />
-              دوره جدید
+              {tx("دوره جدید", "New course")}
             </Link>
           </Button>
         }
@@ -82,7 +95,7 @@ export function AdminCoursesPage() {
 
       <div className="flex gap-2">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
           <Input
             value={searchDraft}
             onChange={(e) => setSearchDraft(e.target.value)}
@@ -92,7 +105,10 @@ export function AdminCoursesPage() {
                 setSearch(searchDraft.trim());
               }
             }}
-            placeholder="جستجو عنوان، استاد یا اسلاگ…"
+            placeholder={tx(
+              "جستجو عنوان، استاد یا اسلاگ…",
+              "Search title, teacher, or slug…",
+            )}
             className="rounded-xl bg-white pe-3 ps-10"
           />
         </div>
@@ -105,7 +121,7 @@ export function AdminCoursesPage() {
             setSearch(searchDraft.trim());
           }}
         >
-          جستجو
+          {m.action.search}
         </Button>
       </div>
 
@@ -113,9 +129,13 @@ export function AdminCoursesPage() {
         {courses.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
             <BookOpen className="size-10 text-slate-300" />
-            <p className="text-sm text-slate-500">هنوز دوره‌ای ثبت نشده.</p>
+            <p className="text-sm text-slate-500">
+              {tx("هنوز دوره‌ای ثبت نشده.", "No courses yet.")}
+            </p>
             <Button asChild className="rounded-xl">
-              <Link href={adminRoutes.courseNew}>ایجاد اولین دوره</Link>
+              <Link href={adminRoutes.courseNew}>
+                {tx("ایجاد اولین دوره", "Create the first course")}
+              </Link>
             </Button>
           </div>
         ) : (
@@ -142,16 +162,22 @@ export function AdminCoursesPage() {
                           : "bg-slate-100 text-slate-600",
                       )}
                     >
-                      {course.isActive ? "فعال" : "غیرفعال"}
+                      {course.isActive ? tx("فعال", "Active") : tx("غیرفعال", "Inactive")}
                     </Badge>
                     <Badge variant="outline" className="rounded-lg">
-                      {statusLabel[course.status] ?? course.status}
+                      {courseStatusLabel(course.status, tx)}
                     </Badge>
                   </div>
                   <p className="mt-1 truncate text-xs text-slate-500">
-                    {course.teacher} · {course.day} {course.timeShort} ·{" "}
-                    {toFa(course.sessionsCount)} جلسه ·{" "}
-                    {toFa(course.enrollmentsCount)} هنرجو
+                    {course.teacher} · {displayWeekday(course.day, locale)}{" "}
+                    {course.timeShort} ·{" "}
+                    {fill(tx("{count} جلسه", "{count} sessions"), {
+                      count: digits(course.sessionsCount),
+                    })}{" "}
+                    ·{" "}
+                    {fill(tx("{count} هنرجو", "{count} students"), {
+                      count: digits(course.enrollmentsCount),
+                    })}
                   </p>
                   <p
                     className="mt-0.5 font-mono text-[11px] text-slate-400"
@@ -162,11 +188,19 @@ export function AdminCoursesPage() {
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <Button asChild variant="outline" size="sm" className="rounded-xl">
-                    <Link href={adminRoutes.course(course.slug)}>مدیریت</Link>
+                    <Link href={adminRoutes.course(course.slug)}>
+                      {tx("مدیریت", "Manage")}
+                    </Link>
                   </Button>
                   <AdminConfirmDelete
-                    title="حذف دوره؟"
-                    description={`دوره «${course.title}» و تمام جلسات/اسلایدهایش حذف می‌شود.`}
+                    title={tx("حذف دوره؟", "Delete this course?")}
+                    description={fill(
+                      tx(
+                        "دوره «{title}» و تمام جلسات و اسلایدهایش حذف می‌شود.",
+                        "“{title}” and all of its sessions and slides will be deleted.",
+                      ),
+                      { title: course.title },
+                    )}
                     onConfirm={() => remove.mutate(course.id)}
                     disabled={remove.isPending}
                   />
@@ -187,10 +221,13 @@ export function AdminCoursesPage() {
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
           >
-            قبلی
+            {tx("قبلی", "Previous")}
           </Button>
           <span className="text-xs text-slate-500">
-            {toFa(page)} از {toFa(totalPages)}
+            {fill(tx("{page} از {total}", "{page} of {total}"), {
+              page: digits(page),
+              total: digits(totalPages),
+            })}
           </span>
           <Button
             type="button"
@@ -200,7 +237,7 @@ export function AdminCoursesPage() {
             disabled={page >= totalPages}
             onClick={() => setPage((p) => p + 1)}
           >
-            بعدی
+            {tx("بعدی", "Next")}
           </Button>
         </div>
       ) : null}

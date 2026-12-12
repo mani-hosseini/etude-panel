@@ -5,6 +5,7 @@ import { Camera, Loader2, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
 import { resolveAvatarUrl } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,7 @@ export function AvatarUpload({
   className,
   sizeClassName = "size-24",
 }: AvatarUploadProps) {
+  const { tx, locale } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export function AvatarUpload({
     if (!file) return;
     setError(null);
     if (file.size > MAX_BYTES) {
-      setError("حجم تصویر حداکثر ۱ مگابایت باشد.");
+      setError(tx("حجم تصویر حداکثر ۱ مگابایت باشد.", "The image must be 1 MB or smaller."));
       return;
     }
     setUploading(true);
@@ -43,7 +45,13 @@ export function AvatarUpload({
       const result = await api.uploadAvatar(file);
       onChanged(result.avatarUrl);
     } catch (err) {
-      setError(audienceError(err, "آپلود تصویر انجام نشد."));
+      setError(
+        audienceError(
+          err,
+          tx("آپلود تصویر انجام نشد.", "Couldn’t upload the image."),
+          locale,
+        ),
+      );
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -57,7 +65,13 @@ export function AvatarUpload({
       await api.deleteAvatar();
       onChanged(null);
     } catch (err) {
-      setError(audienceError(err, "حذف تصویر انجام نشد."));
+      setError(
+        audienceError(
+          err,
+          tx("حذف تصویر انجام نشد.", "Couldn’t remove the image."),
+          locale,
+        ),
+      );
     } finally {
       setUploading(false);
     }
@@ -75,7 +89,7 @@ export function AvatarUpload({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={preview}
-            alt="عکس پروفایل"
+            alt={tx("عکس پروفایل", "Profile photo")}
             className="size-full object-cover"
           />
         </div>
@@ -91,8 +105,8 @@ export function AvatarUpload({
           type="button"
           disabled={uploading}
           onClick={() => inputRef.current?.click()}
-          className="absolute -bottom-1 -right-1 inline-flex size-9 items-center justify-center rounded-full bg-brand text-white shadow-md ring-2 ring-white disabled:opacity-60"
-          aria-label="آپلود عکس پروفایل"
+          className="absolute -bottom-1 -start-1 inline-flex size-9 items-center justify-center rounded-full bg-brand text-white shadow-md ring-2 ring-white disabled:opacity-60"
+          aria-label={tx("آپلود عکس پروفایل", "Upload profile photo")}
         >
           {uploading ? (
             <Loader2 className="size-4 animate-spin" />
@@ -101,7 +115,9 @@ export function AvatarUpload({
           )}
         </button>
       </div>
-      <p className="text-[11px] text-white/75">JPG / PNG — حداکثر ۱ مگابایت</p>
+      <p className="text-[11px] text-white/75">
+        {tx("JPG / PNG — حداکثر ۱ مگابایت", "JPG / PNG — 1 MB max")}
+      </p>
       {avatarUrl ? (
         <Button
           type="button"
@@ -112,7 +128,7 @@ export function AvatarUpload({
           onClick={() => void onRemove()}
         >
           <Trash2 className="size-3.5" />
-          حذف عکس
+          {tx("حذف عکس", "Remove photo")}
         </Button>
       ) : null}
       {error ? <p className="text-xs text-rose-200">{error}</p> : null}

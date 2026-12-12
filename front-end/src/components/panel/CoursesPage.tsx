@@ -15,33 +15,37 @@ import { PageHeader } from "@/components/panel/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { copy } from "@/constants/copy";
+import { useI18n, type Translate } from "@/i18n/I18nProvider";
+import { audienceError } from "@/lib/api/errors";
 import type { CourseStatus } from "@/lib/api/types";
-import {
-  queryErrorMessage,
-  useCoursesQuery,
-} from "@/lib/api/queries";
-import { cleanCourseTitle, toFa } from "@/lib/format";
+import { useCoursesQuery } from "@/lib/api/queries";
+import { cleanCourseTitle, displayStoredText } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-const statusMeta: Record<
-  CourseStatus,
-  { label: string; variant: "success" | "warning" | "secondary" }
-> = {
-  active: { label: "فعال", variant: "success" },
-  upcoming: { label: "به‌زودی", variant: "warning" },
-  completed: { label: "تمام‌شده", variant: "secondary" },
-};
+const FILTERS = ["all", "active", "upcoming"] as const;
 
-const filters = [
-  { id: "all", label: "همه" },
-  { id: "active", label: "فعال" },
-  { id: "upcoming", label: "به‌زودی" },
-] as const;
+function courseStatusMeta(
+  status: CourseStatus,
+  tx: Translate,
+): { label: string; variant: "success" | "warning" | "secondary" } {
+  if (status === "active") {
+    return { label: tx("فعال", "Active"), variant: "success" };
+  }
+  if (status === "upcoming") {
+    return { label: tx("به‌زودی", "Coming soon"), variant: "warning" };
+  }
+  return { label: tx("تمام‌شده", "Completed"), variant: "secondary" };
+}
 
 export function CoursesPage() {
-  const [filter, setFilter] = useState<(typeof filters)[number]["id"]>("all");
+  const { tx, digits, locale, m, fill } = useI18n();
+  const filters = [
+    { id: "all" as const, label: tx("همه", "All") },
+    { id: "active" as const, label: tx("فعال", "Active") },
+    { id: "upcoming" as const, label: tx("به‌زودی", "Coming soon") },
+  ];
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const query = useCoursesQuery();
 
   const courses = query.data?.courses ?? [];
@@ -65,7 +69,14 @@ export function CoursesPage() {
   if (query.isError) {
     return (
       <div className="surface-panel p-8 text-center text-sm text-destructive">
-        {queryErrorMessage(query.error)}
+        {audienceError(
+          query.error,
+          tx(
+            "الان امکان انجام این کار نیست. کمی بعد دوباره تلاش کنید.",
+            "This can’t be done right now. Try again in a moment.",
+          ),
+          locale,
+        )}
       </div>
     );
   }
@@ -73,26 +84,32 @@ export function CoursesPage() {
   return (
     <div className="space-y-6 pb-4 sm:space-y-8">
       <PageHeader
-        eyebrow={copy.academyName}
-        title="دوره‌های من"
-        description="همه دوره‌های ثبت‌شده شما — پیشرفت، مدرس و زمان هر کلاس."
+        eyebrow={tx(
+          "پنل هنرجویی آکادمی تخصصی پیانو اتود",
+          "Etude Academy student panel",
+        )}
+        title={m.dashboard.myCourses}
+        description={tx(
+          "همه دوره‌های ثبت‌شده شما — پیشرفت، مدرس و زمان هر کلاس.",
+          "Every course you are enrolled in — progress, teacher, and class time.",
+        )}
       />
 
       <div className="rise-list grid gap-3 sm:grid-cols-3">
         {[
           {
-            label: "دوره‌های ثبت‌شده",
-            value: String(courses.length),
+            label: tx("دوره‌های ثبت‌شده", "Enrolled courses"),
+            value: digits(courses.length),
             icon: Music2,
           },
           {
-            label: "کلاس‌های فعال",
-            value: String(activeCount),
+            label: tx("کلاس‌های فعال", "Active classes"),
+            value: digits(activeCount),
             icon: Sparkles,
           },
           {
-            label: "میانگین پیشرفت",
-            value: `${avgProgress}٪`,
+            label: tx("میانگین پیشرفت", "Average progress"),
+            value: locale === "en" ? `${digits(avgProgress)}%` : `${digits(avgProgress)}٪`,
             icon: Piano,
           },
         ].map((item) => {
@@ -108,7 +125,7 @@ export function CoursesPage() {
               <div>
                 <p className="text-xs text-muted-foreground">{item.label}</p>
                 <p className="mt-0.5 font-sans text-xl font-bold tabular-nums text-navy">
-                  {toFa(item.value)}
+                  {item.value}
                 </p>
               </div>
             </div>
@@ -119,7 +136,7 @@ export function CoursesPage() {
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
           <Filter className="size-3.5" />
-          فیلتر
+          {tx("فیلتر", "Filter")}
         </span>
         {filters.map((item) => (
           <button
@@ -140,7 +157,7 @@ export function CoursesPage() {
 
       <div className="rise-list grid gap-4">
         {filtered.map((course) => {
-          const meta = statusMeta[course.status];
+          const meta = courseStatusMeta(course.status, tx);
           return (
             <article
               key={course.id}
@@ -150,16 +167,16 @@ export function CoursesPage() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-lg font-bold text-navy">
-                      {cleanCourseTitle(course.title)}
+                      {displayStoredText(cleanCourseTitle(course.title), locale)}
                     </h3>
                     <Badge variant={meta.variant}>{meta.label}</Badge>
                   </div>
                   <div className="mt-2">
                     <p className="text-xs font-semibold text-brand">
-                      خلاصه سرفصل‌ها
+                      {tx("خلاصه سرفصل‌ها", "Syllabus")}
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      {course.subtitle || course.focus}
+                      {displayStoredText(course.subtitle || course.focus, locale)}
                     </p>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted-foreground">
@@ -171,6 +188,7 @@ export function CoursesPage() {
                       <span className="rounded-md bg-brand-50 px-2 py-0.5 text-brand-700">
                         {[course.instrument, course.level]
                           .filter(Boolean)
+                          .map((part) => displayStoredText(part, locale))
                           .join(" · ")}
                       </span>
                     ) : null}
@@ -178,22 +196,34 @@ export function CoursesPage() {
                 </div>
                 <div className="w-full shrink-0 lg:w-56">
                   <div className="mb-2 flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">پیشرفت دوره</span>
+                    <span className="text-muted-foreground">
+                      {tx("پیشرفت دوره", "Course progress")}
+                    </span>
                     <span className="font-sans font-bold tabular-nums text-brand">
-                      {toFa(course.progress)}٪
+                      {locale === "en"
+                        ? `${digits(course.progress)}%`
+                        : `${digits(course.progress)}٪`}
                     </span>
                   </div>
                   <Progress value={course.progress} />
                   <p className="mt-2 text-[11px] text-muted-foreground">
-                    {toFa(course.sessionsDone)} از {toFa(course.sessionsTotal)}{" "}
-                    جلسه
+                    {fill(
+                      tx(
+                        "{done} از {total} جلسه",
+                        "{done} of {total} sessions",
+                      ),
+                      {
+                        done: digits(course.sessionsDone),
+                        total: digits(course.sessionsTotal),
+                      },
+                    )}
                   </p>
                   <Link
                     href={routes.courseSessions(course.id)}
                     className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand"
                   >
-                    مشاهده جلسات
-                    <ArrowLeft className="size-3.5" />
+                    {tx("مشاهده جلسات", "View sessions")}
+                    <ArrowLeft className="size-3.5 ltr:rotate-180" />
                   </Link>
                 </div>
               </div>
@@ -202,7 +232,7 @@ export function CoursesPage() {
         })}
         {filtered.length === 0 ? (
           <div className="surface-panel px-6 py-12 text-center text-sm text-muted-foreground">
-            دوره‌ای با این فیلتر پیدا نشد.
+            {tx("دوره‌ای با این فیلتر پیدا نشد.", "No course matches this filter.")}
           </div>
         ) : null}
       </div>

@@ -7,8 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useI18n } from "@/i18n/I18nProvider";
 import { STUDENT_LEVELS, STUDENT_LEVEL_STYLE } from "@/lib/student-level";
-import { toFa } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type StudentLevelSelectProps = {
@@ -28,14 +28,15 @@ export function StudentLevelSelect({
   disabled = false,
   className,
 }: StudentLevelSelectProps) {
+  const { tx, digits, dir, fill } = useI18n();
   return (
     <Select value={value} onValueChange={onValueChange} disabled={disabled}>
       <SelectTrigger id={id} className={cn("rounded-xl bg-white", className)}>
-        <SelectValue placeholder="انتخاب سطح" />
+        <SelectValue placeholder={tx("انتخاب سطح", "Choose a level")} />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent dir={dir}>
         {includeAll ? (
-          <SelectItem value="all">همه سطوح</SelectItem>
+          <SelectItem value="all">{tx("همه سطوح", "All levels")}</SelectItem>
         ) : null}
         {STUDENT_LEVELS.map((n) => (
           <SelectItem key={n} value={String(n)}>
@@ -44,7 +45,7 @@ export function StudentLevelSelect({
                 className="size-2.5 shrink-0 rounded-full"
                 style={{ backgroundColor: STUDENT_LEVEL_STYLE[n].color }}
               />
-              سطح {toFa(n)}
+              {fill(tx("سطح {level}", "Level {level}"), { level: digits(n) })}
             </span>
           </SelectItem>
         ))}

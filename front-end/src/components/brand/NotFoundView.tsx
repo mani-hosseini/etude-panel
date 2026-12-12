@@ -7,12 +7,14 @@ import { motion, useReducedMotion } from "motion/react";
 import { StaffBackdrop } from "@/components/auth/StaffBackdrop";
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
 import { PianoKeysBar } from "@/components/brand/PianoKeysBar";
+import { useI18n } from "@/i18n/I18nProvider";
 import { routes } from "@/lib/routes";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
 export function NotFoundView() {
   const reduceMotion = useReducedMotion();
+  const { tx, locale } = useI18n();
 
   return (
     <div className="relative min-h-dvh overflow-hidden">
@@ -56,11 +58,13 @@ export function NotFoundView() {
           </div>
 
           <h1 className="relative mt-5 text-2xl font-bold text-navy sm:text-3xl">
-            این نت روی حامل نیست
+            {tx("این نت روی حامل نیست", "This note isn’t on the staff")}
           </h1>
           <p className="relative mx-auto mt-3 max-w-md text-sm leading-7 text-muted-foreground">
-            صفحه‌ای که دنبالش بودی در آکادمی اتود پیدا نشد. لینک ممکن است جابه‌جا
-            شده باشد یا دیگر وجود نداشته باشد.
+            {tx(
+              "صفحه‌ای که دنبالش بودی در آکادمی اتود پیدا نشد. لینک ممکن است جابه‌جا شده باشد یا دیگر وجود نداشته باشد.",
+              "That page isn’t in Etude Academy. The link may have moved, or it no longer exists.",
+            )}
           </p>
 
           <div className="relative mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -69,15 +73,23 @@ export function NotFoundView() {
               className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-brand px-6 text-sm font-semibold text-white shadow-[0_10px_30px_-12px_rgba(0,71,255,0.65)] transition hover:bg-brand-600"
             >
               <Home className="size-4" strokeWidth={1.75} />
-              صفحه اصلی
-              <ArrowRight className="size-4" />
+              {tx("صفحه اصلی", "Home")}
+              {locale === "en" ? (
+                <ArrowLeft className="size-4" />
+              ) : (
+                <ArrowRight className="size-4" />
+              )}
             </Link>
             <Link
               href={routes.login}
               className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-border bg-white px-6 text-sm font-semibold text-navy transition hover:border-brand-200 hover:bg-brand-50"
             >
-              ورود به پنل
-              <ArrowLeft className="size-4" />
+              {tx("ورود به پنل", "Sign in")}
+              {locale === "en" ? (
+                <ArrowRight className="size-4" />
+              ) : (
+                <ArrowLeft className="size-4" />
+              )}
             </Link>
           </div>
 

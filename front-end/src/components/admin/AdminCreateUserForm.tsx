@@ -19,6 +19,7 @@ import {
   courseAllowedDays,
   resolvedEnrollDays,
 } from "@/components/admin/AdminClassDaysField";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
 import { announceSaved } from "@/lib/save-feedback";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,7 @@ type AdminCreateUserFormProps = {
 };
 
 export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
+  const { tx, m, locale } = useI18n();
   const queryClient = useQueryClient();
   const coursesQuery = useAdminCoursesQuery({ limit: 100 });
   const [firstName, setFirstName] = useState("");
@@ -78,14 +80,16 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
       return user;
     },
     onSuccess: async () => {
-      announceSaved("هنرجو ثبت شد.");
+      announceSaved(tx("هنرجو ثبت شد.", "Student saved."));
       await queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
       await queryClient.invalidateQueries({ queryKey: ["admin", "courses"] });
       await queryClient.invalidateQueries({ queryKey: adminQueryKeys.stats });
       onClose();
     },
     onError: (err) => {
-      setError(audienceError(err, "ثبت هنرجو انجام نشد."));
+      setError(
+        audienceError(err, tx("ثبت هنرجو انجام نشد.", "Couldn’t save the student."), locale),
+      );
     },
   });
 
@@ -102,7 +106,12 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
       );
     });
     if (missing) {
-      setError("برای هر دوره، روز کلاس این هنرجو را انتخاب کنید.");
+      setError(
+        tx(
+          "برای هر دوره، روز کلاس این هنرجو را انتخاب کنید.",
+          "Choose this student’s class day for each course.",
+        ),
+      );
       return;
     }
     create.mutate();
@@ -111,7 +120,9 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
   return (
     <Card className="rounded-2xl border-brand/20 bg-brand/5 p-5 shadow-sm">
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-bold text-slate-900">هنرجوی جدید</h3>
+        <h3 className="text-sm font-bold text-slate-900">
+          {tx("هنرجوی جدید", "New student")}
+        </h3>
         <Button
           type="button"
           size="icon"
@@ -125,7 +136,7 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
 
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="create-firstName">نام</Label>
+          <Label htmlFor="create-firstName">{tx("نام", "First name")}</Label>
           <Input
             id="create-firstName"
             value={firstName}
@@ -136,7 +147,7 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="create-lastName">نام خانوادگی</Label>
+          <Label htmlFor="create-lastName">{tx("نام خانوادگی", "Last name")}</Label>
           <Input
             id="create-lastName"
             value={lastName}
@@ -147,7 +158,7 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="create-nationalId">کد ملی</Label>
+          <Label htmlFor="create-nationalId">{tx("کد ملی", "National ID")}</Label>
           <Input
             id="create-nationalId"
             inputMode="numeric"
@@ -155,13 +166,13 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
             value={nationalId}
             onChange={(e) => setNationalId(e.target.value)}
             className="rounded-xl bg-white text-left"
-            placeholder="نام کاربری و رمز ورود"
+            placeholder={tx("نام کاربری و رمز ورود", "Username and password")}
             required
             minLength={8}
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="create-level">سطح هنرجو</Label>
+          <Label htmlFor="create-level">{tx("سطح هنرجو", "Student level")}</Label>
           <StudentLevelSelect
             id="create-level"
             value={level}
@@ -171,9 +182,12 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
 
         {courses.length > 0 ? (
           <div className="space-y-2 sm:col-span-2">
-            <Label>دوره‌های شروع</Label>
+            <Label>{tx("دوره‌های شروع", "Starting courses")}</Label>
             <p className="text-xs text-slate-500">
-              دوره را انتخاب کنید و اگر چند روزه است، روز کلاس این هنرجو را مشخص کنید.
+              {tx(
+                "دوره را انتخاب کنید و اگر چند روزه است، روز کلاس این هنرجو را مشخص کنید.",
+                "Choose a course, and if it meets on several days, pick this student’s day.",
+              )}
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
               {courses.map((course) => {
@@ -183,7 +197,7 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
                   <div
                     key={course.id}
                     className={cn(
-                      "space-y-2 rounded-xl border px-3 py-2 text-right transition",
+                      "space-y-2 rounded-xl border px-3 py-2 text-start transition",
                       checked
                         ? "border-brand bg-brand/5 text-slate-900"
                         : "border-slate-200 bg-white text-slate-700",
@@ -192,7 +206,7 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
                     <button
                       type="button"
                       onClick={() => toggleCourse(course.slug)}
-                      className="w-full text-right"
+                      className="w-full text-start"
                     >
                       <p className="text-sm font-semibold">{course.title}</p>
                       <p className="mt-0.5 text-[11px] text-slate-500">
@@ -226,7 +240,9 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
             disabled={create.isPending}
           >
             <Plus className="size-4" />
-            {create.isPending ? "در حال ثبت…" : "ثبت هنرجو"}
+            {create.isPending
+              ? tx("در حال ثبت…", "Saving…")
+              : tx("ثبت هنرجو", "Save student")}
           </Button>
           <Button
             type="button"
@@ -234,7 +250,7 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
             className="rounded-xl"
             onClick={onClose}
           >
-            انصراف
+            {m.action.cancel}
           </Button>
         </div>
       </form>

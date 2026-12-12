@@ -1,3 +1,4 @@
+import type { Locale } from "@/i18n/types";
 import { toFa, toLatinDigits } from "@/lib/format";
 import {
   JALALI_MONTHS,
@@ -7,10 +8,16 @@ import {
   todayJalali,
 } from "@/lib/jalali";
 
+const KIND_LABELS = {
+  upright: { fa: "دیواری", en: "Upright" },
+  grand: { fa: "گرند", en: "Grand" },
+  digital: { fa: "دیجیتال", en: "Digital" },
+} as const;
+
 export const PIANO_KINDS = [
-  { id: "upright", label: "دیواری" },
-  { id: "grand", label: "گرند" },
-  { id: "digital", label: "دیجیتال" },
+  { id: "upright", label: KIND_LABELS.upright.fa },
+  { id: "grand", label: KIND_LABELS.grand.fa },
+  { id: "digital", label: KIND_LABELS.digital.fa },
 ] as const;
 
 export type PianoKind = (typeof PIANO_KINDS)[number]["id"];
@@ -53,8 +60,10 @@ const KIND_TONE: Record<PianoKind, string> = {
   digital: "#b08968",
 };
 
-export function pianoKindLabel(kind: PianoKind) {
-  return PIANO_KINDS.find((item) => item.id === kind)?.label ?? kind;
+export function pianoKindLabel(kind: PianoKind, locale: Locale = "fa") {
+  const labels = KIND_LABELS[kind];
+  if (!labels) return kind;
+  return locale === "en" ? labels.en : labels.fa;
 }
 
 export function pianoKindColor(kind: PianoKind) {
@@ -83,23 +92,35 @@ export function instrumentTitle(sale: Pick<PianoSale, "brand" | "model">) {
   return `${sale.brand} ${sale.model}`.trim();
 }
 
-export function formatToman(value: number) {
-  return `${value.toLocaleString("fa-IR")} تومان`;
+function moneyLocale(locale: Locale) {
+  return locale === "en" ? "en-US" : "fa-IR";
 }
 
-export function compactToman(value: number) {
+export function formatTomanAmount(value: number, locale: Locale = "fa") {
+  return value.toLocaleString(moneyLocale(locale));
+}
+
+export function formatToman(value: number, locale: Locale = "fa") {
+  const amount = formatTomanAmount(value, locale);
+  return locale === "en" ? `${amount} Toman` : `${amount} تومان`;
+}
+
+export function compactToman(value: number, locale: Locale = "fa") {
+  const loc = moneyLocale(locale);
   const abs = Math.abs(value);
   if (abs >= 1_000_000_000) {
-    return `${(value / 1_000_000_000).toLocaleString("fa-IR", {
+    const amount = (value / 1_000_000_000).toLocaleString(loc, {
       maximumFractionDigits: 1,
-    })} میلیارد`;
+    });
+    return locale === "en" ? `${amount} billion` : `${amount} میلیارد`;
   }
   if (abs >= 1_000_000) {
-    return `${(value / 1_000_000).toLocaleString("fa-IR", {
+    const amount = (value / 1_000_000).toLocaleString(loc, {
       maximumFractionDigits: 0,
-    })} میلیون`;
+    });
+    return locale === "en" ? `${amount} million` : `${amount} میلیون`;
   }
-  return value.toLocaleString("fa-IR");
+  return value.toLocaleString(loc);
 }
 
 export function parsePrice(value: string) {
@@ -109,10 +130,10 @@ export function parsePrice(value: string) {
   return Number.isSafeInteger(amount) ? amount : 0;
 }
 
-export function formatPriceInput(value: string) {
+export function formatPriceInput(value: string, locale: Locale = "fa") {
   const amount = parsePrice(value);
   if (!amount) return "";
-  return amount.toLocaleString("fa-IR");
+  return amount.toLocaleString(moneyLocale(locale));
 }
 
 export function normalizePhone(value: string) {
@@ -137,23 +158,32 @@ export function emptySaleDraft(): PianoSaleDraft {
   };
 }
 
-export function validateSaleDraft(draft: PianoSaleDraft) {
+export function validateSaleDraft(draft: PianoSaleDraft, locale: Locale = "fa") {
+  const text = (fa: string, en: string) => (locale === "en" ? en : fa);
   if (!draft.firstName.trim() || !draft.lastName.trim()) {
-    return "نام و نام خانوادگی خریدار را وارد کنید.";
+    return text(
+      "نام و نام خانوادگی خریدار را وارد کنید.",
+      "Enter the buyer’s first and last name.",
+    );
   }
-  if (!draft.soldAt) return "تاریخ فروش را انتخاب کنید.";
+  if (!draft.soldAt) {
+    return text("تاریخ فروش را انتخاب کنید.", "Choose the sale date.");
+  }
   const phone = normalizePhone(draft.phone);
   if (!/^\+?\d{8,15}$/.test(phone)) {
-    return "شماره تلفن را کامل وارد کنید.";
+    return text("شماره تلفن را کامل وارد کنید.", "Enter the full phone number.");
   }
   if (draft.address.trim().length < 5) {
-    return "آدرس را کامل‌تر بنویسید.";
+    return text("آدرس را کامل‌تر بنویسید.", "Write a fuller address.");
   }
   if (parsePrice(draft.price) <= 0) {
-    return "قیمت فروش را به تومان وارد کنید.";
+    return text(
+      "قیمت فروش را به تومان وارد کنید.",
+      "Enter the sale price in Toman.",
+    );
   }
   if (!draft.brand.trim() || !draft.model.trim()) {
-    return "برند و مدل ساز را وارد کنید.";
+    return text("برند و مدل ساز را وارد کنید.", "Enter the instrument brand and model.");
   }
   return null;
 }
@@ -181,9 +211,29 @@ export type RevenuePoint = {
   count: number;
 };
 
-export function revenueByMonth(sales: PianoSale[], months = 12): RevenuePoint[] {
+const JALALI_MONTHS_EN = [
+  "Farvardin",
+  "Ordibehesht",
+  "Khordad",
+  "Tir",
+  "Mordad",
+  "Shahrivar",
+  "Mehr",
+  "Aban",
+  "Azar",
+  "Dey",
+  "Bahman",
+  "Esfand",
+] as const;
+
+export function revenueByMonth(
+  sales: PianoSale[],
+  months = 12,
+  locale: Locale = "fa",
+): RevenuePoint[] {
   const today = todayJalali();
   const points: RevenuePoint[] = [];
+  const monthsNames = locale === "en" ? JALALI_MONTHS_EN : JALALI_MONTHS;
   for (let offset = months - 1; offset >= 0; offset -= 1) {
     const { jy, jm } = shiftJalaliMonth(today.jy, today.jm, -offset);
     const inMonth = sales.filter((sale) => {
@@ -191,7 +241,7 @@ export function revenueByMonth(sales: PianoSale[], months = 12): RevenuePoint[] 
       return date?.jy === jy && date.jm === jm;
     });
     points.push({
-      label: JALALI_MONTHS[jm - 1] ?? "",
+      label: monthsNames[jm - 1] ?? "",
       revenue: inMonth.reduce((sum, sale) => sum + sale.price, 0),
       count: inMonth.length,
     });
@@ -199,12 +249,12 @@ export function revenueByMonth(sales: PianoSale[], months = 12): RevenuePoint[] 
   return points;
 }
 
-export function revenueByKind(sales: PianoSale[]) {
+export function revenueByKind(sales: PianoSale[], locale: Locale = "fa") {
   return PIANO_KINDS.map((kind) => {
     const rows = sales.filter((sale) => sale.kind === kind.id);
     return {
       id: kind.id,
-      label: kind.label,
+      label: pianoKindLabel(kind.id, locale),
       color: KIND_TONE[kind.id],
       count: rows.length,
       revenue: rows.reduce((sum, sale) => sum + sale.price, 0),
@@ -220,6 +270,7 @@ export function salesThisMonth(sales: PianoSale[]) {
   });
 }
 
-export function phoneLabel(phone: string) {
-  return toFa(phone);
+export function phoneLabel(phone: string, locale: Locale = "fa") {
+  const latin = toLatinDigits(phone);
+  return locale === "en" ? latin : toFa(latin);
 }

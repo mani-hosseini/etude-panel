@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
 import {
   studioApi,
@@ -12,7 +13,6 @@ import {
   type StudioStudentSession,
 } from "@/lib/api/studio";
 import { studioKeys } from "@/lib/api/studio-queries";
-import { toFa } from "@/lib/format";
 import { classDateLabel } from "@/lib/jalali";
 import { PATH_TRACKS, TRACK_CATEGORY_MAP } from "@/lib/piano-path";
 import { announceSaved } from "@/lib/save-feedback";
@@ -25,6 +25,17 @@ import { cn } from "@/lib/utils";
 function clampScore(value: number) {
   if (!Number.isFinite(value)) return 0;
   return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+function trackName(
+  key: string,
+  tx: (fa: string, en: string) => string,
+) {
+  if (key === "technique") return tx("تکنیک", "Technique");
+  if (key === "theory") return tx("تئوری موسیقی", "Music theory");
+  if (key === "solfege") return tx("سلفژ", "Solfège");
+  if (key === "piece") return tx("قطعه", "Piece");
+  return key;
 }
 
 export function TeacherSessionScores({
@@ -43,6 +54,7 @@ export function TeacherSessionScores({
   disabled?: boolean;
 }) {
   const queryClient = useQueryClient();
+  const { tx, digits, locale, fill } = useI18n();
   const reviewSession = useMemo(
     () => previousSessionForReview(sessions, session, term),
     [sessions, session, term],
@@ -101,7 +113,15 @@ export function TeacherSessionScores({
       ),
     onSuccess: async (result) => {
       announceSaved(
-        `${toFa(result.saved)} نمره از ۰ تا ۱۰۰ ثبت شد.`,
+        result.saved === 1
+          ? tx("۱ نمره از ۰ تا ۱۰۰ ثبت شد.", "1 score from 0 to 100 was saved.")
+          : fill(
+              tx(
+                "{count} نمره از ۰ تا ۱۰۰ ثبت شد.",
+                "{count} scores from 0 to 100 were saved.",
+              ),
+              { count: digits(result.saved) },
+            ),
       );
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: studioKeys.student(studentId) }),
@@ -117,14 +137,19 @@ export function TeacherSessionScores({
 
   if (!session) {
     return (
-      <p className="text-xs text-muted-foreground">جلسه‌ای انتخاب نشده است.</p>
+      <p className="text-xs text-muted-foreground">
+        {tx("جلسه‌ای انتخاب نشده است.", "No session is selected.")}
+      </p>
     );
   }
 
   if (disabled) {
     return (
       <p className="text-xs leading-6 text-muted-foreground">
-        کلاس تشکیل نشد؛ نمره اجرا برای این جلسه ثبت نمی‌شود.
+        {tx(
+          "کلاس تشکیل نشد؛ نمره اجرا برای این جلسه ثبت نمی‌شود.",
+          "The class was not held, so no performance score is saved for this session.",
+        )}
       </p>
     );
   }
@@ -135,7 +160,10 @@ export function TeacherSessionScores({
   if (!reviewSession || (wrappedLast && scorableCount === 0)) {
     return (
       <p className="text-xs leading-6 text-muted-foreground">
-        جلسه اول است. نمره تمرین‌ها از جلسه بعد ثبت می‌شود.
+        {tx(
+          "جلسه اول است. نمره تمرین‌ها از جلسه بعد ثبت می‌شود.",
+          "This is the first session. Exercise scores are saved from the next session.",
+        )}
       </p>
     );
   }
@@ -143,8 +171,19 @@ export function TeacherSessionScores({
   if (scorableCount === 0) {
     return (
       <p className="text-xs leading-6 text-muted-foreground">
-        هنوز تکلیفی برای {classDateLabel(reviewSession.heldOn)} ثبت نشده تا نمره
-        بگیرد.
+        {fill(
+          tx(
+            "هنوز تکلیفی برای {date} ثبت نشده تا نمره بگیرد.",
+            "No work has been saved for {date} to score yet.",
+          ),
+          {
+            date: classDateLabel(
+              reviewSession.heldOn,
+              tx("تاریخ ثبت نشده", "Date not saved"),
+              locale,
+            ),
+          },
+        )}
       </p>
     );
   }
@@ -155,11 +194,11 @@ export function TeacherSessionScores({
         {rows.map(({ track, items }) => (
           <li key={track.key} className="rounded-2xl border border-border/80 p-3">
             <p className="text-[11px] font-medium text-muted-foreground">
-              {track.label}
+              {trackName(track.key, tx)}
             </p>
             {items.length === 0 ? (
               <p className="mt-1.5 text-sm text-muted-foreground">
-                تمرینی برای این محور ثبت نشده
+                {tx("تمرینی برای این محور ثبت نشده", "No exercise saved for this track")}
               </p>
             ) : (
               <ul className="mt-2 space-y-4">
@@ -194,12 +233,14 @@ export function TeacherSessionScores({
                             }
                           />
                           <span className="text-[11px] text-muted-foreground">
-                            / {toFa(100)}
+                            / {digits(100)}
                           </span>
                         </div>
                       </div>
                       <label className="block">
-                        <span className="sr-only">نمره با نوار پیشرفت</span>
+                        <span className="sr-only">
+                          {tx("نمره با نوار پیشرفت", "Score slider")}
+                        </span>
                         <span className="relative block h-2.5">
                           <span className="absolute inset-0 overflow-hidden rounded-full bg-brand-100">
                             <span
@@ -235,7 +276,11 @@ export function TeacherSessionScores({
 
       {save.isError ? (
         <p className="text-xs text-rose-700">
-          {audienceError(save.error, "ثبت نمرات انجام نشد.")}
+          {audienceError(
+            save.error,
+            tx("ثبت نمرات انجام نشد.", "Scores could not be saved."),
+            locale,
+          )}
         </p>
       ) : null}
 
@@ -245,7 +290,9 @@ export function TeacherSessionScores({
         disabled={save.isPending || scorableCount === 0 || !dirty}
         onClick={() => save.mutate()}
       >
-        {save.isPending ? "در حال ثبت…" : "ثبت نهایی نمرات"}
+        {save.isPending
+          ? tx("در حال ثبت…", "Saving…")
+          : tx("ثبت نهایی نمرات", "Save scores")}
       </Button>
     </div>
   );

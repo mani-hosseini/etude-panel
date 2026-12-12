@@ -4,6 +4,7 @@ const apiProxyTarget = process.env.API_PROXY_TARGET?.replace(/\/$/, "");
 const salesProxyTarget = process.env.SALES_API_PROXY_TARGET?.replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["127.0.0.1"],
   serverExternalPackages: [
     "lightningcss",
     "lightningcss-linux-x64-gnu",

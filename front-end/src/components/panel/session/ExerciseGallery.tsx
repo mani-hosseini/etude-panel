@@ -7,7 +7,8 @@ import { ExamImageLightbox } from "@/components/exams/ExamImageLightbox";
 import { RemoteImg } from "@/components/media/remote-img";
 import { resolveMediaUrl } from "@/lib/api/http";
 import type { SessionExercise } from "@/lib/api/types";
-import { formatBytes, toFa } from "@/lib/format";
+import { useI18n } from "@/i18n/I18nProvider";
+import { formatBytes } from "@/lib/format";
 import { isPdfFile } from "@/lib/media";
 import { cn } from "@/lib/utils";
 
@@ -22,17 +23,23 @@ export function ExerciseGallery({
   sessionLabel,
   className,
 }: ExerciseGalleryProps) {
+  const { tx, digits, locale, fill } = useI18n();
   const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(
     null,
   );
 
   return (
     <div className={cn("bg-background p-4 sm:p-6", className)}>
-      <div className="mb-4 text-right">
+      <div className="mb-4 text-start">
         <p className="text-xs font-semibold text-brand">{sessionLabel}</p>
-        <h2 className="mt-1 text-lg font-bold text-navy">تمارین جلسه</h2>
+        <h2 className="mt-1 text-lg font-bold text-navy">
+          {tx("تمارین جلسه", "Session exercises")}
+        </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          عکس‌ها را ببینید و فایل‌های PDF را دانلود کنید.
+          {tx(
+            "عکس‌ها را ببینید و فایل‌های PDF را دانلود کنید.",
+            "View the photos and download the PDF files.",
+          )}
         </p>
       </div>
 
@@ -42,14 +49,20 @@ export function ExerciseGallery({
             <NotebookPen className="size-6" />
           </span>
           <p className="text-sm text-muted-foreground">
-            هنوز تمرینی برای این جلسه گذاشته نشده است.
+            {tx(
+              "هنوز تمرینی برای این جلسه گذاشته نشده است.",
+              "No exercise has been added for this session yet.",
+            )}
           </p>
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {exercises.map((item, index) => {
             const src = resolveMediaUrl(item.path);
-            const title = item.caption || item.filename || `تمرین ${toFa(index + 1)}`;
+            const title =
+              item.caption ||
+              item.filename ||
+              fill(tx("تمرین {n}", "Exercise {n}"), { n: digits(index + 1) });
             const pdf = isPdfFile(item.mimeType, item.filename);
 
             return (
@@ -65,7 +78,7 @@ export function ExerciseGallery({
                     <div>
                       <p className="font-semibold text-navy">{title}</p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        PDF · {formatBytes(item.size)}
+                        PDF · {formatBytes(item.size, locale)}
                       </p>
                     </div>
                     {src ? (
@@ -76,7 +89,7 @@ export function ExerciseGallery({
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 rounded-xl bg-navy px-3 py-2 text-xs font-semibold text-white hover:bg-navy-soft"
                         >
-                          مشاهده
+                          {tx("مشاهده", "View")}
                         </a>
                         <a
                           href={src}
@@ -84,7 +97,7 @@ export function ExerciseGallery({
                           className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold text-navy hover:bg-slate-50"
                         >
                           <Download className="size-3.5" />
-                          دانلود
+                          {tx("دانلود", "Download")}
                         </a>
                       </div>
                     ) : null}
@@ -92,7 +105,7 @@ export function ExerciseGallery({
                 ) : (
                   <button
                     type="button"
-                    className="block w-full text-right"
+                    className="block w-full text-start"
                     onClick={() => {
                       if (src) setLightbox({ src, alt: title });
                     }}
@@ -107,7 +120,7 @@ export function ExerciseGallery({
                             <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
                               <Images className="size-6 text-slate-300" />
                               <p className="text-xs text-muted-foreground">
-                                تصویر تمرین پیدا نشد.
+                                {tx("تصویر تمرین پیدا نشد.", "Exercise image not found.")}
                               </p>
                             </div>
                           }
@@ -121,7 +134,16 @@ export function ExerciseGallery({
                         {title}
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        عکس · {formatBytes(item.size)} · تمرین {toFa(index + 1)}
+                        {fill(
+                          tx(
+                            "عکس · {size} · تمرین {n}",
+                            "Photo · {size} · Exercise {n}",
+                          ),
+                          {
+                            size: formatBytes(item.size, locale),
+                            n: digits(index + 1),
+                          },
+                        )}
                       </p>
                     </div>
                   </button>

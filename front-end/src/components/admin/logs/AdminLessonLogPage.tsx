@@ -20,8 +20,10 @@ import {
   type LessonLogParams,
 } from "@/lib/api/admin-client";
 import { useAdminLessonLogQuery } from "@/lib/api/admin-queries";
+import { useI18n } from "@/i18n/I18nProvider";
+import type { Locale } from "@/i18n/types";
 import { audienceError } from "@/lib/api/errors";
-import { formatDateTimeFa, toFa } from "@/lib/format";
+import { formatDateTimeFa } from "@/lib/format";
 import { formatJalali } from "@/lib/jalali";
 import { cn } from "@/lib/utils";
 
@@ -34,29 +36,48 @@ function wasEdited(item: LessonLogLesson) {
   );
 }
 
-function sessionLabel(session: LessonLogSession) {
+type LogCopy = {
+  tx: (fa: string, en: string) => string;
+  digits: (value: string | number) => string;
+  fill: (template: string, vars: Record<string, string | number>) => string;
+  locale: Locale;
+};
+
+function sessionLabel(session: LessonLogSession, copy: LogCopy) {
   return [
     session.courseTitle,
     session.heldOn
       ? formatJalali(session.heldOn)
       : session.sessionNumber != null
-        ? `نوبت ${toFa(session.sessionNumber)}`
+        ? copy.fill(copy.tx("نوبت {n}", "Session {n}"), {
+            n: copy.digits(session.sessionNumber),
+          })
         : null,
-    `ترم ${toFa(session.term)}`,
+    copy.fill(copy.tx("ترم {n}", "Term {n}"), { n: copy.digits(session.term) }),
   ]
     .filter(Boolean)
     .join(" · ");
 }
 
-function latestSessionLabel(student: LessonLogStudent) {
+function latestSessionLabel(student: LessonLogStudent, copy: LogCopy) {
   const session = student.sessions[student.sessions.length - 1];
   if (!session) return "";
-  if (session.heldOn) return `تا ${formatJalali(session.heldOn)}`;
-  if (session.sessionNumber != null) return `تا نوبت ${toFa(session.sessionNumber)}`;
-  return `ترم ${toFa(session.term)}`;
+  if (session.heldOn) {
+    return copy.fill(copy.tx("تا {date}", "Through {date}"), {
+      date: formatJalali(session.heldOn),
+    });
+  }
+  if (session.sessionNumber != null) {
+    return copy.fill(copy.tx("تا نوبت {n}", "Through session {n}"), {
+      n: copy.digits(session.sessionNumber),
+    });
+  }
+  return copy.fill(copy.tx("ترم {n}", "Term {n}"), { n: copy.digits(session.term) });
 }
 
 export function AdminLessonLogPage() {
+  const { tx, digits, locale, dir, fill } = useI18n();
+  const copy: LogCopy = { tx, digits, locale, fill };
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [teacherId, setTeacherId] = useState(ALL);
@@ -96,21 +117,27 @@ export function AdminLessonLogPage() {
     <div className="space-y-5">
       <div>
         <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-          لاگ درس‌ها
+          {tx("لاگ درس‌ها", "Lesson log")}
         </h2>
         <p className="mt-0.5 text-sm text-slate-500">
-          هنرجوها به ترتیب نام زیر استادشان هستند. درس‌های هر نفر با باز کردن ردیف دیده می‌شود.
+          {tx(
+            "هنرجوها به ترتیب نام زیر استادشان هستند. درس‌های هر نفر با باز کردن ردیف دیده می‌شود.",
+            "Students are listed by name under their teacher. Open a row to see each person’s lessons.",
+          )}
         </p>
       </div>
 
       <div className="grid gap-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-4">
         <label className="relative sm:col-span-2 xl:col-span-1">
-          <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="جستجوی استاد، هنرجو، کتاب یا درس"
-            className="h-10 rounded-xl pr-9"
+            placeholder={tx(
+              "جستجوی استاد، هنرجو، کتاب یا درس",
+              "Search teacher, student, book, or lesson",
+            )}
+            className="h-10 rounded-xl ps-9"
           />
         </label>
         <Select
@@ -121,10 +148,10 @@ export function AdminLessonLogPage() {
           }}
         >
           <SelectTrigger className="h-10 rounded-xl">
-            <SelectValue placeholder="همه استادها" />
+            <SelectValue placeholder={tx("همه استادها", "All teachers")} />
           </SelectTrigger>
-          <SelectContent className="max-h-72">
-            <SelectItem value={ALL}>همه استادها</SelectItem>
+          <SelectContent dir={dir} className="max-h-72">
+            <SelectItem value={ALL}>{tx("همه استادها", "All teachers")}</SelectItem>
             {(data?.teachers ?? []).map((teacher) => (
               <SelectItem key={teacher.id} value={teacher.id}>
                 {teacher.displayName}
@@ -140,10 +167,10 @@ export function AdminLessonLogPage() {
           }}
         >
           <SelectTrigger className="h-10 rounded-xl">
-            <SelectValue placeholder="همه هنرجوها" />
+            <SelectValue placeholder={tx("همه هنرجوها", "All students")} />
           </SelectTrigger>
-          <SelectContent className="max-h-72">
-            <SelectItem value={ALL}>همه هنرجوها</SelectItem>
+          <SelectContent dir={dir} className="max-h-72">
+            <SelectItem value={ALL}>{tx("همه هنرجوها", "All students")}</SelectItem>
             {(data?.students ?? []).map((student) => (
               <SelectItem key={student.id} value={student.id}>
                 {student.displayName}
@@ -159,10 +186,10 @@ export function AdminLessonLogPage() {
           }}
         >
           <SelectTrigger className="h-10 rounded-xl">
-            <SelectValue placeholder="همه محورها" />
+            <SelectValue placeholder={tx("همه محورها", "All tracks")} />
           </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>همه محورها</SelectItem>
+          <SelectContent dir={dir}>
+            <SelectItem value={ALL}>{tx("همه محورها", "All tracks")}</SelectItem>
             {(data?.categories ?? []).map((item) => (
               <SelectItem key={item} value={item}>
                 {item}
@@ -180,16 +207,23 @@ export function AdminLessonLogPage() {
         </div>
       ) : logQuery.isError ? (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-700">
-          {audienceError(logQuery.error, "لاگ درس‌ها الان در دسترس نیست.")}
+          {audienceError(
+            logQuery.error,
+            tx("لاگ درس‌ها الان در دسترس نیست.", "The lesson log isn’t available right now."),
+            locale,
+          )}
         </div>
       ) : data && studentTotal === 0 ? (
         <div className="rounded-3xl border border-dashed border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-          درسی با این فیلتر ثبت نشده است.
+          {tx("درسی با این فیلتر ثبت نشده است.", "No lessons match this filter.")}
         </div>
       ) : data ? (
         <>
           <p className="text-xs text-slate-500">
-            {toFa(studentTotal)} هنرجو · {toFa(data.lessonCount)} درس
+            {fill(tx("{students} هنرجو · {lessons} درس", "{students} students · {lessons} lessons"), {
+              students: digits(studentTotal),
+              lessons: digits(data.lessonCount),
+            })}
           </p>
           <div className="space-y-4">
             {data.groups.map((group) => (
@@ -208,6 +242,7 @@ export function AdminLessonLogPage() {
                       key={student.id}
                       student={student}
                       open={openId === student.id}
+                      copy={copy}
                       onToggle={() =>
                         setOpenId((current) =>
                           current === student.id ? null : student.id,
@@ -228,10 +263,13 @@ export function AdminLessonLogPage() {
                 disabled={!data.meta.hasPrevPage}
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
               >
-                قبلی
+                {tx("قبلی", "Previous")}
               </Button>
               <p className="text-sm text-slate-500">
-                صفحه {toFa(data.meta.page)} از {toFa(data.meta.totalPages)}
+                {fill(tx("صفحه {page} از {total}", "Page {page} of {total}"), {
+                  page: digits(data.meta.page),
+                  total: digits(data.meta.totalPages),
+                })}
               </p>
               <Button
                 type="button"
@@ -240,7 +278,7 @@ export function AdminLessonLogPage() {
                 disabled={!data.meta.hasNextPage}
                 onClick={() => setPage((current) => current + 1)}
               >
-                بعدی
+                {tx("بعدی", "Next")}
               </Button>
             </div>
           ) : null}
@@ -253,10 +291,12 @@ export function AdminLessonLogPage() {
 function StudentRow({
   student,
   open,
+  copy,
   onToggle,
 }: {
   student: LessonLogStudent;
   open: boolean;
+  copy: LogCopy;
   onToggle: () => void;
 }) {
   return (
@@ -265,7 +305,7 @@ function StudentRow({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full items-center gap-3 px-4 py-3 text-right transition hover:bg-slate-50"
+        className="flex w-full items-center gap-3 px-4 py-3 text-start transition hover:bg-slate-50"
       >
         <ChevronDown
           className={cn(
@@ -277,10 +317,12 @@ function StudentRow({
           {student.student.displayName}
         </span>
         <span className="shrink-0 text-xs text-slate-500">
-          {latestSessionLabel(student)}
+          {latestSessionLabel(student, copy)}
         </span>
         <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-          {toFa(student.lessonCount)} درس
+          {copy.fill(copy.tx("{count} درس", "{count} lessons"), {
+            count: copy.digits(student.lessonCount),
+          })}
         </span>
       </button>
       {open ? (
@@ -288,7 +330,7 @@ function StudentRow({
           {student.sessions.map((session) => (
             <div key={session.id}>
               <p className="mb-1.5 text-[11px] font-semibold text-slate-500">
-                {sessionLabel(session)}
+                {sessionLabel(session, copy)}
               </p>
               <ul className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                 {session.lessons.map((lesson) => (
@@ -298,10 +340,10 @@ function StudentRow({
                   >
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                       <span className="rounded-md bg-brand/10 px-1.5 py-0.5 text-[10px] font-semibold text-brand">
-                        {lesson.category || "درس"}
+                        {lesson.category || copy.tx("درس", "Lesson")}
                       </span>
                       <span className="text-sm font-medium text-slate-800">
-                        {lesson.title || "بدون عنوان"}
+                        {lesson.title || copy.tx("بدون عنوان", "Untitled")}
                       </span>
                       <span className="text-sm text-slate-600">
                         {lesson.lessons || "—"}
@@ -309,8 +351,9 @@ function StudentRow({
                       <span className="ms-auto text-[11px] text-slate-400">
                         {formatDateTimeFa(
                           wasEdited(lesson) ? lesson.updatedAt : lesson.enteredAt,
+                          copy.locale,
                         )}
-                        {wasEdited(lesson) ? " · ویرایش" : ""}
+                        {wasEdited(lesson) ? copy.tx(" · ویرایش", " · edited") : ""}
                       </span>
                     </div>
                     {lesson.note ? (

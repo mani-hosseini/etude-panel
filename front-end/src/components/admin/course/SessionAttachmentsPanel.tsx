@@ -16,10 +16,10 @@ import {
   adminQueryKeys,
   useAdminAttachmentsQuery,
 } from "@/lib/api/admin-queries";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
 import { announceSaved } from "@/lib/save-feedback";
 import { resolveMediaUrl } from "@/lib/api/http";
-import { toFa } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type SessionAttachmentsPanelProps = {
@@ -31,6 +31,7 @@ export function SessionAttachmentsPanel({
   sessionId,
   courseSlug,
 }: SessionAttachmentsPanelProps) {
+  const { tx, locale } = useI18n();
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const query = useAdminAttachmentsQuery(sessionId);
@@ -55,11 +56,13 @@ export function SessionAttachmentsPanel({
       setCaption("");
       setError(null);
       if (inputRef.current) inputRef.current.value = "";
-      announceSaved("پیوست ذخیره شد.");
+      announceSaved(tx("پیوست ذخیره شد.", "Attachment saved."));
       await invalidate();
     },
     onError: (err) => {
-      setError(audienceError(err, "آپلود فایل انجام نشد."));
+      setError(
+        audienceError(err, tx("آپلود فایل انجام نشد.", "Couldn’t upload the file."), locale),
+      );
     },
   });
 
@@ -81,7 +84,11 @@ export function SessionAttachmentsPanel({
   if (query.isError) {
     return (
       <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-700">
-        {audienceError(query.error, "فایل‌های پیوست الان در دسترس نیستند.")}
+        {audienceError(
+          query.error,
+          tx("فایل‌های پیوست الان در دسترس نیستند.", "Attachments aren’t available right now."),
+          locale,
+        )}
       </div>
     );
   }
@@ -101,7 +108,7 @@ export function SessionAttachmentsPanel({
   const onPick = (file: File | undefined) => {
     if (!file) return;
     if (file.size <= 0 || file.size > 10 * 1024 * 1024) {
-      setError("حجم فایل حداکثر ۱۰ مگابایت باشد.");
+      setError(tx("حجم فایل حداکثر ۱۰ مگابایت باشد.", "The file must be 10 MB or smaller."));
       return;
     }
     setError(null);
@@ -111,20 +118,24 @@ export function SessionAttachmentsPanel({
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 p-4">
-        <Label>آپلود عکس کلاس</Label>
+        <Label>{tx("آپلود عکس کلاس", "Upload a class photo")}</Label>
         <p className="mt-1 text-xs text-slate-500">
-          JPG / PNG / WEBP / GIF — حداکثر ۱۰ مگابایت. این عکس‌ها در صفحه جلسه
-          هنرجو نمایش داده می‌شوند.
+          {tx(
+            "JPG / PNG / WEBP / GIF — حداکثر ۱۰ مگابایت. این عکس‌ها در صفحه جلسه هنرجو نمایش داده می‌شوند.",
+            "JPG / PNG / WEBP / GIF — 10 MB maximum. These photos show on the student’s session page.",
+          )}
         </p>
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="min-w-0 flex-1 space-y-1.5">
-            <Label htmlFor="attachment-caption">توضیح (اختیاری)</Label>
+            <Label htmlFor="attachment-caption">
+              {tx("توضیح (اختیاری)", "Caption (optional)")}
+            </Label>
             <Input
               id="attachment-caption"
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
-              placeholder="مثلاً: تمرین ریتم روی تخته"
-              className="rounded-xl text-right"
+              placeholder={tx("مثلاً: تمرین ریتم روی تخته", "e.g. rhythm practice on the board")}
+              className="rounded-xl text-start"
             />
           </div>
           <input
@@ -146,7 +157,7 @@ export function SessionAttachmentsPanel({
             ) : (
               <ImagePlus className="size-4" />
             )}
-            انتخاب و آپلود
+            {tx("انتخاب و آپلود", "Choose and upload")}
           </Button>
         </div>
         {error ? (
@@ -156,7 +167,7 @@ export function SessionAttachmentsPanel({
 
       {attachments.length === 0 ? (
         <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          هنوز عکسی برای این جلسه پیوست نشده است.
+          {tx("هنوز عکسی برای این جلسه پیوست نشده است.", "No photo is attached to this session yet.")}
         </p>
       ) : (
         <div className="grid gap-3">
@@ -192,6 +203,7 @@ function AttachmentRow({
   onMove: (index: number, dir: -1 | 1) => void;
   onDelete: () => void;
 }) {
+  const { tx, digits, fill } = useI18n();
   const preview = resolveMediaUrl(item.path);
 
   return (
@@ -206,7 +218,7 @@ function AttachmentRow({
               <div className="flex size-full flex-col items-center justify-center gap-1 px-2 text-center">
                 <ImagePlus className="size-5 text-slate-300" />
                 <span className="text-[10px] leading-4 text-slate-400">
-                  فایل نیست؛ دوباره آپلود کنید
+                  {tx("فایل نیست؛ دوباره آپلود کنید", "File missing. Upload it again.")}
                 </span>
               </div>
             }
@@ -215,12 +227,15 @@ function AttachmentRow({
           <ImagePlus className="size-6 text-slate-300" />
         )}
       </div>
-      <div className="min-w-0 flex-1 text-right">
+      <div className="min-w-0 flex-1 text-start">
         <p className="truncate text-sm font-semibold text-slate-800">
           {item.caption || item.filename}
         </p>
         <p className="mt-0.5 text-xs text-slate-500">
-          فایل {toFa(index + 1)} از {toFa(total)}
+          {fill(tx("فایل {index} از {total}", "File {index} of {total}"), {
+            index: digits(index + 1),
+            total: digits(total),
+          })}
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-1">
@@ -231,7 +246,7 @@ function AttachmentRow({
           className={cn("size-9 rounded-xl")}
           disabled={pending || index === 0}
           onClick={() => onMove(index, -1)}
-          aria-label="بالا"
+          aria-label={tx("بالا", "Move up")}
         >
           <ArrowUp className="size-4" />
         </Button>
@@ -242,13 +257,13 @@ function AttachmentRow({
           className="size-9 rounded-xl"
           disabled={pending || index === total - 1}
           onClick={() => onMove(index, 1)}
-          aria-label="پایین"
+          aria-label={tx("پایین", "Move down")}
         >
           <ArrowDown className="size-4" />
         </Button>
         <AdminConfirmDelete
-          title="حذف فایل پیوست؟"
-          description="این عکس از جلسه حذف می‌شود."
+          title={tx("حذف فایل پیوست؟", "Delete this attachment?")}
+          description={tx("این عکس از جلسه حذف می‌شود.", "This photo will be removed from the session.")}
           onConfirm={onDelete}
           disabled={pending}
         />

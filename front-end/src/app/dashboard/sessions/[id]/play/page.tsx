@@ -4,9 +4,11 @@ import { use, Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { SessionPlayView } from "@/components/panel/SessionPlayView";
+import { useI18n } from "@/i18n/I18nProvider";
 import { routes } from "@/lib/routes";
 
 function LegacyPlayContent({ sessionId }: { sessionId: string }) {
+  const { m } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const courseId = searchParams.get("courseId") ?? undefined;
@@ -31,7 +33,7 @@ function LegacyPlayContent({ sessionId }: { sessionId: string }) {
   if (courseId) {
     return (
       <div className="flex h-dvh items-center justify-center bg-[#01040a] text-white/70">
-        در حال بارگذاری…
+        {m.action.loading}
       </div>
     );
   }
@@ -44,12 +46,13 @@ export default function SessionPlayPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { m } = useI18n();
   const { id } = use(params);
   return (
     <Suspense
       fallback={
         <div className="flex h-dvh items-center justify-center bg-[#01040a] text-white/70">
-          در حال بارگذاری…
+          {m.action.loading}
         </div>
       }
     >

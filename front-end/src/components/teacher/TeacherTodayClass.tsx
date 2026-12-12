@@ -16,10 +16,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
 import { studioApi, type StudioTodayStudent } from "@/lib/api/studio";
 import { studioKeys, useStudioTodayQuery } from "@/lib/api/studio-queries";
-import { toFa, toLatinDigits } from "@/lib/format";
+import { displayWeekday, presentText, toLatinDigits } from "@/lib/format";
 import { formatJalali } from "@/lib/jalali";
 import { teacherRoutes } from "@/lib/routes";
 import { studentDisplayName } from "@/lib/teacher-studio";
@@ -67,6 +68,7 @@ function parseRow(value: string) {
 
 export function TeacherTodayClass() {
   const todayQuery = useStudioTodayQuery();
+  const { tx, digits, locale, fill } = useI18n();
 
   if (todayQuery.isPending) {
     return (
@@ -80,42 +82,61 @@ export function TeacherTodayClass() {
   if (todayQuery.isError || !todayQuery.data) {
     return (
       <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-700">
-        {audienceError(todayQuery.error, "رول امروز در دسترس نیست.")}
+        {audienceError(
+          todayQuery.error,
+          tx("رول امروز در دسترس نیست.", "Today’s roll is unavailable."),
+          locale,
+        )}
       </div>
     );
   }
 
   const today = todayQuery.data;
   const slots = (today.classes ?? []).filter((item) => item.students.length > 0);
-  const weekday = today.today ?? "";
+  const weekday = displayWeekday(today.today ?? "", locale);
 
   if (slots.length === 0) {
     return (
       <section className="overflow-hidden rounded-[28px] border border-border/80 bg-card shadow-soft">
         <header className="navy-gradient px-5 py-7 text-white sm:px-8">
           <p className="text-[11px] font-medium tracking-[0.18em] text-brand-300">
-            رول کلاس امروز
+            {tx("رول کلاس امروز", "Today’s class roll")}
           </p>
           <h1 className="mt-2 font-display text-3xl font-bold">{weekday}</h1>
-          <p className="mt-2 text-sm text-white/65">امروز جلسه‌ای در برنامه نیست.</p>
+          <p className="mt-2 text-sm text-white/65">
+            {tx("امروز جلسه‌ای در برنامه نیست.", "No session is on the schedule today.")}
+          </p>
         </header>
         <div className="px-5 py-10 text-center sm:px-8">
           {today.nextClass ? (
             <p className="text-sm text-muted-foreground">
-              نزدیک‌ترین کلاس: {today.nextClass.title} · {today.nextClass.day} ·{" "}
-              {toFa(today.nextClass.start)}
-              {today.nextClass.end ? ` تا ${toFa(today.nextClass.end)}` : ""}
+              {fill(
+                tx(
+                  "نزدیک‌ترین کلاس: {title} · {day} · {time}",
+                  "Next class: {title} · {day} · {time}",
+                ),
+                {
+                  title: today.nextClass.title,
+                  day: displayWeekday(today.nextClass.day, locale),
+                  time: today.nextClass.end
+                    ? `${digits(today.nextClass.start)} ${tx("تا", "–")} ${digits(today.nextClass.end)}`
+                    : digits(today.nextClass.start),
+                },
+              )}
             </p>
           ) : (
             <p className="text-sm text-muted-foreground">
-              وقتی دوره به این استاد واگذار شود، رول اینجا دیده می‌شود.
+              {tx(
+                "وقتی دوره به این استاد واگذار شود، رول اینجا دیده می‌شود.",
+                "The roll shows up here once a course is assigned to this teacher.",
+              )}
             </p>
           )}
           <Link
             href={teacherRoutes.students}
             className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-brand hover:text-brand-600"
           >
-            پرونده هنرجویان
+            {tx("پرونده هنرجویان", "Student records")}
             <ArrowLeft className="size-4" />
           </Link>
         </div>
@@ -159,6 +180,7 @@ function TodaySlot({
   students: RollStudent[];
 }) {
   const queryClient = useQueryClient();
+  const { tx, digits, fill } = useI18n();
   const [rows, setRows] = useState(students);
   const [fromRow, setFromRow] = useState("");
   const [toRow, setToRow] = useState("");
@@ -191,12 +213,20 @@ function TodaySlot({
     const from = parseRow(fromRow);
     const to = parseRow(toRow);
     if (from == null || to == null) {
-      setSwapError("هر دو ردیف را بنویسید.");
+      setSwapError(tx("هر دو ردیف را بنویسید.", "Enter both row numbers."));
       return;
     }
     const next = swapByRow(rows, from, to);
     if (!next) {
-      setSwapError(`ردیف باید بین ۱ و ${toFa(rows.length)} باشد.`);
+      setSwapError(
+        fill(
+          tx(
+            "ردیف باید بین ۱ و {max} باشد.",
+            "The row must be between 1 and {max}.",
+          ),
+          { max: digits(rows.length) },
+        ),
+      );
       return;
     }
     setSwapError(null);
@@ -211,29 +241,36 @@ function TodaySlot({
         <div className="pointer-events-none absolute -right-10 bottom-0 size-40 rounded-full bg-white/5 blur-2xl" />
         <div className="relative">
           <p className="text-[11px] font-medium tracking-[0.18em] text-brand-300">
-            رول کلاس امروز
+            {tx("رول کلاس امروز", "Today’s class roll")}
           </p>
           <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
             <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
               {weekday}
             </h1>
             <p className="rounded-full bg-white/10 px-3 py-1 font-sans text-xs tabular-nums text-white/80 ring-1 ring-white/10">
-              {toFa(rows.length)} هنرجو
+              {fill(
+                rows.length === 1
+                  ? tx("{count} هنرجو", "{count} student")
+                  : tx("{count} هنرجو", "{count} students"),
+                { count: digits(rows.length) },
+              )}
             </p>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <MetaChip icon={Music2}>{title}</MetaChip>
             {start ? (
               <MetaChip icon={Clock3}>
-                {toFa(start)}
-                {end ? ` تا ${toFa(end)}` : ""}
+                {digits(start)}
+                {end ? ` ${tx("تا", "–")} ${digits(end)}` : ""}
               </MetaChip>
             ) : null}
             {room ? <MetaChip icon={MapPin}>{room}</MetaChip> : null}
           </div>
           <p className="mt-4 max-w-lg text-sm leading-6 text-white/55">
-            با فلش بالا و پایین جابه‌جا کنید، یا دو شماره ردیف را عوض کنید. برای
-            ثبت تکلیف روی نام بزنید.
+            {tx(
+              "با فلش بالا و پایین جابه‌جا کنید، یا دو شماره ردیف را عوض کنید. برای ثبت تکلیف روی نام بزنید.",
+              "Move students with the up and down arrows, or swap two row numbers. Select a name to assign work.",
+            )}
           </p>
         </div>
       </header>
@@ -243,22 +280,26 @@ function TodaySlot({
         className="flex flex-wrap items-end gap-2 border-b border-border bg-slate-50/80 px-3 py-3 sm:px-4"
       >
         <label className="min-w-24 flex-1 space-y-1 sm:flex-none">
-          <span className="block text-[11px] text-muted-foreground">از ردیف</span>
+          <span className="block text-[11px] text-muted-foreground">
+            {tx("از ردیف", "From row")}
+          </span>
           <Input
             value={fromRow}
             onChange={(event) => setFromRow(event.target.value)}
             inputMode="numeric"
-            placeholder="۱۲"
+            placeholder={digits(12)}
             className="h-10 w-full tabular-nums sm:w-24"
           />
         </label>
         <label className="min-w-24 flex-1 space-y-1 sm:flex-none">
-          <span className="block text-[11px] text-muted-foreground">با ردیف</span>
+          <span className="block text-[11px] text-muted-foreground">
+            {tx("با ردیف", "With row")}
+          </span>
           <Input
             value={toRow}
             onChange={(event) => setToRow(event.target.value)}
             inputMode="numeric"
-            placeholder="۲۰"
+            placeholder={digits(20)}
             className="h-10 w-full tabular-nums sm:w-24"
           />
         </label>
@@ -269,13 +310,19 @@ function TodaySlot({
           disabled={reorder.isPending}
           className="h-10"
         >
-          جابه‌جا کن
+          {tx("جابه‌جا کن", "Swap")}
         </Button>
         {swapError ? (
           <p className="w-full text-xs text-rose-600">{swapError}</p>
         ) : (
           <p className="w-full text-[11px] text-muted-foreground sm:w-auto sm:flex-1">
-            مثلاً ۱۲ را با ۲۰ عوض می‌کند.
+            {fill(
+              tx(
+                "مثلاً {from} را با {to} عوض می‌کند.",
+                "For example, swaps {from} with {to}.",
+              ),
+              { from: digits(12), to: digits(20) },
+            )}
           </p>
         )}
       </form>
@@ -311,11 +358,22 @@ function MetaChip({
   );
 }
 
-function localTodayIso() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
+function tehranTodayIso() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tehran",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+function studentRoll(student: RollStudent): "open" | "held" | "offline" | "missed" {
+  if (!student.markedToday) return "open";
+  const status = String(student.attendance ?? "").toLowerCase();
+  if (status === "absent" || student.rollMark === "missed") return "missed";
+  if (status === "offline") return "offline";
+  if (student.rollMark === "held" || status) return "held";
+  return "open";
 }
 
 function RollRow({
@@ -331,40 +389,40 @@ function RollRow({
   isLast: boolean;
   onMove: (direction: -1 | 1) => void;
 }) {
+  const { tx, digits, locale, m, fill } = useI18n();
   const name = studentDisplayName(student);
   const homework = student.nextHomework
     .map((item) => item.title)
     .filter(Boolean)
     .join(" · ");
-  const recorded =
-    student.sessionDate || formatJalali(student.sessionHeldOn, "");
-  const formed =
-    student.attendance === "absent"
-      ? false
-      : student.markedToday === true
-        ? Boolean(student.attendance)
-        : student.markedToday === false
-          ? false
-          : Boolean(recorded);
-  const missed = !formed;
-  const dateLabel = recorded || formatJalali(localTodayIso());
+  const classDay =
+    (student.classDate ? presentText(student.classDate, locale) : "") ||
+    formatJalali(tehranTodayIso(), "—", locale);
+  const roll = studentRoll(student);
+  const held = roll === "held" || roll === "offline";
+  const missed = roll === "missed";
+  const open = roll === "open";
 
   return (
     <li>
       <div
         className={cn(
           "group flex items-center gap-1 rounded-2xl transition sm:gap-2",
-          formed && "bg-emerald-50 ring-1 ring-emerald-200 hover:bg-emerald-100/70",
+          held && "bg-emerald-50 ring-1 ring-emerald-200 hover:bg-emerald-100/70",
           missed && "bg-rose-50 ring-1 ring-rose-200 hover:bg-rose-100/70",
+          open && "bg-white ring-1 ring-slate-200 hover:bg-slate-50",
         )}
       >
         <span className="w-7 shrink-0 text-center font-sans text-[11px] tabular-nums text-muted-foreground/80">
-          {toFa(index + 1).padStart(2, "۰")}
+          {digits(String(index + 1).padStart(2, "0"))}
         </span>
         <div className="flex shrink-0 flex-col">
           <button
             type="button"
-            aria-label={`بردن ${name} یک ردیف بالاتر`}
+            aria-label={fill(
+              tx("بردن {name} یک ردیف بالاتر", "Move {name} up one row"),
+              { name },
+            )}
             disabled={pending || index === 0}
             onClick={() => onMove(-1)}
             className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-white hover:text-navy disabled:opacity-30"
@@ -373,7 +431,10 @@ function RollRow({
           </button>
           <button
             type="button"
-            aria-label={`بردن ${name} یک ردیف پایین‌تر`}
+            aria-label={fill(
+              tx("بردن {name} یک ردیف پایین‌تر", "Move {name} down one row"),
+              { name },
+            )}
             disabled={pending || isLast}
             onClick={() => onMove(1)}
             className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-white hover:text-navy disabled:opacity-30"
@@ -398,32 +459,41 @@ function RollRow({
               <span
                 className={cn(
                   "rounded-full px-2 py-0.5 text-[10px] font-medium",
-                  formed && "bg-emerald-100 text-emerald-800",
+                  held && "bg-emerald-100 text-emerald-800",
                   missed && "bg-rose-100 text-rose-800",
-                  !formed && !missed && "bg-brand-50 text-brand",
+                  open && "bg-slate-100 text-slate-500",
                 )}
               >
-                {dateLabel}
-                {formed
-                  ? " · تشکیل شد"
-                  : student.attendance === "absent"
-                    ? " · تشکیل نشد"
-                    : ""}
+                {classDay}
+                {roll === "offline"
+                  ? tx(" · کلاس آفلاین", " · Offline class")
+                  : held
+                    ? tx(" · تشکیل شد", " · Held")
+                    : missed
+                      ? tx(" · تشکیل نشد", " · Not held")
+                      : ""}
               </span>
               <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                سطح {toFa(student.level)}
+                {fill(m.level, { level: digits(student.level) })}
               </span>
             </span>
             <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
               <Music2 className="size-3 shrink-0 opacity-60" strokeWidth={1.75} />
               <span className="truncate">
-                {homework || student.piece || "ورود به پرونده برای ثبت تکلیف"}
+                {homework ||
+                  student.piece ||
+                  tx(
+                    "ورود به پرونده برای ثبت تکلیف",
+                    "Open the record to assign work",
+                  )}
               </span>
             </span>
           </span>
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground transition group-hover:bg-brand group-hover:text-white">
             <ArrowLeft className="size-4" strokeWidth={1.8} />
-            <span className="sr-only">پرونده {name}</span>
+            <span className="sr-only">
+              {fill(tx("پرونده {name}", "Record for {name}"), { name })}
+            </span>
           </span>
         </Link>
       </div>

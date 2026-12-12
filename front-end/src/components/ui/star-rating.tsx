@@ -2,6 +2,7 @@
 
 import { Star } from "lucide-react";
 
+import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 
 const STAR_COUNT = 6;
@@ -19,6 +20,7 @@ export function StarRating({
   size?: "sm" | "md";
   tone?: "light" | "onDark";
 }) {
+  const { tx, digits } = useI18n();
   const stars = Math.max(0, Math.min(STAR_COUNT, Math.round(value)));
   const dim =
     tone === "onDark" ? "text-white/25" : "text-slate-300";
@@ -28,7 +30,10 @@ export function StarRating({
     <div
       className="inline-flex items-center gap-0.5"
       role={readOnly ? "img" : "group"}
-      aria-label={`${stars} از ${STAR_COUNT} ستاره`}
+      aria-label={tx(
+        `${digits(stars)} از ${digits(STAR_COUNT)} ستاره`,
+        `${digits(stars)} of ${digits(STAR_COUNT)} stars`,
+      )}
     >
       {Array.from({ length: STAR_COUNT }, (_, index) => {
         const rank = index + 1;
@@ -52,7 +57,7 @@ export function StarRating({
           <button
             key={rank}
             type="button"
-            aria-label={`ستاره ${rank}`}
+            aria-label={tx(`ستاره ${digits(rank)}`, `Star ${digits(rank)}`)}
             onClick={(event) => {
               event.preventDefault();
               event.stopPropagation();

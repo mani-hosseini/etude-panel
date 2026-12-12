@@ -1,3 +1,5 @@
+"use client";
+
 import {
   CalendarClock,
   GraduationCap,
@@ -5,10 +7,11 @@ import {
   Wallet,
 } from "lucide-react";
 
+import { useI18n } from "@/i18n/I18nProvider";
 import { formatDateTimeFa } from "@/lib/format";
 import {
-  SUPPORT_UNITS,
-  TICKET_STATUS_COPY,
+  getSupportUnit,
+  ticketStatusCopy,
   type SupportTicket,
   type SupportUnitId,
   type TicketStatus,
@@ -82,7 +85,8 @@ export function TicketStatusBadge({
   audience?: "student" | "admin";
   className?: string;
 }) {
-  const copy = TICKET_STATUS_COPY[status];
+  const { locale } = useI18n();
+  const copy = ticketStatusCopy(status, locale);
   return (
     <span
       className={cn(
@@ -139,7 +143,8 @@ export function TicketThread({
   ticket: SupportTicket;
   studentLabel: string;
 }) {
-  const unit = SUPPORT_UNITS.find((item) => item.id === ticket.unitId)!;
+  const { locale } = useI18n();
+  const unit = getSupportUnit(ticket.unitId, locale)!;
   const tone = UNIT_TONE[ticket.unitId];
 
   return (
@@ -155,8 +160,8 @@ export function TicketThread({
               className={cn(
                 "max-w-[min(100%,34rem)] rounded-3xl px-4 py-3 shadow-soft",
                 fromStudent
-                  ? "rounded-br-md bg-white ring-1 ring-border"
-                  : cn("rounded-bl-md text-white", tone.icon),
+                  ? "rounded-es-md bg-white ring-1 ring-border"
+                  : cn("rounded-ee-md text-white", tone.icon),
               )}
             >
               <p
@@ -167,7 +172,7 @@ export function TicketThread({
               >
                 {fromStudent ? studentLabel : unit.staffLabel}
                 {" · "}
-                {formatDateTimeFa(message.createdAt)}
+                {formatDateTimeFa(message.createdAt, locale)}
               </p>
               <p className="mt-1.5 text-sm leading-7">{message.body}</p>
             </article>

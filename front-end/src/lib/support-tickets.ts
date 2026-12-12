@@ -1,3 +1,5 @@
+import type { Locale } from "@/i18n/types";
+
 export type SupportUnitId = "education" | "finance" | "reception" | "tech";
 export type TicketStatus = "pending" | "replied" | "closed";
 export type MessageAuthor = "student" | "staff";
@@ -122,6 +124,98 @@ export const SUPPORT_REPLY_TEMPLATES: Record<SupportUnitId, readonly string[]> =
   ],
 };
 
+const UNIT_TEXT_EN: Record<
+  SupportUnitId,
+  Omit<SupportUnit, "id">
+> = {
+  education: {
+    label: "Education",
+    short: "Teacher and sessions",
+    description: "Homework, sessions, level, and scores",
+    topics: ["Homework", "Session", "Level", "Score"],
+    staffLabel: "Education team",
+  },
+  finance: {
+    label: "Finance",
+    short: "Tuition and receipts",
+    description: "Tuition, receipts, and installments",
+    topics: ["Tuition", "Receipt", "Installment"],
+    staffLabel: "Finance team",
+  },
+  reception: {
+    label: "Reception",
+    short: "Class time",
+    description: "Class time, absences, and rescheduling",
+    topics: ["Class time", "Absence", "Reschedule"],
+    staffLabel: "Reception team",
+  },
+  tech: {
+    label: "Technical",
+    short: "Panel and sign-in",
+    description: "Sign-in, video, and technical issues",
+    topics: ["Sign-in", "Video", "App"],
+    staffLabel: "Technical team",
+  },
+};
+
+const TICKET_STATUS_EN: Record<
+  TicketStatus,
+  { label: string; admin: string; hint: string }
+> = {
+  pending: {
+    label: "Open",
+    admin: "Needs a reply",
+    hint: "Waiting for that team",
+  },
+  replied: {
+    label: "Team replied",
+    admin: "Replied",
+    hint: "The team has answered",
+  },
+  closed: {
+    label: "Closed",
+    admin: "Closed",
+    hint: "This conversation is finished",
+  },
+};
+
+const REPLY_TEMPLATES_EN: Record<SupportUnitId, readonly string[]> = {
+  education: [
+    "Hello, we’ll check this with the teacher and write back here.",
+    "That’s saved. Refresh the sessions page once.",
+    "The next level opens after the current session is complete.",
+  ],
+  finance: [
+    "We received the receipt and are reviewing it.",
+    "The payment is confirmed and recorded on the file.",
+    "If you need an installment plan, write the amount and a suggested date.",
+  ],
+  reception: [
+    "We’ll check with the teacher and write the replacement time here.",
+    "Class is at the scheduled time. If you can’t make it, tell us on this ticket.",
+  ],
+  tech: [
+    "We checked the link. Open it once on Wi-Fi.",
+    "If it still won’t open, write your phone model and browser so we can look closer.",
+  ],
+};
+
+export function supportUnits(locale: Locale = "fa"): readonly SupportUnit[] {
+  if (locale !== "en") return SUPPORT_UNITS;
+  return SUPPORT_UNITS.map((unit) => ({ ...unit, ...UNIT_TEXT_EN[unit.id] }));
+}
+
+export function ticketStatusCopy(status: TicketStatus, locale: Locale = "fa") {
+  return locale === "en" ? TICKET_STATUS_EN[status] : TICKET_STATUS_COPY[status];
+}
+
+export function replyTemplates(
+  unitId: SupportUnitId,
+  locale: Locale = "fa",
+): readonly string[] {
+  return locale === "en" ? REPLY_TEMPLATES_EN[unitId] : SUPPORT_REPLY_TEMPLATES[unitId];
+}
+
 const STORAGE_KEY = "etude-support-tickets-v3";
 
 export function clearLocalSupportMocks() {
@@ -133,8 +227,11 @@ export function clearLocalSupportMocks() {
   }
 }
 
-export function getSupportUnit(id: string | null | undefined) {
-  return SUPPORT_UNITS.find((unit) => unit.id === id) ?? null;
+export function getSupportUnit(
+  id: string | null | undefined,
+  locale: Locale = "fa",
+) {
+  return supportUnits(locale).find((unit) => unit.id === id) ?? null;
 }
 
 export function isSupportUnitId(
@@ -178,11 +275,13 @@ export function pendingAdminTickets(list: SupportTicket[] = []) {
 export function ticketMatchesQuery(ticket: SupportTicket, query: string) {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  const unit = getSupportUnit(ticket.unitId);
+  const unit = getSupportUnit(ticket.unitId, "fa");
+  const unitEn = getSupportUnit(ticket.unitId, "en");
   const haystack = [
     ticket.title,
     ticket.studentName,
     unit?.label,
+    unitEn?.label,
     lastMessage(ticket)?.body,
   ]
     .filter(Boolean)

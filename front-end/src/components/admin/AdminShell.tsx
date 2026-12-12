@@ -17,50 +17,50 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { IranClock } from "@/components/calendar/IranClock";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
-import { toFa } from "@/lib/format";
+import { useI18n } from "@/i18n/I18nProvider";
+import type { Messages } from "@/i18n/messages";
 import { useAdminSupportStatsQuery } from "@/lib/api/admin-queries";
 import { adminRoutes, isNavActive } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 const mobileNav = [
-  { href: adminRoutes.root, label: "صفحه اصلی", icon: LayoutDashboard },
-  { href: adminRoutes.courses, label: "دوره‌ها", icon: BookOpen },
-  { href: adminRoutes.exams, label: "آزمون‌ها", icon: ClipboardCheck },
-  { href: adminRoutes.users, label: "کاربران", icon: Users },
-  { href: adminRoutes.logs, label: "لاگ", icon: ScrollText },
-  { href: adminRoutes.registrations, label: "CRM", icon: PhoneCall },
-  { href: adminRoutes.tasks, label: "تسک‌ها", icon: ListTodo },
+  { href: adminRoutes.root, labelKey: "home", icon: LayoutDashboard },
+  { href: adminRoutes.courses, labelKey: "courses", icon: BookOpen },
+  { href: adminRoutes.exams, labelKey: "exams", icon: ClipboardCheck },
+  { href: adminRoutes.users, labelKey: "users", icon: Users },
+  { href: adminRoutes.logs, labelKey: "logs", icon: ScrollText },
+  { href: adminRoutes.registrations, labelKey: "crm", icon: PhoneCall },
+  { href: adminRoutes.tasks, labelKey: "tasks", icon: ListTodo },
 ] as const;
 
-function resolveTitle(pathname: string) {
+function resolveAdminTitle(pathname: string, m: Messages) {
   if (pathname.startsWith(adminRoutes.courses)) {
-    if (pathname.includes("/sessions/")) return "محتوای جلسه";
-    if (pathname.endsWith("/new")) return "دوره جدید";
-    if (pathname !== adminRoutes.courses) return "جزئیات دوره";
-    return "دوره‌ها";
+    if (pathname.includes("/sessions/")) return m.adminTitle.sessionContent;
+    if (pathname.endsWith("/new")) return m.adminTitle.newCourse;
+    if (pathname !== adminRoutes.courses) return m.adminTitle.courseDetail;
+    return m.nav.courses;
   }
   if (pathname.startsWith(adminRoutes.exams)) {
-    if (pathname.endsWith("/new")) return "آزمون جدید";
-    if (pathname !== adminRoutes.exams) return "جزئیات آزمون";
-    return "آزمون‌ها";
+    if (pathname.endsWith("/new")) return m.adminTitle.newExam;
+    if (pathname !== adminRoutes.exams) return m.adminTitle.examDetail;
+    return m.nav.exams;
   }
   if (pathname.startsWith(adminRoutes.registrations)) {
-    if (pathname !== adminRoutes.registrations) return "پرونده CRM";
-    return "CRM";
+    if (pathname !== adminRoutes.registrations) return m.adminTitle.crmFile;
+    return m.nav.crm;
   }
-  if (pathname.startsWith(adminRoutes.tasks)) return "تسک‌ها";
+  if (pathname.startsWith(adminRoutes.tasks)) return m.nav.tasks;
   if (pathname.startsWith(adminRoutes.support)) {
-    if (pathname !== adminRoutes.support) return "تیکت پشتیبانی";
-    return "پشتیبانی";
+    if (pathname !== adminRoutes.support) return m.adminTitle.ticket;
+    return m.nav.support;
   }
-  if (pathname.startsWith(adminRoutes.logs)) return "لاگ";
-  if (pathname.startsWith(adminRoutes.calendar)) return "تقویم";
-  if (pathname.startsWith(adminRoutes.sales)) return "فروش";
-  return (
-    mobileNav.find((item) => isNavActive(pathname, item.href))?.label ??
-    "صفحه اصلی"
-  );
+  if (pathname.startsWith(adminRoutes.logs)) return m.nav.logs;
+  if (pathname.startsWith(adminRoutes.calendar)) return m.nav.calendar;
+  if (pathname.startsWith(adminRoutes.sales)) return m.nav.sales;
+  const active = mobileNav.find((item) => isNavActive(pathname, item.href));
+  return active ? m.nav[active.labelKey] : m.nav.home;
 }
 
 type AdminShellProps = {
@@ -70,6 +70,7 @@ type AdminShellProps = {
 
 export function AdminShell({ adminName, children }: AdminShellProps) {
   const pathname = usePathname();
+  const { m, fill, digits } = useI18n();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [pathForMenu, setPathForMenu] = useState(pathname);
@@ -92,11 +93,11 @@ export function AdminShell({ adminName, children }: AdminShellProps) {
     scrollerRef.current?.scrollTo(0, 0);
   }, [pathname]);
 
-  const title = resolveTitle(pathname);
+  const title = resolveAdminTitle(pathname, m);
   const pendingSupport = useAdminSupportStatsQuery().data?.pending ?? 0;
 
   return (
-    <div dir="rtl" className="h-dvh overflow-hidden bg-[#eef1f8] text-slate-900">
+    <div className="h-dvh overflow-hidden bg-[#eef1f8] text-slate-900">
       <div className="mx-auto flex h-full max-w-360 flex-row">
         <div className="hidden h-full w-64 shrink-0 lg:block xl:w-72">
           <AdminSidebar adminName={adminName} className="h-full" />
@@ -113,7 +114,7 @@ export function AdminShell({ adminName, children }: AdminShellProps) {
                   type="button"
                   className="inline-flex size-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50 lg:hidden"
                   onClick={() => setOpen(true)}
-                  aria-label="باز کردن منو"
+                  aria-label={m.openMenu}
                 >
                   <Menu className="size-5" strokeWidth={1.75} />
                 </button>
@@ -128,7 +129,7 @@ export function AdminShell({ adminName, children }: AdminShellProps) {
                 </div>
                 <div className="hidden lg:block">
                   <p className="text-xs font-medium text-slate-400">
-                    پنل مدیریت
+                    {m.adminPanel}
                   </p>
                   <h1
                     key={title}
@@ -139,24 +140,25 @@ export function AdminShell({ adminName, children }: AdminShellProps) {
                 </div>
               </div>
               <div className="flex items-center gap-2">
+                <LanguageSwitcher />
                 <IranClock audience="admin" />
                 {pendingSupport > 0 ? (
                   <Link
                     href={adminRoutes.support}
                     className="hidden items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 ring-1 ring-amber-100 sm:flex"
                   >
-                    {toFa(pendingSupport)} تیکت منتظر پاسخ
+                    {fill(m.pendingTickets, { count: digits(pendingSupport) })}
                   </Link>
                 ) : null}
                 <div className="hidden items-center gap-2 rounded-full border border-brand/15 bg-brand/5 px-3 py-1.5 text-xs font-medium text-brand sm:flex">
                   <span className="size-1.5 rounded-full bg-brand" />
-                  آنلاین
+                  {m.online}
                 </div>
               </div>
             </div>
           </header>
 
-          <main className="flex-1 px-3 py-5 pb-24 text-right sm:px-5 sm:py-6 lg:px-8 lg:py-8 lg:pb-8">
+          <main className="flex-1 px-3 py-5 pb-24 text-start sm:px-5 sm:py-6 lg:px-8 lg:py-8 lg:pb-8">
             <div key={pathname} className="page-enter">
               {children}
             </div>
@@ -185,7 +187,7 @@ export function AdminShell({ adminName, children }: AdminShellProps) {
                       )}
                       strokeWidth={1.75}
                     />
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate">{m.nav[item.labelKey]}</span>
                   </Link>
                 );
               })}
@@ -199,10 +201,10 @@ export function AdminShell({ adminName, children }: AdminShellProps) {
           <button
             type="button"
             className="fade-in absolute inset-0 bg-slate-900/40"
-            aria-label="بستن منو"
+            aria-label={m.closeMenu}
             onClick={() => setOpen(false)}
           />
-          <div className="drawer-in absolute inset-y-0 right-0 w-[min(18rem,85vw)] shadow-2xl">
+          <div className="drawer-in absolute inset-y-0 start-0 w-[min(18rem,85vw)] shadow-2xl">
             <AdminSidebar
               adminName={adminName}
               className="h-full"
@@ -210,9 +212,9 @@ export function AdminShell({ adminName, children }: AdminShellProps) {
             />
             <button
               type="button"
-              className="absolute left-3 top-3 inline-flex size-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700"
+              className="absolute end-3 top-3 inline-flex size-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700"
               onClick={() => setOpen(false)}
-              aria-label="بستن"
+              aria-label={m.close}
             >
               <X className="size-4" />
             </button>

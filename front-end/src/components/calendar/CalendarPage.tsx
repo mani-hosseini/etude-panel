@@ -6,20 +6,25 @@ import { IranClock } from "@/components/calendar/IranClock";
 import { MonthCalendar } from "@/components/calendar/MonthCalendar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useI18n } from "@/i18n/I18nProvider";
 import { calendarApi } from "@/lib/api/calendar";
 import type { CalendarAudience } from "@/lib/calendar/types";
-import { toFa } from "@/lib/format";
+import { displayStoredText } from "@/lib/format";
 
 export function CalendarPage({ audience }: { audience: CalendarAudience }) {
+  const { tx } = useI18n();
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            تقویم
+            {tx("تقویم", "Calendar")}
           </h2>
           <p className="mt-0.5 text-sm text-slate-500">
-            ساعت و تاریخ به وقت تهران است و به ساعت دستگاه وابسته نیست.
+            {tx(
+              "ساعت و تاریخ به وقت تهران است و به ساعت دستگاه وابسته نیست.",
+              "Time and date follow Tehran and do not depend on the device clock.",
+            )}
           </p>
         </div>
         <IranClock audience={audience} />
@@ -31,6 +36,7 @@ export function CalendarPage({ audience }: { audience: CalendarAudience }) {
 }
 
 function OccasionManager() {
+  const { tx, digits, locale } = useI18n();
   const [year, setYear] = useState(1405);
   const [rows, setRows] = useState<
     Array<{
@@ -55,21 +61,25 @@ function OccasionManager() {
     });
 
   useEffect(() => {
-    void load().catch(() => setMessage("فهرست مناسبت‌ها خوانده نشد."));
+    void load().catch(() =>
+      setMessage(tx("فهرست مناسبت‌ها خوانده نشد.", "Couldn’t load occasions.")),
+    );
   }, [year]);
 
   return (
     <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-slate-900">مناسبت‌ها و تعطیلات</h3>
+          <h3 className="text-sm font-bold text-slate-900">
+            {tx("مناسبت‌ها و تعطیلات", "Occasions and holidays")}
+          </h3>
           <p className="text-xs text-slate-500">
-            وضعیت سال {toFa(year)}:{" "}
+            {tx("وضعیت سال", "Year status")} {digits(year)}:{" "}
             {coverage === "unknown"
-              ? "نامشخص"
+              ? tx("نامشخص", "Unknown")
               : coverage === "holidays"
-                ? "تعطیلات رسمی"
-                : "کامل"}
+                ? tx("تعطیلات رسمی", "Official holidays")
+                : tx("کامل", "Complete")}
           </p>
         </div>
         <Input
@@ -77,7 +87,7 @@ function OccasionManager() {
           onChange={(event) => setYear(Number(event.target.value) || year)}
           className="h-10 w-28 rounded-xl"
           inputMode="numeric"
-          aria-label="سال شمسی"
+          aria-label={tx("سال شمسی", "Jalali year")}
         />
       </div>
       <form
@@ -96,32 +106,34 @@ function OccasionManager() {
             })
             .then(() => {
               setTitle("");
-              setMessage("مناسبت ثبت شد.");
+              setMessage(tx("مناسبت ثبت شد.", "Occasion saved."));
               return load();
             })
-            .catch(() => setMessage("ثبت مناسبت انجام نشد."));
+            .catch(() =>
+              setMessage(tx("ثبت مناسبت انجام نشد.", "Couldn’t save the occasion.")),
+            );
         }}
       >
         <Input
           value={month}
           onChange={(event) => setMonth(event.target.value)}
-          placeholder="ماه"
+          placeholder={tx("ماه", "Month")}
           className="h-10 rounded-xl"
         />
         <Input
           value={day}
           onChange={(event) => setDay(event.target.value)}
-          placeholder="روز"
+          placeholder={tx("روز", "Day")}
           className="h-10 rounded-xl"
         />
         <Input
           value={title}
           onChange={(event) => setTitle(event.target.value)}
-          placeholder="عنوان مناسبت"
+          placeholder={tx("عنوان مناسبت", "Occasion title")}
           className="h-10 rounded-xl"
         />
         <Button type="submit" className="rounded-xl" disabled={title.trim().length < 2}>
-          ثبت
+          {tx("ثبت", "Save")}
         </Button>
       </form>
       <label className="mt-2 flex items-center gap-2 text-xs text-slate-600">
@@ -130,7 +142,7 @@ function OccasionManager() {
           checked={holiday}
           onChange={(event) => setHoliday(event.target.checked)}
         />
-        تعطیل رسمی
+        {tx("تعطیل رسمی", "Official holiday")}
       </label>
       {message ? <p className="mt-2 text-xs text-slate-500">{message}</p> : null}
       <ul className="mt-4 max-h-72 space-y-1 overflow-y-auto">
@@ -140,7 +152,7 @@ function OccasionManager() {
             className="flex items-center justify-between gap-3 rounded-xl px-2 py-1.5 text-sm hover:bg-slate-50"
           >
             <span className={row.isOfficialHoliday ? "text-rose-700" : "text-slate-700"}>
-              {toFa(row.day)} / {toFa(row.month)} · {row.title}
+              {digits(row.day)} / {digits(row.month)} · {displayStoredText(row.title, locale)}
             </span>
             <button
               type="button"
@@ -149,7 +161,7 @@ function OccasionManager() {
                 void calendarApi.deleteOccasion(row.id).then(() => load())
               }
             >
-              حذف
+              {tx("حذف", "Delete")}
             </button>
           </li>
         ))}

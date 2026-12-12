@@ -19,8 +19,9 @@ import {
   adminQueryKeys,
   useAdminUsersQuery,
 } from "@/lib/api/admin-queries";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
-import { parseDays, toFa } from "@/lib/format";
+import { parseDays } from "@/lib/format";
 import { adminRoutes } from "@/lib/routes";
 import { WeekdayPicker } from "@/components/ui/weekday-picker";
 import {
@@ -42,6 +43,7 @@ export function AdminCourseStudentsPanel({
   courseDay,
   enrollments,
 }: AdminCourseStudentsPanelProps) {
+  const { tx, digits, locale, fill } = useI18n();
   const allowedDays = parseDays(courseDays, courseDay);
   const queryClient = useQueryClient();
   const studentsQuery = useAdminUsersQuery({
@@ -91,10 +93,14 @@ export function AdminCourseStudentsPanel({
     onSuccess: async (_data, vars) => {
       const name =
         studentsQuery.data?.users.find((user) => user.id === vars.userId)
-          ?.displayName ?? "هنرجو";
+          ?.displayName ?? tx("هنرجو", "Student");
+      const message = fill(
+        tx("«{name}» به این دوره اضافه شد.", "“{name}” was added to this course."),
+        { name },
+      );
       setActionError(null);
-      setActionSuccess(`«${name}» به این دوره اضافه شد.`);
-      announceSaved(`«${name}» به این دوره اضافه شد.`);
+      setActionSuccess(message);
+      announceSaved(message);
       setSearch("");
       setPendingDays((current) => {
         const next = { ...current };
@@ -105,7 +111,9 @@ export function AdminCourseStudentsPanel({
     },
     onError: (err) => {
       setActionSuccess(null);
-      setActionError(audienceError(err, "افزودن هنرجو انجام نشد."));
+      setActionError(
+        audienceError(err, tx("افزودن هنرجو انجام نشد.", "Couldn’t add the student."), locale),
+      );
     },
   });
 
@@ -119,13 +127,19 @@ export function AdminCourseStudentsPanel({
     }) => adminApi.updateEnrollmentDays(userId, courseSlug, classDays),
     onSuccess: async () => {
       setActionError(null);
-      setActionSuccess("روزهای کلاس هنرجو ذخیره شد.");
-      announceSaved("روزهای کلاس هنرجو ذخیره شد.");
+      setActionSuccess(tx("روزهای کلاس هنرجو ذخیره شد.", "The student’s class days were saved."));
+      announceSaved(tx("روزهای کلاس هنرجو ذخیره شد.", "The student’s class days were saved."));
       await invalidate();
     },
     onError: (err) => {
       setActionSuccess(null);
-      setActionError(audienceError(err, "ذخیره روزهای کلاس انجام نشد."));
+      setActionError(
+        audienceError(
+          err,
+          tx("ذخیره روزهای کلاس انجام نشد.", "Couldn’t save the class days."),
+          locale,
+        ),
+      );
     },
   });
 
@@ -133,47 +147,62 @@ export function AdminCourseStudentsPanel({
     mutationFn: (userId: string) => adminApi.unenrollUser(userId, courseSlug),
     onSuccess: async () => {
       setActionError(null);
-      setActionSuccess("هنرجو از این دوره حذف شد.");
+      setActionSuccess(tx("هنرجو از این دوره حذف شد.", "The student was removed from this course."));
       await invalidate();
     },
     onError: (err) => {
       setActionSuccess(null);
-      setActionError(audienceError(err, "حذف هنرجو از دوره انجام نشد."));
+      setActionError(
+        audienceError(
+          err,
+          tx("حذف هنرجو از دوره انجام نشد.", "Couldn’t remove the student from the course."),
+          locale,
+        ),
+      );
     },
   });
 
   return (
     <Card className="rounded-2xl border-slate-200 shadow-sm">
       <div className="border-b border-slate-100 px-5 py-4">
-        <h3 className="text-sm font-bold text-slate-900">هنرجویان این دوره</h3>
+        <h3 className="text-sm font-bold text-slate-900">
+          {tx("هنرجویان این دوره", "Students in this course")}
+        </h3>
         <p className="mt-1 text-xs text-slate-500">
-          اول روز کلاس این هنرجو را از روزهای استاد انتخاب کنید، بعد اضافه کنید.
+          {tx(
+            "اول روز کلاس این هنرجو را از روزهای استاد انتخاب کنید، بعد اضافه کنید.",
+            "Pick this student’s class day from the teacher’s days, then add them.",
+          )}
         </p>
       </div>
 
       <div className="space-y-5 p-5">
         <div className="space-y-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
             <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="جستجوی نام یا کد ملی…"
-              className="rounded-xl bg-white pr-10"
+              placeholder={tx("جستجوی نام یا کد ملی…", "Search name or national ID…")}
+              className="rounded-xl bg-white ps-10"
             />
           </div>
           {studentsQuery.isError ? (
             <p className="text-sm text-rose-600">
               {audienceError(
                 studentsQuery.error,
-                "فهرست هنرجوها در دسترس نیست.",
+                tx("فهرست هنرجوها در دسترس نیست.", "The student list isn’t available."),
+                locale,
               )}
             </p>
           ) : availableStudents.length === 0 ? (
             <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
               {enrolledIds.size > 0 && !search.trim()
-                ? "همه هنرجویان فعال در این دوره هستند."
-                : "هنرجویی برای افزودن پیدا نشد."}
+                ? tx(
+                    "همه هنرجویان فعال در این دوره هستند.",
+                    "Every active student is already in this course.",
+                  )
+                : tx("هنرجویی برای افزودن پیدا نشد.", "No student to add.")}
             </p>
           ) : (
             <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
@@ -193,10 +222,15 @@ export function AdminCourseStudentsPanel({
                         {student.displayName}
                       </p>
                       <p className="text-xs text-slate-500">
-                        {student.nationalId
-                          ? `${student.nationalId} · `
-                          : ""}
-                        سطح {toFa(student.level ?? "1")}
+                        {student.nationalId ? (
+                          <>
+                            <span dir="ltr">{student.nationalId}</span>
+                            {" · "}
+                          </>
+                        ) : null}
+                        {fill(tx("سطح {level}", "Level {level}"), {
+                          level: digits(student.level ?? "1"),
+                        })}
                       </p>
                     </div>
                   </div>
@@ -234,7 +268,7 @@ export function AdminCourseStudentsPanel({
                       }
                     >
                       <Plus className="size-3.5" />
-                      افزودن
+                      {tx("افزودن", "Add")}
                     </Button>
                   </div>
                 </li>
@@ -246,7 +280,7 @@ export function AdminCourseStudentsPanel({
         {enrollments.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
             <Users className="mx-auto mb-2 size-8 text-slate-300" />
-            هنوز هنرجویی در این دوره نیست.
+            {tx("هنوز هنرجویی در این دوره نیست.", "No students in this course yet.")}
           </div>
         ) : (
           <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
@@ -273,20 +307,33 @@ export function AdminCourseStudentsPanel({
                       <Badge
                         variant={item.user.isActive ? "success" : "warning"}
                       >
-                        {item.user.isActive ? "فعال" : "غیرفعال"}
+                        {item.user.isActive ? tx("فعال", "Active") : tx("غیرفعال", "Inactive")}
                       </Badge>
                     </div>
                     <p className="mt-1 text-xs text-slate-500">
-                      {item.user.nationalId ? `${item.user.nationalId} · ` : ""}
-                      جلسه جاری {toFa(item.currentSessionNumber ?? 1)} · عضویت از{" "}
-                      {toFa(
-                        new Date(item.joinedAt).toLocaleDateString("fa-IR"),
+                      {item.user.nationalId ? (
+                        <>
+                          <span dir="ltr">{item.user.nationalId}</span>
+                          {" · "}
+                        </>
+                      ) : null}
+                      {fill(
+                        tx(
+                          "جلسه جاری {n} · عضویت از {date}",
+                          "Current session {n} · member since {date}",
+                        ),
+                        {
+                          n: digits(item.currentSessionNumber ?? 1),
+                          date: new Date(item.joinedAt).toLocaleDateString(
+                            locale === "en" ? "en-GB" : "fa-IR",
+                          ),
+                        },
                       )}
                     </p>
                     {allowedDays.length > 0 ? (
                       <div className="mt-3 max-w-md">
                         <p className="mb-1.5 text-[11px] text-slate-500">
-                          روزهای کلاس این هنرجو
+                          {tx("روزهای کلاس این هنرجو", "This student’s class days")}
                         </p>
                         <WeekdayPicker
                           size="sm"
@@ -313,7 +360,7 @@ export function AdminCourseStudentsPanel({
                   onClick={() => unenroll.mutate(item.user.id)}
                 >
                   <Trash2 className="size-3.5" />
-                  حذف از دوره
+                  {tx("حذف از دوره", "Remove from course")}
                 </Button>
               </li>
             ))}

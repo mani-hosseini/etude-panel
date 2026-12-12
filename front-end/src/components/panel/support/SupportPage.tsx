@@ -13,14 +13,16 @@ import {
 } from "@/components/panel/support/support-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useI18n } from "@/i18n/I18nProvider";
 import { useSupportTicketsQuery } from "@/lib/api/queries";
-import { formatRelativeFa, toFa } from "@/lib/format";
+import { formatRelativeFa } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import {
-  SUPPORT_UNITS,
   lastMessage,
   sortTickets,
+  supportUnits,
   ticketMatchesQuery,
+  ticketStatusCopy,
   unreadStudentTickets,
   type SupportUnitId,
   type TicketStatus,
@@ -31,6 +33,8 @@ type UnitFilter = "all" | SupportUnitId;
 type StatusFilter = "all" | TicketStatus | "unread";
 
 export function SupportPage() {
+  const { tx, digits, locale, m, fill } = useI18n();
+  const units = supportUnits(locale);
   const ticketsQuery = useSupportTicketsQuery();
   const tickets = ticketsQuery.data ?? [];
   const [unitFilter, setUnitFilter] = useState<UnitFilter>("all");
@@ -40,7 +44,7 @@ export function SupportPage() {
 
   const openByUnit = useMemo(() => {
     const counts = Object.fromEntries(
-      SUPPORT_UNITS.map((unit) => [unit.id, 0]),
+      units.map((unit) => [unit.id, 0]),
     ) as Record<SupportUnitId, number>;
     for (const ticket of tickets) {
       if (ticket.unreadForStudent) counts[ticket.unitId] += 1;
@@ -63,15 +67,18 @@ export function SupportPage() {
     <div className="space-y-5 pb-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-navy sm:text-2xl">پشتیبانی</h2>
+          <h2 className="text-xl font-bold text-navy sm:text-2xl">{m.nav.support}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            موضوع را برای واحد خودش بفرستید.
+            {tx(
+              "موضوع را برای واحد خودش بفرستید.",
+              "Send each topic to the team that handles it.",
+            )}
           </p>
         </div>
         <Button asChild>
           <Link href={routes.supportNew(selectedUnit)}>
             <Plus className="size-4" />
-            تیکت جدید
+            {tx("تیکت جدید", "New ticket")}
           </Link>
         </Button>
       </div>
@@ -79,7 +86,7 @@ export function SupportPage() {
       <SupportReplyBanner />
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        {SUPPORT_UNITS.map((unit) => {
+        {units.map((unit) => {
           const tone = UNIT_TONE[unit.id];
           const active = unitFilter === unit.id;
           return (
@@ -92,7 +99,7 @@ export function SupportPage() {
                 )
               }
               className={cn(
-                "flex items-center gap-3 rounded-2xl border bg-white p-3 text-right transition",
+                "flex items-center gap-3 rounded-2xl border bg-white p-3 text-start transition",
                 active
                   ? `border-transparent ring-2 ${tone.ring}`
                   : "border-border hover:border-brand/25",
@@ -106,7 +113,7 @@ export function SupportPage() {
               >
                 <UnitIcon unitId={unit.id} className="size-5" />
                 {openByUnit[unit.id] > 0 ? (
-                  <span className="absolute -top-1 -left-1 size-2 rounded-full bg-rose-500 ring-2 ring-white" />
+                  <span className="absolute -end-1 -top-1 size-2 rounded-full bg-rose-500 ring-2 ring-white" />
                 ) : null}
               </span>
               <span className="min-w-0 flex-1">
@@ -116,7 +123,7 @@ export function SupportPage() {
                   </span>
                   {openByUnit[unit.id] > 0 ? (
                     <span className="text-[11px] font-semibold tabular-nums text-rose-600">
-                      {toFa(openByUnit[unit.id])}
+                      {digits(openByUnit[unit.id])}
                     </span>
                   ) : null}
                 </span>
@@ -131,22 +138,29 @@ export function SupportPage() {
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-slate-400" />
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="جستجو در تیکت‌ها"
-            className="h-10 pr-9"
+            placeholder={tx("جستجو در تیکت‌ها", "Search tickets")}
+            className="h-10 ps-9"
           />
         </div>
         <div className="flex flex-wrap gap-1.5">
           {(
             [
-              ["all", "همه"],
-              ["unread", `پاسخ جدید${unread.length ? ` ${toFa(unread.length)}` : ""}`],
-              ["pending", "باز"],
-              ["replied", "پاسخ واحد"],
-              ["closed", "بسته"],
+              ["all", tx("همه", "All")],
+              [
+                "unread",
+                unread.length
+                  ? fill(tx("پاسخ جدید {count}", "New replies {count}"), {
+                      count: digits(unread.length),
+                    })
+                  : tx("پاسخ جدید", "New replies"),
+              ],
+              ["pending", ticketStatusCopy("pending", locale).label],
+              ["replied", ticketStatusCopy("replied", locale).label],
+              ["closed", ticketStatusCopy("closed", locale).label],
             ] as const
           ).map(([id, label]) => (
             <FilterPill
@@ -163,15 +177,19 @@ export function SupportPage() {
       {visible.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border bg-white px-6 py-12 text-center">
           <Headset className="size-6 text-brand" />
-          <p className="text-sm font-semibold text-navy">تیکتی اینجا نیست</p>
+          <p className="text-sm font-semibold text-navy">
+            {tx("تیکتی اینجا نیست", "No tickets here")}
+          </p>
           <Button asChild size="sm">
-            <Link href={routes.supportNew(selectedUnit)}>تیکت جدید</Link>
+            <Link href={routes.supportNew(selectedUnit)}>
+              {tx("تیکت جدید", "New ticket")}
+            </Link>
           </Button>
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-border bg-white">
           {visible.map((ticket, index) => {
-            const unit = SUPPORT_UNITS.find((item) => item.id === ticket.unitId)!;
+            const unit = units.find((item) => item.id === ticket.unitId)!;
             const preview = lastMessage(ticket);
             return (
               <Link
@@ -203,7 +221,7 @@ export function SupportPage() {
                     </h3>
                     {ticket.unreadForStudent ? (
                       <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
-                        پاسخ جدید
+                        {tx("پاسخ جدید", "New reply")}
                       </span>
                     ) : (
                       <TicketStatusBadge status={ticket.status} />
@@ -217,7 +235,7 @@ export function SupportPage() {
                   </p>
                 </div>
                 <span className="hidden shrink-0 text-[11px] text-muted-foreground sm:block">
-                  {formatRelativeFa(ticket.updatedAt)}
+                  {formatRelativeFa(ticket.updatedAt, locale)}
                 </span>
               </Link>
             );

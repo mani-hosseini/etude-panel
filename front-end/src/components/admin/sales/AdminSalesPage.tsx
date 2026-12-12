@@ -9,10 +9,12 @@ import { SalesOverview } from "@/components/admin/sales/SalesOverview";
 import { SalesRevenueChart } from "@/components/admin/sales/SalesRevenueChart";
 import { usePianoSales } from "@/components/admin/sales/use-piano-sales";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useI18n } from "@/i18n/I18nProvider";
 import { Button } from "@/components/ui/button";
 import { saleMatchesQuery } from "@/lib/piano-sales";
 
 export function AdminSalesPage() {
+  const { m } = useI18n();
   const sales = usePianoSales();
   const [query, setQuery] = useState("");
   const [composer, setComposer] = useState(false);
@@ -33,7 +35,7 @@ export function AdminSalesPage() {
           className="mt-5 rounded-full"
           onClick={() => void sales.reload()}
         >
-          تلاش دوباره
+          {m.action.retry}
         </Button>
       </div>
     );

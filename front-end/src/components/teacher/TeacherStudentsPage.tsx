@@ -9,12 +9,13 @@ import { TeacherStudentStars } from "@/components/teacher/TeacherStudentStars";
 import { Input } from "@/components/ui/input";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
 import {
   useStudioOverviewQuery,
   useStudioStudentsQuery,
 } from "@/lib/api/studio-queries";
-import { formatDays, parseDays, toFa, WEEKDAYS } from "@/lib/format";
+import { displayWeekday, formatDays, parseDays, WEEKDAYS } from "@/lib/format";
 import { teacherRoutes } from "@/lib/routes";
 import { studentDisplayName } from "@/lib/teacher-studio";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,7 @@ export function TeacherStudentsPage() {
   const [weekday, setWeekday] = useState("all");
   const studentsQuery = useStudioStudentsQuery();
   const overview = useStudioOverviewQuery();
+  const { tx, digits, locale, m, fill } = useI18n();
 
   const students = studentsQuery.data ?? [];
   const classes = overview.data?.classes ?? [];
@@ -41,7 +43,7 @@ export function TeacherStudentsPage() {
       const days = parseDays(student.classDays);
       const inDay =
         weekday === "all" ||
-        (days.length > 0 ? days.includes(weekday) : true);
+        (days.length > 0 ? days.some((day) => day === weekday) : true);
       const hay = `${studentDisplayName(student)} ${student.piece}`;
       return inDay && (!q || hay.includes(q));
     });
@@ -54,7 +56,11 @@ export function TeacherStudentsPage() {
   if (studentsQuery.isError) {
     return (
       <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-700">
-        {audienceError(studentsQuery.error, "هنرجویان الان در دسترس نیستند.")}
+        {audienceError(
+          studentsQuery.error,
+          tx("هنرجویان الان در دسترس نیستند.", "Students are unavailable right now."),
+          locale,
+        )}
       </div>
     );
   }
@@ -62,16 +68,22 @@ export function TeacherStudentsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="استودیو"
-        title="هنرجویان"
-        description={`${toFa(students.length)} هنرجوی کلاس‌های شما. تمرین، حضور و امتیاز اجرا را از پرونده هر نفر ثبت کنید.`}
+        eyebrow={m.studio}
+        title={m.nav.students}
+        description={fill(
+          tx(
+            "{count} هنرجوی کلاس‌های شما. تمرین، حضور و امتیاز اجرا را از پرونده هر نفر ثبت کنید.",
+            "{count} students in your classes. Save exercises, attendance, and performance scores from each record.",
+          ),
+          { count: digits(students.length) },
+        )}
       />
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="جستجوی نام یا قطعه…"
+          placeholder={tx("جستجوی نام یا قطعه…", "Search by name or piece…")}
           className="sm:max-w-xs"
         />
         <div className="flex flex-wrap gap-1.5">
@@ -79,7 +91,7 @@ export function TeacherStudentsPage() {
             active={weekday === "all"}
             onClick={() => setWeekday("all")}
           >
-            همه
+            {tx("همه", "All")}
           </FilterChip>
           {weekdays.map((day) => (
             <FilterChip
@@ -87,7 +99,7 @@ export function TeacherStudentsPage() {
               active={weekday === day}
               onClick={() => setWeekday(day)}
             >
-              {day}
+              {displayWeekday(day, locale)}
             </FilterChip>
           ))}
         </div>
@@ -120,7 +132,7 @@ export function TeacherStudentsPage() {
                   </span>
                   <span className="mt-2 block text-[11px] text-muted-foreground">
                     {session
-                      ? `${formatDays(student.classDays, session.day)} ${toFa(session.start)} · حضور ${toFa(student.attendanceRate)}٪`
+                      ? `${formatDays(student.classDays, session.day, locale)} ${digits(session.start)} · ${tx("حضور", "Attendance")} ${digits(student.attendanceRate)}${tx("٪", "%")}`
                       : null}
                   </span>
                 </span>
@@ -144,7 +156,7 @@ export function TeacherStudentsPage() {
 
       {rows.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted-foreground">
-          هنرجویی با این فیلتر پیدا نشد.
+          {tx("هنرجویی با این فیلتر پیدا نشد.", "No student matches this filter.")}
         </p>
       ) : null}
     </div>

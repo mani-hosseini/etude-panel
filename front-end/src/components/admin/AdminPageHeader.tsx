@@ -1,6 +1,9 @@
-import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+"use client";
 
+import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
+import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 
 type AdminPageHeaderProps = {
@@ -18,26 +21,27 @@ export function AdminPageHeader({
   title,
   description,
   backHref,
-  backLabel = "بازگشت",
+  backLabel,
   actions,
   className,
 }: AdminPageHeaderProps) {
+  const { m, dir } = useI18n();
+  const BackIcon = dir === "rtl" ? ChevronRight : ChevronLeft;
   return (
     <div
-      dir="rtl"
       className={cn(
         "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",
         className,
       )}
     >
-      <div className="min-w-0 text-right">
+      <div className="min-w-0 text-start">
         {backHref ? (
           <Link
             href={backHref}
             className="mb-2 inline-flex items-center gap-1 text-xs text-slate-500 transition hover:text-brand"
           >
-            <ChevronRight className="size-3.5" />
-            {backLabel}
+            <BackIcon className="size-3.5" />
+            {backLabel ?? m.action.back}
           </Link>
         ) : null}
         {eyebrow ? (

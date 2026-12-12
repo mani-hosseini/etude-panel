@@ -4,11 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 
-import { toFa } from "@/lib/format";
+import { useI18n } from "@/i18n/I18nProvider";
 import {
   JALALI_MONTHS,
   JALALI_WEEKDAYS,
   formatJalali,
+  jalaliMonthName,
   isoToJalali,
   jalaliMonthLength,
   jalaliToIso,
@@ -27,12 +28,19 @@ type JalaliDateFieldProps = {
   allowEmpty?: boolean;
 };
 
+const WEEKDAY_EN = ["Sa", "Su", "Mo", "Tu", "We", "Th", "Fr"] as const;
+
 export function JalaliDateField({
   value,
   onChange,
-  placeholder = "انتخاب تاریخ",
+  placeholder,
   allowEmpty = false,
 }: JalaliDateFieldProps) {
+  const { tx, digits, dir, locale } = useI18n();
+  const placeholderText = placeholder ?? tx("انتخاب تاریخ", "Choose a date");
+  const PrevIcon = dir === "rtl" ? ChevronRight : ChevronLeft;
+  const NextIcon = dir === "rtl" ? ChevronLeft : ChevronRight;
+  const weekdays = dir === "rtl" ? JALALI_WEEKDAYS : WEEKDAY_EN;
   const selected = isoToJalali(value);
   const today = todayJalali();
   const [open, setOpen] = useState(false);
@@ -134,7 +142,7 @@ export function JalaliDateField({
           value ? "text-slate-900" : "text-muted-foreground",
         )}
       >
-        <span>{value ? formatJalali(value) : placeholder}</span>
+        <span>{value ? formatJalali(value, "—", locale) : placeholderText}</span>
         <CalendarDays className="size-4 text-slate-400" />
       </button>
 
@@ -142,7 +150,7 @@ export function JalaliDateField({
         ? createPortal(
             <div
               ref={panelRef}
-              dir="rtl"
+              dir={dir}
               style={{ top: panel.top, left: panel.left, width: panel.width }}
               className="fixed z-[120] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl"
               onPointerDown={(event) => event.stopPropagation()}
@@ -150,7 +158,11 @@ export function JalaliDateField({
             >
               <div className="mb-3 flex items-center gap-1">
                 <NavButton
-                  label={view === "years" ? "سال‌های قبل" : "ماه قبل"}
+                  label={
+                    view === "years"
+                      ? tx("سال‌های قبل", "Earlier years")
+                      : tx("ماه قبل", "Previous month")
+                  }
                   onClick={() => {
                     if (view === "years") {
                       setCursor((c) => ({ ...c, jy: c.jy - 12 }));
@@ -159,7 +171,7 @@ export function JalaliDateField({
                     }
                   }}
                 >
-                  <ChevronRight className="size-4" />
+                  <PrevIcon className="size-4" />
                 </NavButton>
                 <button
                   type="button"
@@ -168,7 +180,7 @@ export function JalaliDateField({
                   }
                   className="h-8 min-w-0 flex-1 rounded-lg px-2 text-sm font-semibold text-slate-800 hover:bg-slate-100"
                 >
-                  {JALALI_MONTHS[cursor.jm - 1]}
+                  {jalaliMonthName(cursor.jm - 1, locale)}
                 </button>
                 <button
                   type="button"
@@ -177,10 +189,14 @@ export function JalaliDateField({
                   }
                   className="h-8 w-[4.5rem] rounded-lg text-sm font-semibold tabular-nums text-slate-800 hover:bg-slate-100"
                 >
-                  {toFa(cursor.jy)}
+                  {digits(cursor.jy)}
                 </button>
                 <NavButton
-                  label={view === "years" ? "سال‌های بعد" : "ماه بعد"}
+                  label={
+                    view === "years"
+                      ? tx("سال‌های بعد", "Later years")
+                      : tx("ماه بعد", "Next month")
+                  }
                   onClick={() => {
                     if (view === "years") {
                       setCursor((c) => ({ ...c, jy: c.jy + 12 }));
@@ -189,13 +205,13 @@ export function JalaliDateField({
                     }
                   }}
                 >
-                  <ChevronLeft className="size-4" />
+                  <NextIcon className="size-4" />
                 </NavButton>
               </div>
 
               {view === "days" ? (
                 <div className="grid grid-cols-7 gap-1 text-center">
-                  {JALALI_WEEKDAYS.map((day) => (
+                  {weekdays.map((day) => (
                     <span
                       key={day}
                       className="pb-1 text-[11px] font-semibold text-slate-400"
@@ -230,7 +246,7 @@ export function JalaliDateField({
                               : "text-slate-700 hover:bg-slate-100",
                         )}
                       >
-                        {toFa(jd)}
+                        {digits(jd)}
                       </button>
                     );
                   })}
@@ -240,6 +256,7 @@ export function JalaliDateField({
               {view === "months" ? (
                 <div className="grid grid-cols-3 gap-1">
                   {JALALI_MONTHS.map((month, index) => {
+                    const label = jalaliMonthName(index, locale);
                     const jm = index + 1;
                     const active = cursor.jm === jm;
                     return (
@@ -257,7 +274,7 @@ export function JalaliDateField({
                             : "text-slate-700 hover:bg-slate-100",
                         )}
                       >
-                        {month}
+                        {label}
                       </button>
                     );
                   })}
@@ -283,7 +300,7 @@ export function JalaliDateField({
                             : "text-slate-700 hover:bg-slate-100",
                         )}
                       >
-                        {toFa(year)}
+                        {digits(year)}
                       </button>
                     );
                   })}
@@ -300,7 +317,7 @@ export function JalaliDateField({
                     setOpen(false);
                   }}
                 >
-                  امروز
+                  {tx("امروز", "Today")}
                 </button>
                 {allowEmpty ? (
                   <button
@@ -311,7 +328,7 @@ export function JalaliDateField({
                       setOpen(false);
                     }}
                   >
-                    بدون تاریخ
+                    {tx("بدون تاریخ", "No date")}
                   </button>
                 ) : null}
               </div>

@@ -19,12 +19,14 @@ import { PdfDropzone } from "@/components/exams/PdfDropzone";
 import { PageHeader } from "@/components/panel/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useI18n } from "@/i18n/I18nProvider";
 import { api } from "@/lib/api/client";
 import { audienceError } from "@/lib/api/errors";
 import { queryKeys, useExamQuery } from "@/lib/api/queries";
 import { saveBlob } from "@/lib/download";
 import {
   displayPdfName,
+  displayStoredText,
   formatBytes,
   formatDateTimeFa,
   formatExamScore,
@@ -38,6 +40,7 @@ type ExamDetailPageProps = {
 };
 
 export function ExamDetailPage({ examId }: ExamDetailPageProps) {
+  const { tx, locale, m, fill } = useI18n();
   const queryClient = useQueryClient();
   const query = useExamQuery(examId);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -48,7 +51,7 @@ export function ExamDetailPage({ examId }: ExamDetailPageProps) {
   const submit = useMutation({
     mutationFn: (file: File) => api.submitExamPdf(examId, file),
     onSuccess: async () => {
-      announceSaved("پاسخ شما با موفقیت ثبت شد.");
+      announceSaved(tx("پاسخ شما با موفقیت ثبت شد.", "Your answer was saved."));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.exam(examId) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.exams }),
@@ -67,7 +70,13 @@ export function ExamDetailPage({ examId }: ExamDetailPageProps) {
       const blob = await loader();
       saveBlob(blob, filename);
     } catch (error) {
-      setDownloadError(audienceError(error, "دانلود فایل انجام نشد."));
+      setDownloadError(
+        audienceError(
+          error,
+          tx("دانلود فایل انجام نشد.", "Couldn’t download the file."),
+          locale,
+        ),
+      );
     } finally {
       setDownloading(null);
     }
@@ -89,22 +98,32 @@ export function ExamDetailPage({ examId }: ExamDetailPageProps) {
           href={routes.exams}
           className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand"
         >
-          <ChevronRight className="size-4" />
-          بازگشت به آزمون‌ها
+          <ChevronRight className="size-4 ltr:rotate-180" />
+          {tx("بازگشت به آزمون‌ها", "Back to exams")}
         </Link>
         <div className="surface-panel p-8 text-center text-sm text-destructive">
-          {audienceError(query.error, "آزمون یافت نشد.")}
+          {audienceError(
+            query.error,
+            tx("آزمون یافت نشد.", "Exam not found."),
+            locale,
+          )}
         </div>
       </div>
     );
   }
 
   const exam = query.data;
-  const examName = displayPdfName(exam.examFileName, "برگه-آزمون.pdf");
-  const answerName = displayPdfName(exam.answerFileName, "پاسخ-نامه.pdf");
+  const examName = displayPdfName(
+    exam.examFileName,
+    tx("برگه-آزمون.pdf", "exam-paper.pdf"),
+  );
+  const answerName = displayPdfName(
+    exam.answerFileName,
+    tx("پاسخ-نامه.pdf", "answer-key.pdf"),
+  );
   const ownName = displayPdfName(
     exam.submission?.originalName,
-    "پاسخ-آزمون.pdf",
+    tx("پاسخ-آزمون.pdf", "exam-answer.pdf"),
   );
   const graded = exam.score != null;
 
@@ -115,14 +134,17 @@ export function ExamDetailPage({ examId }: ExamDetailPageProps) {
           href={routes.exams}
           className="mb-3 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-brand"
         >
-          <ChevronRight className="size-3.5" />
-          آزمون‌ها
+          <ChevronRight className="size-3.5 ltr:rotate-180" />
+          {m.nav.exams}
         </Link>
         <PageHeader
-          title={exam.title}
+          title={displayStoredText(exam.title, locale)}
           description={
             exam.description ||
-            "نمره میان‌ترم جدا از ارسال PDF ثبت می‌شود. برگه را حل کنید و اگر لازم بود پاسخ را بفرستید."
+            tx(
+              "نمره میان‌ترم جدا از ارسال PDF ثبت می‌شود. برگه را حل کنید و اگر لازم بود پاسخ را بفرستید.",
+              "The midterm score is recorded separately from the PDF. Work through the paper and send your answer if you need to.",
+            )
           }
           actions={<ExamStatusBadge status={exam.status} />}
         />
@@ -136,17 +158,27 @@ export function ExamDetailPage({ examId }: ExamDetailPageProps) {
             </div>
             <div>
               <p className="text-xs font-medium tracking-wide text-brand">
-                نمره میان‌ترم
+                {tx("نمره میان‌ترم", "Midterm score")}
               </p>
               <p className="mt-1 text-lg font-bold text-navy">
-                {graded ? formatExamScore(exam.score) : "هنوز ثبت نشده"}
+                {graded
+                  ? formatExamScore(exam.score, locale)
+                  : tx("هنوز ثبت نشده", "Not recorded yet")}
               </p>
               <p className="mt-1 max-w-[38ch] text-sm leading-6 text-muted-foreground">
                 {graded
                   ? exam.gradedAt
-                    ? `ثبت در ${formatDateTimeFa(exam.gradedAt)}`
-                    : "نمره توسط آموزشگاه ثبت شده است."
-                  : "بعد از تصحیح، نمره اینجا دیده می‌شود؛ لازم نیست حتماً PDF فرستاده باشید."}
+                    ? fill(tx("ثبت در {when}", "Recorded {when}"), {
+                        when: formatDateTimeFa(exam.gradedAt, locale),
+                      })
+                    : tx(
+                        "نمره توسط آموزشگاه ثبت شده است.",
+                        "The academy has recorded the score.",
+                      )
+                  : tx(
+                      "بعد از تصحیح، نمره اینجا دیده می‌شود؛ لازم نیست حتماً PDF فرستاده باشید.",
+                      "After it is marked, the score appears here. You do not have to send a PDF.",
+                    )}
               </p>
             </div>
           </div>
@@ -158,7 +190,9 @@ export function ExamDetailPage({ examId }: ExamDetailPageProps) {
                 : "bg-slate-100 text-slate-600",
             )}
           >
-            {exam.submitted ? "پاسخ PDF ثبت شده" : "بدون ارسال PDF"}
+            {exam.submitted
+              ? tx("پاسخ PDF ثبت شده", "PDF answer submitted")
+              : tx("بدون ارسال PDF", "No PDF submitted")}
           </span>
         </div>
       </section>
@@ -166,13 +200,13 @@ export function ExamDetailPage({ examId }: ExamDetailPageProps) {
       <div className="grid gap-4 lg:grid-cols-2">
         <FileCard
           icon={<Printer className="size-4" />}
-          title="پاسخ‌نامه برای پرینت"
+          title={tx("پاسخ‌نامه برای پرینت", "Answer key to print")}
           ready={exam.hasAnswerFile}
-          missing="پاسخ‌نامه هنوز آماده نیست."
+          missing={tx("پاسخ‌نامه هنوز آماده نیست.", "The answer key is not ready yet.")}
           name={answerName}
           size={exam.answerFileSize}
           downloading={downloading === "answer"}
-          actionLabel="دانلود پاسخ‌نامه"
+          actionLabel={tx("دانلود پاسخ‌نامه", "Download answer key")}
           onDownload={() =>
             void downloadFile(
               "answer",
@@ -183,13 +217,13 @@ export function ExamDetailPage({ examId }: ExamDetailPageProps) {
         />
         <FileCard
           icon={<FileText className="size-4" />}
-          title="برگه سوالات"
+          title={tx("برگه سوالات", "Question paper")}
           ready={exam.hasExamFile}
-          missing="برگه سوالات هنوز آماده نیست."
+          missing={tx("برگه سوالات هنوز آماده نیست.", "The question paper is not ready yet.")}
           name={examName}
           size={exam.examFileSize}
           downloading={downloading === "exam"}
-          actionLabel="دانلود برگه سوالات"
+          actionLabel={tx("دانلود برگه سوالات", "Download question paper")}
           onDownload={() =>
             void downloadFile(
               "exam",
@@ -201,31 +235,42 @@ export function ExamDetailPage({ examId }: ExamDetailPageProps) {
       </div>
 
       <section className="rounded-3xl border border-border bg-white p-5 shadow-soft">
-        <h3 className="text-sm font-bold text-navy">ارسال پاسخ PDF</h3>
+        <h3 className="text-sm font-bold text-navy">
+          {tx("ارسال پاسخ PDF", "Submit a PDF answer")}
+        </h3>
         {exam.canSubmit ? (
           <>
             <p className="mt-1 text-xs leading-6 text-muted-foreground">
-              اگر آزمون کتبی است، PDF پاسخ را بفرستید. نمره جداگانه توسط ادمین
-              ثبت می‌شود.
+              {tx(
+                "اگر آزمون کتبی است، PDF پاسخ را بفرستید. نمره جداگانه توسط ادمین ثبت می‌شود.",
+                "If this is a written exam, send your answer as a PDF. An admin records the score separately.",
+              )}
             </p>
             <div className="mt-4">
               <PdfDropzone
                 uploading={submit.isPending}
                 currentFileName={exam.submission ? ownName : null}
                 currentFileSize={exam.submission?.size}
-                emptyLabel="فایل PDF پاسخ را رها کنید یا انتخاب کنید"
+                emptyLabel={tx(
+                  "فایل PDF پاسخ را رها کنید یا انتخاب کنید",
+                  "Drop your answer PDF or choose a file",
+                )}
                 onSelect={(file) => submit.mutate(file)}
               />
             </div>
             {submit.isError ? (
               <p className="mt-3 text-xs text-rose-600">
-                {audienceError(submit.error, "ارسال فایل انجام نشد.")}
+                {audienceError(
+                  submit.error,
+                  tx("ارسال فایل انجام نشد.", "Couldn’t send the file."),
+                  locale,
+                )}
               </p>
             ) : null}
             {submit.isSuccess ? (
               <p className="mt-3 inline-flex items-center gap-1 text-xs text-emerald-700">
                 <CheckCircle2 className="size-3.5" />
-                پاسخ شما با موفقیت ثبت شد.
+                {tx("پاسخ شما با موفقیت ثبت شد.", "Your answer was saved.")}
               </p>
             ) : null}
           </>

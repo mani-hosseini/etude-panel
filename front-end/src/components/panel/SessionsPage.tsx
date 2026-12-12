@@ -16,13 +16,15 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TermPills } from "@/components/ui/term-pills";
+import { useI18n, type Translate } from "@/i18n/I18nProvider";
+import { audienceError } from "@/lib/api/errors";
 import type { SessionStatus } from "@/lib/api/types";
 import {
   queryErrorMessage,
   useAssignmentsQuery,
   useSessionsQuery,
 } from "@/lib/api/queries";
-import { toFa, cleanCourseTitle } from "@/lib/format";
+import { cleanCourseTitle, displayStoredText, presentText } from "@/lib/format";
 import {
   classDateLabel,
   sessionEnteredDate,
@@ -38,16 +40,24 @@ import { decodeCourseParam } from "@/lib/slug";
 import { parseTerm } from "@/lib/term";
 import { cn } from "@/lib/utils";
 
-const statusMeta: Record<
-  SessionStatus,
-  { label: string; variant: "success" | "warning" | "secondary" }
-> = {
-  available: { label: "آماده مشاهده", variant: "success" },
-  upcoming: { label: "به‌زودی", variant: "warning" },
-  locked: { label: "قفل", variant: "secondary" },
-};
+const OPEN_LATER = "محتوای این جلسه پس از برگزاری کلاس فعال می‌شود.";
+const NO_DATE = "تاریخ ثبت نشده";
+
+function sessionStatusMeta(
+  status: SessionStatus,
+  tx: Translate,
+): { label: string; variant: "success" | "warning" | "secondary" } {
+  if (status === "available") {
+    return { label: tx("آماده مشاهده", "Ready to view"), variant: "success" };
+  }
+  if (status === "upcoming") {
+    return { label: tx("به‌زودی", "Coming soon"), variant: "warning" };
+  }
+  return { label: tx("قفل", "Locked"), variant: "secondary" };
+}
 
 export function SessionsPage({ courseId }: { courseId?: string } = {}) {
+  const { tx, digits, locale, fill } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryCourseId = decodeCourseParam(searchParams.get("courseId"));
@@ -106,8 +116,18 @@ export function SessionsPage({ courseId }: { courseId?: string } = {}) {
     return (
       <div className="surface-panel p-8 text-center text-sm text-muted-foreground">
         {noCourse
-          ? "هنوز در دوره‌ای ثبت نشده‌اید. بعد از ثبت‌نام آموزشگاه، جلسات اینجا می‌آید."
-          : message}
+          ? tx(
+              "هنوز در دوره‌ای ثبت نشده‌اید. بعد از ثبت‌نام آموزشگاه، جلسات اینجا می‌آید.",
+              "You are not enrolled in a course yet. Sessions will appear here after the academy enrolls you.",
+            )
+          : audienceError(
+              query.error,
+              tx(
+                "الان امکان انجام این کار نیست. کمی بعد دوباره تلاش کنید.",
+                "This can’t be done right now. Try again in a moment.",
+              ),
+              locale,
+            )}
       </div>
     );
   }
@@ -124,8 +144,13 @@ export function SessionsPage({ courseId }: { courseId?: string } = {}) {
     <div className="space-y-6 pb-4 sm:space-y-8">
       <PageHeader
         eyebrow={course.teacher}
-        title={`جلسات · ${course.title}`}
-        description="تکلیف و نکته‌هایی که استاد برای هر جلسه می‌گذارد اینجا دیده می‌شود."
+        title={fill(tx("جلسات · {title}", "Sessions · {title}"), {
+          title: course.title,
+        })}
+        description={tx(
+          "تکلیف و نکته‌هایی که استاد برای هر جلسه می‌گذارد اینجا دیده می‌شود.",
+          "Exercises and notes the teacher leaves for each session show up here.",
+        )}
       />
       {resolvedCourseId ? (
         <TermPills
@@ -155,9 +180,15 @@ export function SessionsPage({ courseId }: { courseId?: string } = {}) {
           </div>
           <div className="grid grid-cols-3 gap-2">
             {[
-              { label: "جلسات", value: String(course.sessionsTotal) },
-              { label: "آزاد", value: String(available) },
-              { label: "پیشرفت", value: `${course.progress}٪` },
+              { label: tx("جلسات", "Sessions"), value: digits(course.sessionsTotal) },
+              { label: tx("آزاد", "Open"), value: digits(available) },
+              {
+                label: tx("پیشرفت", "Progress"),
+                value:
+                  locale === "en"
+                    ? `${digits(course.progress)}%`
+                    : `${digits(course.progress)}٪`,
+              },
             ].map((item) => (
               <div
                 key={item.label}
@@ -165,7 +196,7 @@ export function SessionsPage({ courseId }: { courseId?: string } = {}) {
               >
                 <p className="text-[11px] text-white/65">{item.label}</p>
                 <p className="mt-1 font-sans text-lg font-bold tabular-nums">
-                  {toFa(item.value)}
+                  {item.value}
                 </p>
               </div>
             ))}
@@ -181,12 +212,12 @@ export function SessionsPage({ courseId }: { courseId?: string } = {}) {
             (session.progressPercent ?? 0) >= 100;
           const meta =
             session.attendanceStatus === "absent"
-              ? { label: "غایب بودید", variant: "secondary" as const }
+              ? { label: tx("غایب بودید", "You were absent"), variant: "secondary" as const }
               : session.current
-                ? { label: "جلسه جاری", variant: "success" as const }
+                ? { label: tx("جلسه جاری", "Current session"), variant: "success" as const }
                 : completed
-                  ? { label: "مشاهده شد", variant: "success" as const }
-                  : statusMeta[session.status];
+                  ? { label: tx("مشاهده شد", "Viewed"), variant: "success" as const }
+                  : sessionStatusMeta(session.status, tx);
           const clickable = isSessionOpen(session);
           const href = routes.courseSession(
             course.id,
@@ -206,7 +237,11 @@ export function SessionsPage({ courseId }: { courseId?: string } = {}) {
             storedDateLabel(session.heldOn) ||
             storedDateLabel(session.registeredOn) ||
             storedDateLabel(session.sessionDate);
-          const sessionWhen = enteredDate || classDateLabel(session.heldOn);
+          const rawWhen = enteredDate || classDateLabel(session.heldOn);
+          const sessionWhen =
+            rawWhen === NO_DATE
+              ? tx("تاریخ ثبت نشده", "Date not recorded")
+              : presentText(rawWhen, locale);
 
           const card = (
             <article
@@ -225,7 +260,7 @@ export function SessionsPage({ courseId }: { courseId?: string } = {}) {
                     <Badge variant={meta.variant}>{meta.label}</Badge>
                   </div>
                   <h3 className="mt-2 text-lg font-bold text-foreground group-hover:text-brand">
-                    {session.title || sessionWhen}
+                    {displayStoredText(session.title, locale) || sessionWhen}
                   </h3>
                   <p
                     className={cn(
@@ -236,23 +271,48 @@ export function SessionsPage({ courseId }: { courseId?: string } = {}) {
                     )}
                   >
                     {session.attendanceStatus === "absent"
-                      ? sessionWhen && sessionWhen !== "تاریخ ثبت نشده"
-                        ? `در ${sessionWhen} کلاس تشکیل نشد و تکلیفی برایتان ثبت نشده است.`
-                        : "شما در این جلسه غایب بودید و تکلیفی برایتان ثبت نشده است."
+                      ? rawWhen && rawWhen !== NO_DATE
+                        ? fill(
+                            tx(
+                              "در {date} کلاس تشکیل نشد و تکلیفی برایتان ثبت نشده است.",
+                              "Class was not held on {date}, and no exercise was recorded for you.",
+                            ),
+                            { date: presentText(rawWhen, locale) },
+                          )
+                        : tx(
+                            "شما در این جلسه غایب بودید و تکلیفی برایتان ثبت نشده است.",
+                            "You were absent from this session, and no exercise was recorded for you.",
+                          )
                       : clickable &&
-                          (session.summary ===
-                            "محتوای این جلسه پس از برگزاری کلاس فعال می‌شود." ||
-                            !session.summary)
+                          (session.summary === OPEN_LATER || !session.summary)
                         ? session.homeworkTitle
-                          ? `تکلیف این جلسه: ${session.homeworkTitle}${
+                          ? `${fill(
+                              tx(
+                                "تکلیف این جلسه: {title}",
+                                "This session’s exercise: {title}",
+                              ),
+                              { title: displayStoredText(session.homeworkTitle, locale) },
+                            )}${
                               enteredDate
-                                ? ` · این تکالیف در ${enteredDate} ثبت شده`
+                                ? ` · ${fill(
+                                    tx(
+                                      "این تکالیف در {date} ثبت شده",
+                                      "These assignments were recorded on {date}",
+                                    ),
+                                    { date: presentText(enteredDate, locale) },
+                                  )}`
                                 : ""
                             }`
                           : enteredDate
-                            ? `این تکالیف در ${enteredDate} ثبت شده`
-                            : "این جلسه برگزار شده است."
-                        : session.summary}
+                            ? fill(
+                                tx(
+                                  "این تکالیف در {date} ثبت شده",
+                                  "These assignments were recorded on {date}",
+                                ),
+                                { date: presentText(enteredDate, locale) },
+                              )
+                            : tx("این جلسه برگزار شده است.", "This session was held.")
+                        : displayStoredText(session.summary, locale)}
                   </p>
                   {session.topics.length > 0 ? (
                     <div className="mt-3 flex flex-wrap gap-1.5">
@@ -261,7 +321,7 @@ export function SessionsPage({ courseId }: { courseId?: string } = {}) {
                           key={`${session.id}-topic-${topicIndex}`}
                           className="rounded-md bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-700"
                         >
-                          {topic}
+                          {displayStoredText(topic, locale)}
                         </span>
                       ))}
                     </div>
@@ -269,9 +329,11 @@ export function SessionsPage({ courseId }: { courseId?: string } = {}) {
                   {isSessionOpen(session) && session.slideCount > 0 ? (
                     <div className="mt-4 space-y-1.5">
                       <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                        <span>پیشرفت اسلایدها</span>
+                        <span>{tx("پیشرفت اسلایدها", "Slide progress")}</span>
                         <span className="font-sans tabular-nums text-brand">
-                          {toFa(session.progressPercent ?? 0)}٪
+                          {locale === "en"
+                            ? `${digits(session.progressPercent ?? 0)}%`
+                            : `${digits(session.progressPercent ?? 0)}٪`}
                         </span>
                       </div>
                       <Progress value={session.progressPercent ?? 0} />
@@ -283,32 +345,39 @@ export function SessionsPage({ courseId }: { courseId?: string } = {}) {
                   <div className="flex flex-wrap gap-3 text-xs text-muted-foreground sm:justify-end">
                     <span className="inline-flex items-center gap-1.5">
                       <CalendarClock className="size-3.5" strokeWidth={1.75} />
-                      {toFa(session.dateLabel)}
+                      {presentText(session.dateLabel, locale)}
                       {session.timeLabel
-                        ? ` · ${toFa(session.timeLabel)}`
+                        ? ` · ${presentText(session.timeLabel, locale)}`
                         : ""}
                     </span>
                     {session.slideCount > 0 ? (
                       <span className="inline-flex items-center gap-1.5">
                         <Presentation className="size-3.5" strokeWidth={1.75} />
-                        {toFa(session.slideCount)} اسلاید
+                        {fill(
+                          session.slideCount === 1
+                            ? tx("{count} اسلاید", "{count} slide")
+                            : tx("{count} اسلاید", "{count} slides"),
+                          { count: digits(session.slideCount) },
+                        )}
                       </span>
                     ) : clickable ? (
                       <span className="inline-flex items-center gap-1.5">
                         <Check className="size-3.5" strokeWidth={1.75} />
-                        {session.homeworkTitle ? "تکلیف ثبت شده" : "برگزار شده"}
+                        {session.homeworkTitle
+                          ? tx("تکلیف ثبت شده", "Exercise recorded")
+                          : tx("برگزار شده", "Held")}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1.5">
                         <Lock className="size-3.5" strokeWidth={1.75} />
-                        محتوای بعدی
+                        {tx("محتوای بعدی", "Coming up")}
                       </span>
                     )}
                   </div>
                   {clickable ? (
                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand">
-                      مشاهده محتوا
-                      <ArrowLeft className="size-3.5" />
+                      {tx("مشاهده محتوا", "View content")}
+                      <ArrowLeft className="size-3.5 ltr:rotate-180" />
                     </span>
                   ) : null}
                 </div>

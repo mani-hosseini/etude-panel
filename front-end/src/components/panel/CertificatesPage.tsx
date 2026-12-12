@@ -7,18 +7,17 @@ import { Award, Presentation } from "lucide-react";
 import { PageHeader } from "@/components/panel/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useI18n } from "@/i18n/I18nProvider";
 import { api } from "@/lib/api/client";
 import { audienceError } from "@/lib/api/errors";
-import {
-  queryErrorMessage,
-  useCoursesQuery,
-} from "@/lib/api/queries";
+import { useCoursesQuery } from "@/lib/api/queries";
+import { displayStoredText } from "@/lib/format";
 import { saveBlob } from "@/lib/download";
-import { toFa } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 export function CertificatesPage() {
+  const { tx, digits, locale, m, fill } = useI18n();
   const query = useCoursesQuery();
   const [downloading, setDownloading] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -30,7 +29,14 @@ export function CertificatesPage() {
   if (query.isError) {
     return (
       <div className="surface-panel p-8 text-center text-sm text-destructive">
-        {queryErrorMessage(query.error)}
+        {audienceError(
+          query.error,
+          tx(
+            "الان امکان انجام این کار نیست. کمی بعد دوباره تلاش کنید.",
+            "This can’t be done right now. Try again in a moment.",
+          ),
+          locale,
+        )}
       </div>
     );
   }
@@ -40,9 +46,12 @@ export function CertificatesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="دستاوردها"
-        title="مدارک"
-        description="مدارک پایان دورهٔ دوره‌هایی که در آن‌ها ثبت‌نام کرده‌اید."
+        eyebrow={tx("دستاوردها", "Achievements")}
+        title={m.nav.certificates}
+        description={tx(
+          "مدارک پایان دورهٔ دوره‌هایی که در آن‌ها ثبت‌نام کرده‌اید.",
+          "Certificates for the courses you are enrolled in.",
+        )}
       />
 
       {downloadError ? (
@@ -50,7 +59,7 @@ export function CertificatesPage() {
       ) : null}
       {courses.length === 0 ? (
         <div className="surface-panel p-10 text-center text-sm text-muted-foreground">
-          هنوز دوره‌ای ثبت نشده است.
+          {tx("هنوز دوره‌ای ثبت نشده است.", "You are not enrolled in a course yet.")}
         </div>
       ) : (
         <div className="rise-list grid gap-4">
@@ -66,21 +75,31 @@ export function CertificatesPage() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-base font-bold text-foreground">
-                      {course.title}
+                      {displayStoredText(course.title, locale)}
                     </h3>
                     <Badge
                       variant={course.certificateReady ? "default" : "secondary"}
                       className="rounded-lg"
                     >
-                      {course.certificateReady ? "آماده دریافت" : "در حال تکمیل"}
+                      {course.certificateReady
+                        ? tx("آماده دریافت", "Ready to download")
+                        : tx("در حال تکمیل", "In progress")}
                     </Badge>
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {course.teacher}
                   </p>
                   <p className="mt-2 font-sans text-xs font-semibold tabular-nums text-navy">
-                    پیشرفت: {toFa(course.sessionsDone)}/{toFa(course.sessionsTotal)}{" "}
-                    جلسه
+                    {fill(
+                      tx(
+                        "پیشرفت: {done}/{total} جلسه",
+                        "Progress: {done}/{total} sessions",
+                      ),
+                      {
+                        done: digits(course.sessionsDone),
+                        total: digits(course.sessionsTotal),
+                      },
+                    )}
                   </p>
                 </div>
               </div>
@@ -98,7 +117,11 @@ export function CertificatesPage() {
                       saveBlob(blob, `etude-certificate-${course.id}.html`);
                     } catch (error) {
                       setDownloadError(
-                        audienceError(error, "دانلود مدرک انجام نشد."),
+                        audienceError(
+                          error,
+                          tx("دانلود مدرک انجام نشد.", "Couldn’t download the certificate."),
+                          locale,
+                        ),
                       );
                     } finally {
                       setDownloading(null);
@@ -112,13 +135,15 @@ export function CertificatesPage() {
                   )}
                 >
                   <Presentation className="size-4" />
-                  {course.certificateReady ? "دریافت مدرک" : "هنوز آماده نیست"}
+                  {course.certificateReady
+                    ? tx("دریافت مدرک", "Download certificate")
+                    : tx("هنوز آماده نیست", "Not ready yet")}
                 </button>
                 <Link
                   href={routes.courseSessions(course.id)}
                   className="rounded-2xl px-3 py-3 text-xs font-semibold text-brand"
                 >
-                  جلسات دوره
+                  {tx("جلسات دوره", "Course sessions")}
                 </Link>
               </div>
             </article>

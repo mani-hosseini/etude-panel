@@ -55,6 +55,7 @@ enum AttendanceStatus {
   LATE
   ABSENT
   EXCUSED
+  OFFLINE
 }
 
 model User {

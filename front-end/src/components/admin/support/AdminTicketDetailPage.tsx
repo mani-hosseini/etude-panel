@@ -3,10 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Clock3, Headset, Send } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock3, Headset, Send } from "lucide-react";
 
 import {
-  TicketStatusBadge,
   TicketThread,
   UNIT_TONE,
   UnitIcon,
@@ -18,13 +17,15 @@ import {
   adminQueryKeys,
   useAdminSupportTicketQuery,
 } from "@/lib/api/admin-queries";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
 import { formatDateTimeFa, formatWaitFa } from "@/lib/format";
 import { adminRoutes } from "@/lib/routes";
 import { announceSaved } from "@/lib/save-feedback";
 import {
-  SUPPORT_REPLY_TEMPLATES,
-  SUPPORT_UNITS,
+  getSupportUnit,
+  replyTemplates,
+  ticketStatusCopy,
 } from "@/lib/support-tickets";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +34,8 @@ type AdminTicketDetailPageProps = {
 };
 
 export function AdminTicketDetailPage({ ticketId }: AdminTicketDetailPageProps) {
+  const { tx, locale, dir, fill } = useI18n();
+  const BackIcon = dir === "rtl" ? ChevronRight : ChevronLeft;
   const queryClient = useQueryClient();
   const ticketQuery = useAdminSupportTicketQuery(ticketId);
   const ticket = ticketQuery.data;
@@ -53,14 +56,20 @@ export function AdminTicketDetailPage({ ticketId }: AdminTicketDetailPageProps) 
       await invalidate();
       setBody("");
       setError(null);
-      const unit = ticket
-        ? SUPPORT_UNITS.find((item) => item.id === ticket.unitId)
-        : null;
-      announceSaved(`پاسخ ${unit?.label ?? "واحد"} برای هنرجو ارسال شد.`, {
-        scroll: false,
-      });
+      const unit = ticket ? getSupportUnit(ticket.unitId, locale) : null;
+      announceSaved(
+        fill(
+          tx(
+            "پاسخ {unit} برای هنرجو ارسال شد.",
+            "The {unit} reply was sent to the student.",
+          ),
+          { unit: unit?.label ?? tx("واحد", "team") },
+        ),
+        { scroll: false },
+      );
     },
-    onError: (err) => setError(audienceError(err)),
+    onError: (err) =>
+      setError(audienceError(err, tx("ارسال پاسخ انجام نشد.", "Couldn’t send the reply."), locale)),
   });
 
   const updateStatus = useMutation({
@@ -69,11 +78,16 @@ export function AdminTicketDetailPage({ ticketId }: AdminTicketDetailPageProps) 
     onSuccess: async (_, status) => {
       await invalidate();
       announceSaved(
-        status === "closed" ? "تیکت بسته شد." : "تیکت دوباره باز شد.",
+        status === "closed"
+          ? tx("تیکت بسته شد.", "Ticket closed.")
+          : tx("تیکت دوباره باز شد.", "Ticket reopened."),
         { scroll: false },
       );
     },
-    onError: (err) => setError(audienceError(err)),
+    onError: (err) =>
+      setError(
+        audienceError(err, tx("تغییر وضعیت انجام نشد.", "Couldn’t update the ticket."), locale),
+      ),
   });
 
   if (ticketQuery.isPending) {
@@ -89,26 +103,28 @@ export function AdminTicketDetailPage({ ticketId }: AdminTicketDetailPageProps) 
     return (
       <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
         <Headset className="size-6 text-slate-400" />
-        <p className="text-sm font-semibold text-slate-800">این تیکت پیدا نشد</p>
+        <p className="text-sm font-semibold text-slate-800">
+          {tx("این تیکت پیدا نشد", "This ticket wasn’t found")}
+        </p>
         <Link
           href={adminRoutes.support}
           className="text-sm font-semibold text-brand"
         >
-          بازگشت
+          {tx("بازگشت", "Back")}
         </Link>
       </div>
     );
   }
 
-  const unit = SUPPORT_UNITS.find((item) => item.id === ticket.unitId)!;
+  const unit = getSupportUnit(ticket.unitId, locale)!;
   const tone = UNIT_TONE[ticket.unitId];
   const closed = ticket.status === "closed";
-  const templates = SUPPORT_REPLY_TEMPLATES[ticket.unitId];
+  const templates = replyTemplates(ticket.unitId, locale);
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!body.trim()) {
-      setError("پاسخ را بنویسید.");
+      setError(tx("پاسخ را بنویسید.", "Write a reply."));
       return;
     }
     reply.mutate(body.trim());
@@ -120,8 +136,8 @@ export function AdminTicketDetailPage({ ticketId }: AdminTicketDetailPageProps) 
         href={adminRoutes.support}
         className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800"
       >
-        <ChevronRight className="size-4" />
-        صندوق پشتیبانی
+        <BackIcon className="size-4" />
+        {tx("صندوق پشتیبانی", "Support inbox")}
       </Link>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -145,16 +161,29 @@ export function AdminTicketDetailPage({ ticketId }: AdminTicketDetailPageProps) 
                   <UnitIcon unitId={ticket.unitId} className="size-3.5" />
                   {unit.staffLabel}
                 </span>
-                <span>شروع {formatDateTimeFa(ticket.createdAt)}</span>
+                <span>
+                  {fill(tx("شروع {time}", "Opened {time}"), {
+                    time: formatDateTimeFa(ticket.createdAt, locale),
+                  })}
+                </span>
               </p>
             </div>
           </div>
           <div className="flex flex-col items-end gap-2">
-            <TicketStatusBadge status={ticket.status} audience="admin" />
+            <span
+              className={cn(
+                "inline-flex rounded-full px-2.5 py-1 text-[11px] font-medium",
+                ticket.status === "pending" && "bg-amber-50 text-amber-800",
+                ticket.status === "replied" && "bg-emerald-50 text-emerald-800",
+                ticket.status === "closed" && "bg-slate-100 text-slate-600",
+              )}
+            >
+              {ticketStatusCopy(ticket.status, locale).admin}
+            </span>
             {ticket.status === "pending" ? (
               <span className="inline-flex items-center gap-1 text-[11px] text-amber-800">
                 <Clock3 className="size-3.5" />
-                {formatWaitFa(ticket.updatedAt)}
+                {formatWaitFa(ticket.updatedAt, locale)}
               </span>
             ) : null}
           </div>
@@ -165,7 +194,9 @@ export function AdminTicketDetailPage({ ticketId }: AdminTicketDetailPageProps) 
 
       {closed ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl bg-slate-100 px-4 py-4 text-center">
-          <p className="text-sm text-slate-600">این تیکت بسته شده است.</p>
+          <p className="text-sm text-slate-600">
+            {tx("این تیکت بسته شده است.", "This ticket is closed.")}
+          </p>
           <Button
             type="button"
             variant="outline"
@@ -173,7 +204,7 @@ export function AdminTicketDetailPage({ ticketId }: AdminTicketDetailPageProps) 
             onClick={() => updateStatus.mutate("pending")}
             disabled={updateStatus.isPending}
           >
-            بازگشایی
+            {tx("بازگشایی", "Reopen")}
           </Button>
         </div>
       ) : (
@@ -182,7 +213,9 @@ export function AdminTicketDetailPage({ ticketId }: AdminTicketDetailPageProps) 
           className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4"
         >
           <p className="text-sm font-medium text-slate-800">
-            پاسخ به‌عنوان {unit.staffLabel}
+            {fill(tx("پاسخ به‌عنوان {team}", "Reply as {team}"), {
+              team: unit.staffLabel,
+            })}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {templates.map((template) => (
@@ -203,13 +236,18 @@ export function AdminTicketDetailPage({ ticketId }: AdminTicketDetailPageProps) 
             value={body}
             onChange={(event) => setBody(event.target.value)}
             className="min-h-28"
-            placeholder={`جواب ${ticket.studentName} را بنویسید…`}
+            placeholder={fill(
+              tx("جواب {name} را بنویسید…", "Write a reply to {name}…"),
+              { name: ticket.studentName },
+            )}
           />
           {error ? <p className="text-sm text-rose-600">{error}</p> : null}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={reply.isPending}>
               <Send className="size-4" />
-              {reply.isPending ? "در حال ارسال…" : "ارسال پاسخ"}
+              {reply.isPending
+                ? tx("در حال ارسال…", "Sending…")
+                : tx("ارسال پاسخ", "Send reply")}
             </Button>
             <Button
               type="button"
@@ -217,11 +255,14 @@ export function AdminTicketDetailPage({ ticketId }: AdminTicketDetailPageProps) 
               onClick={() => updateStatus.mutate("closed")}
               disabled={updateStatus.isPending}
             >
-              بستن تیکت
+              {tx("بستن تیکت", "Close ticket")}
             </Button>
           </div>
           <p className="text-[11px] text-slate-400">
-            بعد از ارسال، هنرجو در پنل خودش نوتیف می‌بیند.
+            {tx(
+              "بعد از ارسال، هنرجو در پنل خودش نوتیف می‌بیند.",
+              "After you send it, the student sees a notice in their panel.",
+            )}
           </p>
         </form>
       )}

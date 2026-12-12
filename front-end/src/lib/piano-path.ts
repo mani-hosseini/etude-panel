@@ -1,3 +1,4 @@
+import type { Locale } from "@/i18n/types";
 import {
   parseStudentLevel,
   STUDENT_LEVEL_STYLE,
@@ -111,6 +112,140 @@ export const PIANO_PATH_CREDIT = {
   curator: "استاد بابک رشیدیان",
   editor: "مهندس علی روشندل",
 };
+
+const PIANO_PATH_EN: PianoLevelCurriculum[] = [
+  {
+    level: 1,
+    technique: "Beyer, lesson 74",
+    theory: "Chapters 1–2, Parviz Mansouri’s music theory",
+    solfege: "First 10 lessons of Pozzoli",
+    pieces: ["Minuet — Bach", "Secret Garden"],
+  },
+  {
+    level: 2,
+    technique: "End of Beyer · first 10 Hanon lessons",
+    theory: "Chapter 3, Parviz Mansouri’s music theory",
+    solfege: "First 10 lessons of Pozzoli, chapter 1",
+    pieces: ["Für Elise — Beethoven"],
+  },
+  {
+    level: 3,
+    technique:
+      "Czerny, lesson 40 · first 30 Hanon lessons · pages 56–57 of Scales and Arpeggios",
+    theory: "Chapter 5, Parviz Mansouri’s music theory",
+    solfege: "First 10 lessons of chapter 1 and 10 lessons of chapter 2, Pozzoli",
+    pieces: [
+      "Valse in A minor — Chopin",
+      "Prelude in B minor — Chopin",
+      "Nocturne 21 or 19 — Chopin",
+    ],
+  },
+  {
+    level: 4,
+    technique:
+      "Czerny 599 · major scales and arpeggios with Hanon · broken chords",
+    theory: "Chapter 6, Parviz Mansouri’s music theory",
+    solfege: "End of chapter 1 and 20 lessons of chapter 2, Pozzoli",
+    pieces: ["Ocean of Hope", "Nocturne 1 — Chopin"],
+  },
+  {
+    level: 5,
+    technique: "First 10 Hanon lessons · Czerny 299 · part 2 of Scales and Arpeggios",
+    theory: "Chapter 10, Parviz Mansouri’s music theory",
+    solfege: "End of Pozzoli (10 sight-singing lessons)",
+    pieces: [
+      "Valse 1 — Chopin",
+      "Sonata in C major — Mozart",
+      "Inventions 4 and 5 — Bach",
+    ],
+  },
+  {
+    level: 6,
+    technique: "End of Czerny 299 · end of Scales and Arpeggios · Hanon",
+    theory: "Chapter 11, Parviz Mansouri’s music theory",
+    solfege: "End of Pozzoli",
+    pieces: ["Prelude & Fugue 2 — Bach", "Impromptu Op.90 No.2 — Schubert"],
+  },
+  {
+    level: 7,
+    technique: "End of Czerny 299",
+    theory: "Chapter 12, Parviz Mansouri’s music theory (end of the book)",
+    solfege: "Introductory score reading and singing",
+    pieces: ["Fantaisie-Impromptu — Chopin", "Prelude 2 — Rachmaninoff"],
+  },
+  {
+    level: 8,
+    technique: "Chopin études 9, 12, 14, and 21",
+    theory: "Chapters 1–27, Dubovsky harmony",
+    solfege: "Intermediate score reading and singing",
+    pieces: ["Moonlight Sonata — Beethoven", "Toccata and Fugue in D minor — Bach"],
+  },
+  {
+    level: 9,
+    technique: "Chopin études 2, 13, and 23",
+    theory: "Chapters 28–45, Dubovsky harmony",
+    solfege: "Advanced score reading and singing",
+    pieces: ["La Campanella — Franz Liszt"],
+  },
+  {
+    level: 10,
+    technique: "Chopin études 1, 4, and 5",
+    theory: "Chapters 46–60, Dubovsky harmony (end of the book)",
+    solfege: "Score reading of Bach pieces",
+    pieces: ["Hungarian Rhapsody No.2 — Franz Liszt"],
+  },
+];
+
+const TRACK_LABELS: Record<Locale, Record<PathTrackKey, string>> = {
+  fa: {
+    technique: "تکنیک",
+    theory: "تئوری موسیقی",
+    solfege: "سلفژ",
+    piece: "قطعه",
+  },
+  en: {
+    technique: "Technique",
+    theory: "Music theory",
+    solfege: "Solfège",
+    piece: "Piece",
+  },
+};
+
+export function trackLabel(key: PathTrackKey, locale: Locale = "fa"): string {
+  return TRACK_LABELS[locale][key];
+}
+
+export function pathIntro(locale: Locale = "fa"): string {
+  if (locale === "en") {
+    return "A path for placing each student and setting progress goals. Every level sets technique, music theory, solfège, and the pieces to play.";
+  }
+  return PIANO_PATH_INTRO;
+}
+
+export function pathCredit(locale: Locale = "fa") {
+  if (locale === "en") {
+    return {
+      curatorLabel: "Compiled by",
+      curator: "Babak Rashidian",
+      editorLabel: "Prepared by",
+      editor: "Ali Roshandel",
+    };
+  }
+  return {
+    curatorLabel: "گردآوری",
+    curator: PIANO_PATH_CREDIT.curator,
+    editorLabel: "تهیه و تنظیم",
+    editor: PIANO_PATH_CREDIT.editor,
+  };
+}
+
+export function curriculumView(
+  level: StudentLevel,
+  locale: Locale = "fa",
+): PianoLevelCurriculum {
+  if (locale === "en") return PIANO_PATH_EN[level - 1]!;
+  return PIANO_PATH[level - 1]!;
+}
 
 export type TrackProgress = Record<PathTrackKey, number>;
 

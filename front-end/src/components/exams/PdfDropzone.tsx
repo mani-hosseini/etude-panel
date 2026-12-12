@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import { FileUp, Loader2 } from "lucide-react";
 
+import type { Locale } from "@/i18n/types";
+import { useI18n } from "@/i18n/I18nProvider";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -22,10 +24,16 @@ function isPdfFile(file: File) {
   return file.type === "application/pdf" || name.endsWith(".pdf");
 }
 
-export function validatePdfFile(file: File): string | null {
-  if (!isPdfFile(file)) return "فقط فایل PDF مجاز است.";
+export function validatePdfFile(file: File, locale: Locale = "fa"): string | null {
+  const text = (fa: string, en: string) => (locale === "en" ? en : fa);
+  if (!isPdfFile(file)) {
+    return text("فقط فایل PDF مجاز است.", "Only PDF files are allowed.");
+  }
   if (file.size <= 0 || file.size > PDF_MAX_BYTES) {
-    return "حجم فایل حداکثر ۱۰ مگابایت باشد.";
+    return text(
+      "حجم فایل حداکثر ۱۰ مگابایت باشد.",
+      "The file must be 10 MB or smaller.",
+    );
   }
   return null;
 }
@@ -35,16 +43,19 @@ export function PdfDropzone({
   uploading = false,
   currentFileName,
   currentFileSize,
-  emptyLabel = "فایل PDF را رها کنید یا انتخاب کنید",
+  emptyLabel,
   onSelect,
 }: PdfDropzoneProps) {
+  const { tx, locale } = useI18n();
+  const emptyText =
+    emptyLabel ?? tx("فایل PDF را رها کنید یا انتخاب کنید", "Drop a PDF or choose one");
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const pick = (file: File | undefined) => {
     if (!file || disabled || uploading) return;
-    const message = validatePdfFile(file);
+    const message = validatePdfFile(file, locale);
     if (message) {
       setError(message);
       return;
@@ -99,19 +110,19 @@ export function PdfDropzone({
         )}
         <p className="mt-3 text-sm font-semibold text-slate-800">
           {uploading
-            ? "در حال ارسال فایل…"
+            ? tx("در حال ارسال فایل…", "Uploading the file…")
             : currentFileName
-              ? "تعویض فایل PDF"
-              : emptyLabel}
+              ? tx("تعویض فایل PDF", "Replace PDF")
+              : emptyText}
         </p>
         <p className="mt-1 text-xs text-slate-500">
-          فقط PDF — حداکثر ۱۰ مگابایت
+          {tx("فقط PDF — حداکثر ۱۰ مگابایت", "PDF only — 10 MB maximum")}
         </p>
         {currentFileName ? (
           <p className="mt-3 max-w-full truncate text-xs text-slate-600">
-            فایل فعلی: {currentFileName}
+            {tx("فایل فعلی:", "Current file:")} {currentFileName}
             {typeof currentFileSize === "number"
-              ? ` · ${formatBytes(currentFileSize)}`
+              ? ` · ${formatBytes(currentFileSize, locale)}`
               : ""}
           </p>
         ) : null}

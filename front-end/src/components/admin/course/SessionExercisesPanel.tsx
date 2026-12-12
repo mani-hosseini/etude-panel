@@ -16,9 +16,10 @@ import {
   adminQueryKeys,
   useAdminExercisesQuery,
 } from "@/lib/api/admin-queries";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
 import { resolveMediaUrl } from "@/lib/api/http";
-import { formatBytes, toFa } from "@/lib/format";
+import { formatBytes } from "@/lib/format";
 import { EXERCISE_MAX_BYTES, isPdfFile } from "@/lib/media";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +32,7 @@ export function SessionExercisesPanel({
   sessionId,
   courseSlug,
 }: SessionExercisesPanelProps) {
+  const { tx, locale } = useI18n();
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const query = useAdminExercisesQuery(sessionId);
@@ -58,7 +60,9 @@ export function SessionExercisesPanel({
       await invalidate();
     },
     onError: (err) => {
-      setError(audienceError(err, "آپلود تمرین انجام نشد."));
+      setError(
+        audienceError(err, tx("آپلود تمرین انجام نشد.", "Couldn’t upload the exercise."), locale),
+      );
     },
   });
 
@@ -80,7 +84,11 @@ export function SessionExercisesPanel({
   if (query.isError) {
     return (
       <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-700">
-        {audienceError(query.error, "تمارین الان در دسترس نیستند.")}
+        {audienceError(
+          query.error,
+          tx("تمارین الان در دسترس نیستند.", "Exercises aren’t available right now."),
+          locale,
+        )}
       </div>
     );
   }
@@ -100,7 +108,7 @@ export function SessionExercisesPanel({
   const onPick = (file: File | undefined) => {
     if (!file) return;
     if (file.size <= 0 || file.size > EXERCISE_MAX_BYTES) {
-      setError("حجم فایل حداکثر ۱۰ مگابایت باشد.");
+      setError(tx("حجم فایل حداکثر ۱۰ مگابایت باشد.", "The file must be 10 MB or smaller."));
       return;
     }
     setError(null);
@@ -110,20 +118,24 @@ export function SessionExercisesPanel({
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 p-4">
-        <Label>آپلود تمرین</Label>
+        <Label>{tx("آپلود تمرین", "Upload an exercise")}</Label>
         <p className="mt-1 text-xs text-slate-500">
-          عکس (JPG / PNG / WEBP / GIF) یا PDF — حداکثر ۱۰ مگابایت. این فایل‌ها
-          در صفحه جلسه هنرجو نمایش داده می‌شوند.
+          {tx(
+            "عکس (JPG / PNG / WEBP / GIF) یا PDF — حداکثر ۱۰ مگابایت. این فایل‌ها در صفحه جلسه هنرجو نمایش داده می‌شوند.",
+            "A photo (JPG / PNG / WEBP / GIF) or PDF — 10 MB maximum. These files show on the student’s session page.",
+          )}
         </p>
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="min-w-0 flex-1 space-y-1.5">
-            <Label htmlFor="exercise-caption">توضیح (اختیاری)</Label>
+            <Label htmlFor="exercise-caption">
+              {tx("توضیح (اختیاری)", "Caption (optional)")}
+            </Label>
             <Input
               id="exercise-caption"
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
-              placeholder="مثلاً: تمرین فاصله‌ها — صفحه ۲"
-              className="rounded-xl text-right"
+              placeholder={tx("مثلاً: تمرین فاصله‌ها — صفحه ۲", "e.g. interval practice — page 2")}
+              className="rounded-xl text-start"
             />
           </div>
           <input
@@ -145,7 +157,7 @@ export function SessionExercisesPanel({
             ) : (
               <FileUp className="size-4" />
             )}
-            انتخاب و آپلود
+            {tx("انتخاب و آپلود", "Choose and upload")}
           </Button>
         </div>
         {error ? (
@@ -155,7 +167,7 @@ export function SessionExercisesPanel({
 
       {exercises.length === 0 ? (
         <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          هنوز تمرینی برای این جلسه آپلود نشده است.
+          {tx("هنوز تمرینی برای این جلسه آپلود نشده است.", "No exercise has been uploaded for this session yet.")}
         </p>
       ) : (
         <div className="grid gap-3">
@@ -191,6 +203,7 @@ function ExerciseRow({
   onMove: (index: number, dir: -1 | 1) => void;
   onDelete: () => void;
 }) {
+  const { tx, digits, locale, fill } = useI18n();
   const preview = resolveMediaUrl(item.path);
   const pdf = isPdfFile(item.mimeType, item.filename);
 
@@ -211,7 +224,7 @@ function ExerciseRow({
               <div className="flex size-full flex-col items-center justify-center gap-1 px-2 text-center">
                 <ImagePlus className="size-5 text-slate-300" />
                 <span className="text-[10px] leading-4 text-slate-400">
-                  فایل نیست؛ دوباره آپلود کنید
+                  {tx("فایل نیست؛ دوباره آپلود کنید", "File missing. Upload it again.")}
                 </span>
               </div>
             }
@@ -220,13 +233,16 @@ function ExerciseRow({
           <ImagePlus className="size-6 text-slate-300" />
         )}
       </div>
-      <div className="min-w-0 flex-1 text-right">
+      <div className="min-w-0 flex-1 text-start">
         <p className="truncate text-sm font-semibold text-slate-800">
           {item.caption || item.filename}
         </p>
         <p className="mt-0.5 text-xs text-slate-500">
-          {pdf ? "PDF" : "عکس"} · {formatBytes(item.size)} · تمرین{" "}
-          {toFa(index + 1)} از {toFa(total)}
+          {pdf ? "PDF" : tx("عکس", "Photo")} · {formatBytes(item.size, locale)} ·{" "}
+          {fill(tx("تمرین {index} از {total}", "Exercise {index} of {total}"), {
+            index: digits(index + 1),
+            total: digits(total),
+          })}
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-1">
@@ -237,7 +253,7 @@ function ExerciseRow({
           className={cn("size-9 rounded-xl")}
           disabled={pending || index === 0}
           onClick={() => onMove(index, -1)}
-          aria-label="بالا"
+          aria-label={tx("بالا", "Move up")}
         >
           <ArrowUp className="size-4" />
         </Button>
@@ -248,13 +264,16 @@ function ExerciseRow({
           className="size-9 rounded-xl"
           disabled={pending || index === total - 1}
           onClick={() => onMove(index, 1)}
-          aria-label="پایین"
+          aria-label={tx("پایین", "Move down")}
         >
           <ArrowDown className="size-4" />
         </Button>
         <AdminConfirmDelete
-          title="حذف تمرین؟"
-          description="این فایل از تمارین جلسه حذف می‌شود."
+          title={tx("حذف تمرین؟", "Delete this exercise?")}
+          description={tx(
+            "این فایل از تمارین جلسه حذف می‌شود.",
+            "This file will be removed from the session exercises.",
+          )}
           onConfirm={onDelete}
           disabled={pending}
         />

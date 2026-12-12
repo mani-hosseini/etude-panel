@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>نمای عملیاتی پنل اتود</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #1c1915;
+        --muted: #5e584f;
+        --faint: #8a8378;
+        --line: #e3dcd1;
+        --paper: #f7f4ee;
+        --card: #fffcf8;
+        --navy: #1b2836;
+        --navy-soft: #243447;
+        --brass: #8d6840;
+        --brass-soft: #f3eadc;
+        --good: #2f5d45;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #d9d3c8;
+        color: var(--ink);
+        font-family: Vazirmatn, Tahoma, "Noto Naskh Arabic", sans-serif;
+        font-size: 13px;
+        line-height: 1.7;
+      }
+
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        padding: 12px 22px;
+        background: var(--navy);
+        color: #f6f1e8;
+        font-size: 13px;
+      }
+
+      .toolbar button {
+        border: 0;
+        background: #f3eadc;
+        color: var(--navy);
+        font: inherit;
+        font-weight: 600;
+        padding: 8px 16px;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+
+      .sheet {
+        width: 210mm;
+        margin: 18px auto;
+        background: var(--paper);
+        box-shadow: 0 16px 40px rgba(40, 30, 16, 0.12);
+      }
+
+      .page {
+        padding: 0 14mm;
+      }
+
+      .page + .page {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+
+      .cover {
+        padding-top: 12mm;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      .kicker {
+        color: var(--brass);
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        font-size: 11px;
+      }
+
+      .brand-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-bottom: 1px solid var(--navy);
+        padding-bottom: 10px;
+        margin-bottom: 16px;
+      }
+
+      .wordmark {
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        font-size: 13px;
+      }
+
+      .meta {
+        color: var(--muted);
+        font-size: 12px;
+        text-align: left;
+      }
+
+      .cover h1 {
+        font-size: 34px;
+        line-height: 1.45;
+        font-weight: 700;
+        margin-top: 16px;
+      }
+
+      .cover .lead {
+        margin-top: 18px;
+        max-width: 38em;
+        font-size: 16px;
+        color: var(--navy-soft);
+      }
+
+      .cover-rule {
+        width: 72px;
+        height: 3px;
+        background: var(--brass);
+        margin: 14px 0;
+      }
+
+      .facts {
+        display: grid;
+        grid-template-columns: 8.5em 1fr;
+        gap: 0 18px;
+        margin-top: 14px;
+        max-width: 420px;
+      }
+
+      .facts dt {
+        color: var(--faint);
+        font-size: 11px;
+        font-weight: 500;
+      }
+
+      .facts dd {
+        margin: 0 0 10px;
+        font-weight: 600;
+      }
+
+      .note {
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12.5px;
+        max-width: 46em;
+      }
+
+      h2 {
+        font-size: 20px;
+        line-height: 1.5;
+        margin: 0 0 8px;
+      }
+
+      .section-no {
+        color: var(--brass);
+        font-weight: 700;
+        font-size: 12px;
+        margin-bottom: 4px;
+      }
+
+      .intro {
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+
+      h3 {
+        font-size: 14.5px;
+        margin: 16px 0 6px;
+      }
+
+      p + p {
+        margin-top: 8px;
+      }
+
+      ul {
+        margin: 6px 0 0;
+        padding: 0 18px 0 0;
+      }
+
+      li {
+        margin: 3px 0;
+      }
+
+      .stack {
+        display: grid;
+        gap: 8px;
+        margin: 14px 0 6px;
+      }
+
+      .layer {
+        border: 1px solid var(--line);
+        background: var(--card);
+        padding: 10px 14px;
+      }
+
+      .layer strong {
+        display: block;
+        font-size: 13.5px;
+      }
+
+      .layer span {
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+
+      .layer.core {
+        background: var(--navy);
+        color: #f7f3ec;
+        border-color: var(--navy);
+      }
+
+      .layer.core span {
+        color: #d9d0c3;
+      }
+
+      .arrow {
+        width: 0;
+        height: 0;
+        margin: 1px auto;
+        border-inline-start: 5px solid transparent;
+        border-inline-end: 5px solid transparent;
+        border-top: 7px solid var(--brass);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 8px;
+        background: var(--card);
+      }
+
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 8px 10px;
+        vertical-align: top;
+        text-align: right;
+      }
+
+      th {
+        background: var(--navy);
+        color: #f6f1e8;
+        font-weight: 600;
+        font-size: 12.5px;
+      }
+
+      td:first-child {
+        font-weight: 600;
+        white-space: nowrap;
+        width: 22%;
+      }
+
+      table.dense th,
+      table.dense td {
+        padding: 6px 8px;
+        font-size: 12.5px;
+        line-height: 1.65;
+      }
+
+      table.dense td:first-child {
+        width: 26%;
+        white-space: normal;
+      }
+
+      .cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 12px;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        padding: 12px 14px 14px;
+      }
+
+      .card h3 {
+        margin-top: 0;
+      }
+
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin: 12px 0 4px;
+      }
+
+      .step {
+        background: var(--card);
+        border: 1px solid var(--line);
+        padding: 8px 10px;
+      }
+
+      .step b {
+        display: block;
+        color: var(--brass);
+        font-size: 11px;
+        margin-bottom: 4px;
+      }
+
+      .pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+
+      .pill {
+        background: var(--brass-soft);
+        color: #5c4324;
+        border-radius: 999px;
+        padding: 2px 10px;
+        font-size: 12px;
+        font-weight: 500;
+      }
+
+      .foot {
+        display: none;
+      }
+
+      h2,
+      h3,
+      .section-no {
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+
+      .card,
+      .step,
+      .layer {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      @page {
+        size: A4;
+        margin: 12mm 14mm 14mm;
+
+        @bottom-right {
+          content: "اتود · نمای عملیاتی";
+          font-family: Vazirmatn, Tahoma, sans-serif;
+          font-size: 10px;
+          color: #8a8378;
+        }
+
+        @bottom-left {
+          content: counter(page);
+          font-family: Vazirmatn, Tahoma, sans-serif;
+          font-size: 10px;
+          color: #8a8378;
+        }
+      }
+
+      @media print {
+        html,
+        body {
+          background: white;
+        }
+
+        .toolbar {
+          display: none;
+        }
+
+        .sheet {
+          width: auto;
+          margin: 0;
+          box-shadow: none;
+        }
+
+        .cover {
+          padding-top: 0;
+        }
+
+        .page + .page {
+          break-before: auto;
+          page-break-before: auto;
+        }
+
+        * {
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar">
+      <span>برای تحویل، از مرورگر با گزینه «Save as PDF» چاپ کنید. حاشیه را روی None بگذارید.</span>
+      <button type="button" onclick="window.print()">چاپ / ذخیره PDF</button>
+    </div>
+
+    <main class="sheet">
+      <section class="page cover">
+        <div class="brand-row">
+          <div class="wordmark">ETUDE ACADEMY</div>
+          <div class="meta">سند داخلی · آذر ۱۴۰۵</div>
+        </div>
+        <div class="kicker">پنل آموزشگاه</div>
+        <h1>نمای عملیاتی<br />سیستم اتود</h1>
+        <p class="lead">
+          این سند توضیح می‌دهد سایت چه کاری انجام می‌دهد، هر بخش از چه راهی
+          مدیریت می‌شود، و داده‌ها بین هنرجو، استاد و دفتر آموزشگاه چطور جریان
+          پیدا می‌کنند.
+        </p>
+        <div class="cover-rule"></div>
+        <dl class="facts">
+          <dt>محصول</dt>
+          <dd>پنل آکادمی تخصصی پیانو اتود</dd>
+          <dt>مخاطب سیستم</dt>
+          <dd>هنرجو، استاد، مدیریت</dd>
+          <dt>موضوع سند</dt>
+          <dd>مدیریت، فناوری و امنیت</dd>
+          <dt>وضعیت</dt>
+          <dd>شرح وضع فعلی محصول</dd>
+        </dl>
+        <p class="note">
+          سه فضای جدا روی یک سرویس و یک پایگاه داده سوار است. قانون دسترسی در
+          سرویس اعمال می‌شود؛ صفحه فقط همان چیزی را نشان می‌دهد که برای آن نقش
+          مجاز است.
+        </p>
+        <div class="foot">
+          <span>اتود · نمای عملیاتی</span>
+          <span>۱</span>
+        </div>
+      </section>
+
+      <section class="page">
+        <div class="section-no">۰۱</div>
+        <h2>سیستم چیست و روی چه روشی سوار است</h2>
+        <p class="intro">
+          پنل، ابزار روزمره آموزشگاه است: مسیر آموزشی هنرجو، اداره کلاس توسط
+          استاد، و کارهای دفتری مدیریت. منطق کسب‌وکار در یک سرویس مرکزی است و
+          رابط‌ها فقط همان سرویس را صدا می‌زنند.
+        </p>
+
+        <div class="stack">
+          <div class="layer">
+            <strong>سه رابط وب</strong>
+            <span>فضای هنرجو، فضای استاد، فضای مدیریت. هر کدام مسیر و منوی خودش را دارد.</span>
+          </div>
+          <div class="arrow" aria-hidden="true"></div>
+          <div class="layer core">
+            <strong>سرویس مرکزی</strong>
+            <span>ورود، نقش، دوره، جلسه، حضور، آزمون، پشتیبانی، پرونده ثبت‌نام و فروش.</span>
+          </div>
+          <div class="arrow" aria-hidden="true"></div>
+          <div class="layer">
+            <strong>پایگاه داده رابطه‌ای</strong>
+            <span>کاربر، دوره، ثبت‌نام، جلسه، محتوا، نمره، تیکت و فایل‌ها در یک مدل به‌هم‌پیوسته.</span>
+          </div>
+        </div>
+
+        <h3>روش کار</h3>
+        <ul>
+          <li>رابط با Next.js و سرویس با NestJS نوشته شده؛ هر دو TypeScript هستند.</li>
+          <li>ارتباط از راه API نسخه‌دار و پاسخ یک‌شکل است: نتیجه، و در فهرست‌ها اطلاعات صفحه‌بندی.</li>
+          <li>داده در PostgreSQL است و ساختار آن با Prisma تعریف و مهاجرت داده می‌شود.</li>
+          <li>ورودی قبل از ذخیره اعتبارسنجی می‌شود. نقش هر درخواست روی سرویس چک می‌شود.</li>
+          <li>تاریخ نمایشی شمسی است. مناسبت‌های مذهبی تقویم تخمینی نیستند و فقط از تقویم مؤسسه ژئوفیزیک وارد می‌شوند.</li>
+          <li>فایل آپلودی در خود پایگاه نگه داشته می‌شود. پوشه دیسک فقط کش است و با استقرار دوباره ملاک نگهداری نیست.</li>
+        </ul>
+        <div class="foot">
+          <span>اتود · نمای عملیاتی</span>
+          <span>۲</span>
+        </div>
+      </section>
+
+      <section class="page">
+        <div class="section-no">۰۲</div>
+        <h2>تکنولوژی‌ها</h2>
+        <p class="intro">
+          هر دو سمت با TypeScript نوشته شده‌اند. رابط فقط API را صدا می‌زند و
+          قانون کسب‌وکار، نقش و ذخیره داده در سرویس است.
+        </p>
+        <table class="dense">
+          <thead>
+            <tr>
+              <th>لایه</th>
+              <th>انتخاب</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>رابط</td>
+              <td>Next.js 16 با App Router، React 19، TypeScript و Tailwind CSS v4. سه فضای هنرجو، استاد و مدیریت در همین برنامه جدا شده‌اند.</td>
+            </tr>
+            <tr>
+              <td>فرم و داده رابط</td>
+              <td>React Hook Form و Zod برای فرم و اعتبار ورودی. TanStack Query برای گرفتن، کش و تازه کردن داده سرور.</td>
+            </tr>
+            <tr>
+              <td>اجزای رابط</td>
+              <td>Radix UI برای اجزای تعاملی، Motion برای حرکت، Recharts برای نمودار، و Lucide برای آیکون.</td>
+            </tr>
+            <tr>
+              <td>سرویس</td>
+              <td>NestJS 11 روی Node.js. ماژول‌ها بر اساس دامنه جدا هستند: ورود، کاربران، کاتالوگ، استودیو استاد، آزمون، پشتیبانی، ثبت‌نام، تقویم، فروش و دستیار.</td>
+            </tr>
+            <tr>
+              <td>داده</td>
+              <td>PostgreSQL 16 و Prisma 6. شناسه‌ها UUID هستند و تغییر ساختار با مهاجرت نسخه‌دار اعمال می‌شود. در توسعه، پایگاه با Docker Compose بالا می‌آید.</td>
+            </tr>
+            <tr>
+              <td>قرارداد API</td>
+              <td>REST زیر پیشوند نسخه‌دار. بدنه پاسخ یک‌شکل است: نتیجه در data و، برای فهرست‌ها، صفحه‌بندی در meta. ورودی با class-validator سنجیده می‌شود.</td>
+            </tr>
+            <tr>
+              <td>تاریخ و مشاهده</td>
+              <td>تاریخ نمایشی با jalaali-js شمسی است. لاگ ساخت‌یافته با Pino نوشته می‌شود و قرارداد API در محیط غیر از تولید با Swagger / OpenAPI دیده می‌شود.</td>
+            </tr>
+            <tr>
+              <td>دستیار</td>
+              <td>دستیار موسیقی فقط برای هنرجوی واردشده است و مدل زبانی را بیرون از سرویس صدا می‌زند. کلید در محیط اجراست، نه در مخزن کد.</td>
+            </tr>
+            <tr>
+              <td>آزمون خودکار</td>
+              <td>Jest برای سرویس. در یکپارچه‌سازی، اعتبار اسکیمای Prisma، تست و بیلد بک‌اند، و بررسی نوع و بیلد فرانت اجرا می‌شود.</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="foot">
+          <span>اتود · نمای عملیاتی</span>
+          <span>۳</span>
+        </div>
+      </section>
+
+      <section class="page">
+        <div class="section-no">۰۳</div>
+        <h2>سه فضا، سه نوع کار</h2>
+        <p class="intro">
+          حساب‌ها سه نقش دارند: هنرجو، استاد، مدیر. ساخت حساب از بیرون بسته است
+          و کاربر را مدیریت می‌سازد. ورود هنرجو و استاد از ورود مدیریت جداست.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>فضا</th>
+              <th>چه چیزی را می‌بیند و اداره می‌کند</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>هنرجو</td>
+              <td>
+                داشبورد دوره‌های خودش، مسیر ده‌سطحی پیانو، جلسات باز، اسلاید و
+                پیوست و تمرین، ثبت دقیقه تمرین، آزمون و ارسال پاسخ، مدرک، تقویم،
+                تیکت پشتیبانی و پروفایل.
+              </td>
+            </tr>
+            <tr>
+              <td>استاد</td>
+              <td>
+                کلاس‌های خودش، فهرست هنرجویان، حضور و غیاب، تکلیف تمرین، نمره و
+                پیشرفت، ستاره، یادداشت، برنامه کلاس و تقویم. استاد به پنل مدیریت
+                و به کلاس استاد دیگر دسترسی ندارد.
+              </td>
+            </tr>
+            <tr>
+              <td>مدیریت</td>
+              <td>
+                کاربران، دوره‌ها و محتوای جلسه، آزمون و نمره، پرونده ثبت‌نام،
+                تسک پیگیری، پشتیبانی چهار واحد، تقویم، دفتر فروش پیانو، و مرور
+                لاگ کار آموزشی استادها.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>ورود</h3>
+        <p>
+          هنرجو با کد ملی وارد می‌شود؛ هنرجوی مسترکلاس تئوری با نام و نام
+          خانوادگی. استاد از همان مسیر ورود هنرجو، با نقش استاد، به فضای خودش
+          می‌رود. مدیریت ایمیل و رمز جداگانه دارد. نشست با توکن کوتاه‌عمر و
+          امکان تمدید نگه داشته می‌شود و خروج، نشست را باطل می‌کند. رمز به‌صورت
+          هش یک‌طرفه ذخیره می‌شود.
+        </p>
+        <div class="foot">
+          <span>اتود · نمای عملیاتی</span>
+          <span>۴</span>
+        </div>
+      </section>
+
+      <section class="page">
+        <div class="section-no">۰۴</div>
+        <h2>چرخه آموزش چطور اداره می‌شود</h2>
+        <p class="intro">
+          واحد اصلی آموزش، دوره است. هنرجو با ثبت‌نام به دوره وصل می‌شود و هر
+          ثبت‌نام ترم، روز کلاس و شماره جلسه جاری خودش را دارد.
+        </p>
+        <div class="flow">
+          <div class="step">
+            <b>۱</b>
+            مدیریت دوره را می‌سازد: ساز، سطح، استاد، روز، ساعت، اتاق و تعداد جلسه.
+          </div>
+          <div class="step">
+            <b>۲</b>
+            هر جلسه عنوان، خلاصه، موضوع‌ها، تکلیف و وضعیت دارد.
+          </div>
+          <div class="step">
+            <b>۳</b>
+            محتوای جلسه سه بخش است: اسلاید، پیوست، تمرین.
+          </div>
+          <div class="step">
+            <b>۴</b>
+            هنرجو فقط جلسه باز را می‌بیند و پیشرفتش جدا ذخیره می‌شود.
+          </div>
+        </div>
+
+        <h3>وضعیت جلسه</h3>
+        <div class="pills">
+          <span class="pill">قفل</span>
+          <span class="pill">پیش‌رو</span>
+          <span class="pill">در دسترس</span>
+        </div>
+        <p>
+          جلسه در دسترس برای هنرجو باز می‌شود. پیشرفت هر هنرجو روی همان جلسه،
+          شامل آخرین اسلاید و زمان اتمام، جدا از بقیه ذخیره می‌شود. برنامه کلاس
+          هم به دوره و در صورت نیاز به یک جلسه وصل است و وضعیتش انجام‌شده، بعدی
+          یا برنامه‌ریزی‌شده است.
+        </p>
+
+        <h3>کار استاد روی همان جلسه</h3>
+        <p>
+          حضور برای هر هنرجو، هر جلسه و هر ترم یک رکورد است: حاضر، با تأخیر،
+          غایب یا موجه. تکلیف تمرین را استاد می‌سازد و به هنرجوهای مشخص وصل
+          می‌کند؛ پیشرفت، نمره و یادداشت معلم روی همان اتصال است. ستاره و یادداشت
+          کیفی، جدا از نمره جلسه، روی رابطه استاد و هنرجو می‌ماند. مدیریت بعداً
+          این ثبت‌ها را در لاگ آموزشی می‌بیند، بدون اینکه خودش جای استاد کلاس را
+          بگیرد.
+        </p>
+        <div class="foot">
+          <span>اتود · نمای عملیاتی</span>
+          <span>۵</span>
+        </div>
+      </section>
+
+      <section class="page">
+        <div class="section-no">۰۵</div>
+        <h2>آزمون، پشتیبانی و کار دفتر</h2>
+        <div class="cols">
+          <article class="card">
+            <h3>آزمون</h3>
+            <p>
+              آزمون سه وضعیت دارد: پیش‌نویس، منتشرشده، بسته‌شده. فایل آزمون و
+              پاسخ‌نامه را مدیریت می‌گذارد. هنرجو برای آزمون منتشرشده پاسخ
+              می‌فرستد. نمره از صد، مستقل از این است که فایلی آپلود شده باشد یا نه.
+            </p>
+          </article>
+          <article class="card">
+            <h3>پشتیبانی</h3>
+            <p>
+              هنرجو تیکت را به یکی از چهار واحد می‌فرستد: آموزش، مالی، پذیرش،
+              فنی. وضعیت تیکت در انتظار، پاسخ‌داده‌شده یا بسته است. پاسخ پرسنل
+              برای هنرجو به‌صورت پیام خوانده‌نشده علامت می‌خورد.
+            </p>
+          </article>
+          <article class="card">
+            <h3>پرونده ثبت‌نام</h3>
+            <p>
+              سرنخ تماس، جدا از حساب کاربری است. وضعیت مسیر: در حال مشاوره، در
+              حال تصمیم، ثبت‌نام‌شده، از دست‌رفته. منبع آشنایی، علاقه به پیانو یا
+              تئوری، روز و ساعت ترجیحی و تاریخ پیگیری روی همان پرونده است.
+            </p>
+          </article>
+          <article class="card">
+            <h3>تسک و فروش</h3>
+            <p>
+              تسک یا دستی است یا پیگیری ثبت‌نام، و باز یا انجام‌شده. دفتر فروش
+              پیانو خریدار، تاریخ، قیمت، نوع (دیواری، رویال، دیجیتال)، برند، مدل
+              و سریال را جدا از پنل آموزشی نگه می‌دارد.
+            </p>
+          </article>
+        </div>
+
+        <h3>تقویم</h3>
+        <p>
+          هر سه فضا تقویم شمسی دارند. مناسبت هر سال با میزان پوشش مشخص ذخیره
+          می‌شود. تعطیلی رسمی و مناسبت ملی، مذهبی و اداری از منبع ثبت‌شده می‌آید
+          و تاریخ مذهبی حدسی وارد سیستم نمی‌شود.
+        </p>
+
+        <h3>مدرک و مسیر</h3>
+        <p>
+          مسیر پیانو ده سطح است و سطح فعلی هنرجو روی حساب اوست. آماده بودن مدرک
+          روی خود دوره علامت می‌خورد، نه به‌صورت فایل جدا برای هر هنرجو.
+        </p>
+        <div class="foot">
+          <span>اتود · نمای عملیاتی</span>
+          <span>۶</span>
+        </div>
+      </section>
+
+      <section class="page">
+        <div class="section-no">۰۶</div>
+        <h2>نکات امنیتی</h2>
+        <p class="intro">
+          دسترسی در سرویس تصمیم گرفته می‌شود، نه در ظاهر صفحه. مسیرها پیش‌فرض
+          بسته‌اند و فقط جایی که صریحاً عمومی علامت خورده، بدون ورود باز است.
+        </p>
+        <table class="dense">
+          <thead>
+            <tr>
+              <th>کنترل</th>
+              <th>چه کاری می‌کند</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>نشست</td>
+              <td>JWT با دو راز جدا برای access و refresh. عمر access کوتاه است و refresh بلندتر. توکن تمدید فقط به‌صورت درهم‌ساز SHA-256 ذخیره می‌شود، هنگام تمدید عوض می‌شود، و با خروج یا تغییر رمز باطل می‌گردد.</td>
+            </tr>
+            <tr>
+              <td>رمز عبور</td>
+              <td>رمز با Argon2 نگه داشته می‌شود و نسخه خام آن در پایگاه نیست. جزئیات کاربر رمز را برنمی‌گرداند. ریست رمز نشست‌های باز همان حساب را می‌بندد.</td>
+            </tr>
+            <tr>
+              <td>نقش و حساب</td>
+              <td>گارد سراسری احراز هویت و گارد نقش روی هر درخواست. حساب غیرفعال رد می‌شود. ساخت هنرجو و استاد فقط با مدیریت است و ثبت‌نام آزاد از بیرون بسته است. ورود مدیریت مسیر جدا دارد.</td>
+            </tr>
+            <tr>
+              <td>ورودی و پیکربندی</td>
+              <td>فیلدهای ناشناس در بدنه درخواست حذف و رد می‌شوند. هنگام بالا آمدن سرویس، متغیرهای محیط سنجیده می‌شوند و رازهای JWT باید جدا و به‌اندازه کافی بلند باشند.</td>
+            </tr>
+            <tr>
+              <td>شبکه</td>
+              <td>Helmet هدرهای حفاظتی را می‌گذارد. CORS فقط مبدأهای مجاز را با credential قبول می‌کند. تعداد درخواست در بازه زمانی سقف دارد و دستیار موسیقی سقف جدا و پایین‌تری دارد.</td>
+            </tr>
+            <tr>
+              <td>فایل</td>
+              <td>تصویر فقط JPEG، PNG، WEBP و GIF است. PDF باید بایت واقعی PDF باشد، نه فقط پسوند. حجم سقف دارد، نام فایل تصادفی است، و کلید خارج از الگوی مجاز خوانده نمی‌شود. اصل فایل در PostgreSQL می‌ماند.</td>
+            </tr>
+            <tr>
+              <td>لاگ و مستند</td>
+              <td>لاگ، هدر Authorization و Cookie را حذف می‌کند. مستند Swagger در محیط تولید خاموش است. سلامت سرویس مسیر جداگانه دارد.</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="foot">
+          <span>اتود · نمای عملیاتی</span>
+          <span>۷</span>
+        </div>
+      </section>
+
+      <section class="page">
+        <div class="section-no">۰۷</div>
+        <h2>چه کسی چه چیزی را عوض می‌کند</h2>
+        <p class="intro">
+          مرز کارها این است. تغییر محتوا و حساب با مدیریت است؛ اداره جلسه با
+          استاد است؛ مصرف آموزش با هنرجو است.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>موضوع</th>
+              <th>مالک تغییر</th>
+              <th>نتیجه برای بقیه</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>حساب و نقش</td>
+              <td>مدیریت</td>
+              <td>فعال یا غیرفعال شدن دسترسی، ریست رمز، ساخت استاد و هنرجو</td>
+            </tr>
+            <tr>
+              <td>عضویت در دوره</td>
+              <td>مدیریت</td>
+              <td>هنرجو دوره را می‌بیند؛ استاد او را در فهرست کلاس دارد</td>
+            </tr>
+            <tr>
+              <td>دوره و جلسه و اسلاید</td>
+              <td>مدیریت</td>
+              <td>محتوای قابل پخش برای هنرجوی عضو، وقتی جلسه باز باشد</td>
+            </tr>
+            <tr>
+              <td>حضور، تکلیف، ستاره</td>
+              <td>استاد همان کلاس</td>
+              <td>وضعیت هنرجو در جلسه و پرونده؛ قابل مرور در لاگ مدیریت</td>
+            </tr>
+            <tr>
+              <td>تمرین روزانه</td>
+              <td>هنرجو</td>
+              <td>دقیقه تمرین هر روز روی حساب خودش</td>
+            </tr>
+            <tr>
+              <td>پاسخ آزمون</td>
+              <td>هنرجو</td>
+              <td>یک پاسخ برای هر آزمون؛ نمره را مدیریت ثبت می‌کند</td>
+            </tr>
+            <tr>
+              <td>تیکت</td>
+              <td>هنرجو می‌نویسد، پرسنل پاسخ می‌دهد</td>
+              <td>گفتگو در واحد مربوط و وضعیت مشخص</td>
+            </tr>
+            <tr>
+              <td>سرنخ، تسک، فروش</td>
+              <td>مدیریت</td>
+              <td>کار دفتر؛ به فضای هنرجو و استاد نمی‌رود</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p style="margin-top: 14px">
+          جمع‌بندی: سایت با جدا کردن سه نقش، یک سرویس قانون‌مند، و یک مدل داده
+          آموزشی اداره می‌شود. مدیریت ساختار و حساب را می‌سازد، استاد کلاس را
+          جلو می‌برد، و هنرجو فقط مسیر، جلسه و پرونده خودش را مصرف می‌کند.
+        </p>
+        <div class="foot">
+          <span>اتود · نمای عملیاتی</span>
+          <span>۸</span>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

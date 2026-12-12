@@ -1,6 +1,7 @@
 "use client";
 
 import { WeekdayPicker } from "@/components/ui/weekday-picker";
+import { useI18n } from "@/i18n/I18nProvider";
 import { parseDays } from "@/lib/format";
 
 export function courseAllowedDays(course: {
@@ -20,7 +21,7 @@ export function AdminClassDaysField({
   value,
   onChange,
   disabled,
-  label = "این هنرجو کدام روز این کلاس است؟",
+  label,
 }: {
   allowedDays: string[];
   value: string[];
@@ -28,10 +29,17 @@ export function AdminClassDaysField({
   disabled?: boolean;
   label?: string;
 }) {
+  const { tx } = useI18n();
   if (allowedDays.length <= 1) return null;
   return (
     <div className="space-y-1.5">
-      <p className="text-[11px] text-slate-500">{label}</p>
+      <p className="text-[11px] text-slate-500">
+        {label ??
+          tx(
+            "این هنرجو کدام روز این کلاس است؟",
+            "Which day is this student in this class?",
+          )}
+      </p>
       <WeekdayPicker
         size="sm"
         options={allowedDays}

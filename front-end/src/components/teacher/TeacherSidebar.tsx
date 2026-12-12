@@ -6,6 +6,7 @@ import { LogOut } from "lucide-react";
 
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
 import { teacherSidebarItems } from "@/constants/teacher-nav";
+import { useI18n } from "@/i18n/I18nProvider";
 import { useStudioProfileQuery } from "@/lib/api/studio-queries";
 import { logoutWithApi } from "@/lib/auth";
 import { isNavActive, routes } from "@/lib/routes";
@@ -24,8 +25,9 @@ export function TeacherSidebar({
 }: TeacherSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { m } = useI18n();
   const profileQuery = useStudioProfileQuery();
-  const title = profileQuery.data?.title || "استاد";
+  const title = profileQuery.data?.title || m.teacher;
 
   const logout = () => {
     void logoutWithApi().then(() => {
@@ -39,13 +41,13 @@ export function TeacherSidebar({
         <EtudeLogo size={48} className="rounded-full bg-white p-0.5 shadow-sm" />
         <div className="min-w-0">
           <p className="font-display text-lg font-bold tracking-[0.2em]">ETUDE</p>
-          <p className="truncate text-xs text-white/65">پنل اساتید آکادمی اتود</p>
+          <p className="truncate text-xs text-white/65">{m.teacherTagline}</p>
         </div>
       </div>
 
       <nav className="flex-1 space-y-1 p-3">
         <p className="px-3 pb-2 pt-1 text-[11px] font-medium tracking-wide text-white/45">
-          استودیو
+          {m.studio}
         </p>
         {teacherSidebarItems.map((item) => {
           const Icon = item.icon;
@@ -53,7 +55,7 @@ export function TeacherSidebar({
 
           return (
             <Link
-              key={item.label}
+              key={item.href}
               href={item.href}
               onClick={onNavigate}
               className={cn(
@@ -70,7 +72,7 @@ export function TeacherSidebar({
                 )}
                 strokeWidth={1.75}
               />
-              <span>{item.label}</span>
+              <span>{m.nav[item.labelKey]}</span>
             </Link>
           );
         })}
@@ -96,7 +98,7 @@ export function TeacherSidebar({
           className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-white/80 transition-colors hover:bg-white/10 hover:text-white"
         >
           <LogOut className="size-4" strokeWidth={1.75} />
-          خروج
+          {m.logout}
         </button>
       </div>
     </aside>

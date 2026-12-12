@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
+import { useI18n } from "@/i18n/I18nProvider";
 import { AdminShell } from "@/components/admin/AdminShell";
 import {
   getAdminSession,
@@ -13,6 +14,7 @@ import {
 import { adminRoutes } from "@/lib/routes";
 
 export function AdminAuthGate({ children }: { children: React.ReactNode }) {
+  const { m, tx } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const [hydrated, setHydrated] = useState(false);
@@ -42,7 +44,7 @@ export function AdminAuthGate({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-dvh items-center justify-center bg-[#eef1f8]">
         <div className="flex flex-col items-center gap-3">
           <EtudeLogo size={72} />
-          <p className="text-sm text-slate-500">در حال بارگذاری…</p>
+          <p className="text-sm text-slate-500">{m.action.loading}</p>
         </div>
       </div>
     );
@@ -57,7 +59,9 @@ export function AdminAuthGate({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-dvh items-center justify-center bg-[#eef1f8]">
         <div className="flex flex-col items-center gap-3">
           <EtudeLogo size={72} />
-          <p className="text-sm text-slate-500">در حال انتقال به ورود…</p>
+          <p className="text-sm text-slate-500">
+            {tx("در حال انتقال به ورود…", "Taking you to sign in…")}
+          </p>
         </div>
       </div>
     );

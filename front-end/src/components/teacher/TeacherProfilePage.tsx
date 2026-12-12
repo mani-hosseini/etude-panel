@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useStudentSession } from "@/hooks/useStudentSession";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
 import { studioApi } from "@/lib/api/studio";
 import {
@@ -17,7 +18,7 @@ import {
   useStudioOverviewQuery,
   useStudioProfileQuery,
 } from "@/lib/api/studio-queries";
-import { toFa } from "@/lib/format";
+import { displayWeekday } from "@/lib/format";
 import { announceSaved } from "@/lib/save-feedback";
 
 export function TeacherProfilePage() {
@@ -25,6 +26,7 @@ export function TeacherProfilePage() {
   const profileQuery = useStudioProfileQuery();
   const overview = useStudioOverviewQuery();
   const queryClient = useQueryClient();
+  const { tx, digits, locale, m } = useI18n();
   const [form, setForm] = useState({
     title: "",
     instrument: "",
@@ -33,6 +35,7 @@ export function TeacherProfilePage() {
     phone: "",
   });
   const [saved, setSaved] = useState(false);
+  const savedLabel = tx("پروفایل ذخیره شد.", "Profile saved.");
 
   useEffect(() => {
     const profile = profileQuery.data;
@@ -50,7 +53,7 @@ export function TeacherProfilePage() {
     mutationFn: () => studioApi.updateProfile(form),
     onSuccess: async () => {
       setSaved(true);
-      announceSaved("پروفایل ذخیره شد.");
+      announceSaved(savedLabel);
       window.setTimeout(() => setSaved(false), 2200);
       await queryClient.invalidateQueries({ queryKey: studioKeys.profile });
       await queryClient.invalidateQueries({ queryKey: studioKeys.overview });
@@ -64,7 +67,11 @@ export function TeacherProfilePage() {
   if (profileQuery.isError || !profileQuery.data) {
     return (
       <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-700">
-        {audienceError(profileQuery.error, "پروفایل استاد در دسترس نیست.")}
+        {audienceError(
+          profileQuery.error,
+          tx("پروفایل استاد در دسترس نیست.", "The teacher profile is unavailable."),
+          locale,
+        )}
       </div>
     );
   }
@@ -72,32 +79,44 @@ export function TeacherProfilePage() {
   const profile = profileQuery.data;
   const classes = overview.data?.classes ?? [];
   const since = profile.since
-    ? new Date(profile.since).toLocaleDateString("fa-IR")
+    ? new Date(profile.since).toLocaleDateString(
+        locale === "en" ? "en-GB" : "fa-IR",
+      )
     : "—";
 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="حساب استاد"
-        title="پروفایل"
-        description="این اطلاعات روی سرور ذخیره می‌شود."
+        eyebrow={tx("حساب استاد", "Teacher account")}
+        title={m.nav.profile}
+        description={tx(
+          "این اطلاعات روی سرور ذخیره می‌شود.",
+          "This information is saved on the server.",
+        )}
       />
 
       <section className="overflow-hidden rounded-2xl border border-border bg-card">
         <div className="bg-navy px-5 py-8 text-white sm:px-7">
           <p className="text-[11px] tracking-wide text-brand-300">
-            {profile.title || "استاد"}
+            {profile.title || m.teacher}
           </p>
           <h3 className="mt-1 text-2xl font-semibold">{session.displayName}</h3>
           <p className="mt-2 max-w-xl text-sm leading-7 text-white/65">
-            {profile.bio || "معرفی هنوز ثبت نشده است."}
+            {profile.bio ||
+              tx("معرفی هنوز ثبت نشده است.", "No introduction has been saved yet.")}
           </p>
         </div>
         <dl className="grid gap-px bg-border sm:grid-cols-2">
-          <Row label="ساز" value={profile.instrument || "—"} />
-          <Row label="اتاق ثابت" value={profile.room || "—"} />
-          <Row label="شروع همکاری" value={toFa(since)} />
-          <Row label="تعداد هنرجو" value={toFa(profile.studentCount)} />
+          <Row label={tx("ساز", "Instrument")} value={profile.instrument || "—"} />
+          <Row label={tx("اتاق ثابت", "Home room")} value={profile.room || "—"} />
+          <Row
+            label={tx("شروع همکاری", "Started")}
+            value={locale === "en" ? since : digits(since)}
+          />
+          <Row
+            label={tx("تعداد هنرجو", "Students")}
+            value={digits(profile.studentCount)}
+          />
         </dl>
       </section>
 
@@ -108,9 +127,11 @@ export function TeacherProfilePage() {
           save.mutate();
         }}
       >
-        <h3 className="text-sm font-semibold text-navy">ویرایش پرونده</h3>
+        <h3 className="text-sm font-semibold text-navy">
+          {tx("ویرایش پرونده", "Edit record")}
+        </h3>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="عنوان">
+          <Field label={tx("عنوان", "Title")}>
             <Input
               value={form.title}
               onChange={(event) =>
@@ -118,7 +139,7 @@ export function TeacherProfilePage() {
               }
             />
           </Field>
-          <Field label="ساز">
+          <Field label={tx("ساز", "Instrument")}>
             <Input
               value={form.instrument}
               onChange={(event) =>
@@ -129,7 +150,7 @@ export function TeacherProfilePage() {
               }
             />
           </Field>
-          <Field label="اتاق">
+          <Field label={tx("اتاق", "Room")}>
             <Input
               value={form.room}
               onChange={(event) =>
@@ -137,8 +158,9 @@ export function TeacherProfilePage() {
               }
             />
           </Field>
-          <Field label="تلفن">
+          <Field label={tx("تلفن", "Phone")}>
             <Input
+              dir="ltr"
               value={form.phone}
               onChange={(event) =>
                 setForm((current) => ({ ...current, phone: event.target.value }))
@@ -146,7 +168,7 @@ export function TeacherProfilePage() {
             />
           </Field>
         </div>
-        <Field label="معرفی">
+        <Field label={tx("معرفی", "Introduction")}>
           <Textarea
             className="min-h-28"
             value={form.bio}
@@ -156,20 +178,24 @@ export function TeacherProfilePage() {
           />
         </Field>
         <Button type="submit" disabled={save.isPending}>
-          ذخیره پروفایل
+          {tx("ذخیره پروفایل", "Save profile")}
         </Button>
-        {saved ? (
-          <p className="text-xs text-success">پروفایل ذخیره شد.</p>
-        ) : null}
+        {saved ? <p className="text-xs text-success">{savedLabel}</p> : null}
         {save.isError ? (
           <p className="text-xs text-rose-600">
-            {audienceError(save.error, "ذخیره پروفایل انجام نشد.")}
+            {audienceError(
+              save.error,
+              tx("ذخیره پروفایل انجام نشد.", "The profile could not be saved."),
+              locale,
+            )}
           </p>
         ) : null}
       </form>
 
       <section className="rounded-2xl border border-border bg-card p-5">
-        <h3 className="text-sm font-semibold text-navy">روزهای تدریس</h3>
+        <h3 className="text-sm font-semibold text-navy">
+          {tx("روزهای تدریس", "Teaching days")}
+        </h3>
         <ul className="mt-3 space-y-2">
           {classes.map((item) => (
             <li
@@ -178,14 +204,17 @@ export function TeacherProfilePage() {
             >
               <span className="font-medium text-navy">{item.title}</span>
               <span className="text-xs text-muted-foreground">
-                {item.day} {toFa(item.start)}
-                {item.end ? `–${toFa(item.end)}` : ""}
+                {displayWeekday(item.day, locale)} {digits(item.start)}
+                {item.end ? `–${digits(item.end)}` : ""}
               </span>
             </li>
           ))}
           {classes.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
-              هنوز دوره‌ای به این استاد داده نشده است.
+              {tx(
+                "هنوز دوره‌ای به این استاد داده نشده است.",
+                "No course has been assigned to this teacher yet.",
+              )}
             </p>
           ) : null}
         </ul>

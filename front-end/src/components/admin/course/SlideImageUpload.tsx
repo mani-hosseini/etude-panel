@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RemoteImg } from "@/components/media/remote-img";
 import { adminApi } from "@/lib/api/admin-client";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
 import { resolveMediaUrl } from "@/lib/api/http";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,7 @@ export function SlideImageUpload({
   onImageIdChange,
   onImageHintChange,
 }: SlideImageUploadProps) {
+  const { tx, locale } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +45,9 @@ export function SlideImageUpload({
         onImageHintChange(file.name.replace(/\.[^.]+$/, ""));
       }
     } catch (err) {
-      setError(audienceError(err, "آپلود تصویر انجام نشد."));
+      setError(
+        audienceError(err, tx("آپلود تصویر انجام نشد.", "Couldn’t upload the image."), locale),
+      );
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -53,9 +57,9 @@ export function SlideImageUpload({
   return (
     <div className={cn("space-y-3", disabled && "select-none")}>
       <div className="space-y-1.5">
-        <Label>تصویر اسلاید</Label>
+        <Label>{tx("تصویر اسلاید", "Slide image")}</Label>
         <p className="text-xs text-slate-500">
-          JPG / PNG / WEBP — حداکثر ۵ مگابایت.
+          {tx("JPG / PNG / WEBP — حداکثر ۵ مگابایت.", "JPG / PNG / WEBP — 5 MB maximum.")}
         </p>
       </div>
 
@@ -64,13 +68,13 @@ export function SlideImageUpload({
           {previewUrl ? (
             <RemoteImg
               src={previewUrl}
-              alt={imageHint || "پیش‌نمایش"}
+              alt={imageHint || tx("پیش‌نمایش", "Preview")}
               className="size-full object-contain"
               fallback={
                 <div className="flex size-full flex-col items-center justify-center gap-1 px-2 text-center">
                   <ImagePlus className="size-6 text-slate-300" />
                   <span className="text-[10px] leading-4 text-slate-400">
-                    فایل نیست؛ دوباره آپلود کنید
+                    {tx("فایل نیست؛ دوباره آپلود کنید", "File missing. Upload it again.")}
                   </span>
                 </div>
               }
@@ -102,7 +106,9 @@ export function SlideImageUpload({
               ) : (
                 <ImagePlus className="size-4" />
               )}
-              {previewUrl ? "تعویض تصویر" : "انتخاب و آپلود"}
+              {previewUrl
+                ? tx("تعویض تصویر", "Replace image")
+                : tx("انتخاب و آپلود", "Choose and upload")}
             </Button>
             {imageId ? (
               <Button
@@ -113,7 +119,7 @@ export function SlideImageUpload({
                 onClick={() => onImageIdChange("")}
               >
                 <Trash2 className="size-4" />
-                حذف تصویر
+                {tx("حذف تصویر", "Remove image")}
               </Button>
             ) : null}
           </div>
@@ -124,20 +130,24 @@ export function SlideImageUpload({
               {imageId}
             </p>
           ) : (
-            <p className="text-xs text-slate-400">هنوز تصویری انتخاب نشده.</p>
+            <p className="text-xs text-slate-400">
+              {tx("هنوز تصویری انتخاب نشده.", "No image selected yet.")}
+            </p>
           )}
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="slide-image-hint">توضیح تصویر (اختیاری)</Label>
+        <Label htmlFor="slide-image-hint">
+          {tx("توضیح تصویر (اختیاری)", "Image description (optional)")}
+        </Label>
         <input
           id="slide-image-hint"
           disabled={disabled}
           className="flex h-10 w-full rounded-xl border border-input bg-white px-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
           value={imageHint}
           onChange={(e) => onImageHintChange(e.target.value)}
-          placeholder="مثلاً: حامل پنج‌خطی خالی"
+          placeholder={tx("مثلاً: حامل پنج‌خطی خالی", "e.g. empty five-line staff")}
         />
       </div>
     </div>

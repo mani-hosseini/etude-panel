@@ -1,6 +1,7 @@
 import {
   classWasHeld,
   courseUnlocksByClassHeld,
+  rollMark,
   previousSessionForReview,
   studentFacingSessionStatus,
 } from './session-unlock';
@@ -17,9 +18,20 @@ describe('session unlock', () => {
       }),
     ).toBe(false);
     expect(classWasHeld('PRESENT')).toBe(true);
+    expect(classWasHeld('OFFLINE')).toBe(true);
+    expect(classWasHeld('offline')).toBe(true);
     expect(classWasHeld('absent')).toBe(false);
     expect(studentFacingSessionStatus('present')).toBe('available');
     expect(studentFacingSessionStatus(null)).toBe('locked');
+    expect(rollMark(null)).toBe('open');
+    expect(rollMark(undefined)).toBe('open');
+    expect(rollMark('')).toBe('open');
+    expect(rollMark('PRESENT')).toBe('held');
+    expect(rollMark('present')).toBe('held');
+    expect(rollMark('offline')).toBe('held');
+    expect(rollMark('LATE')).toBe('held');
+    expect(rollMark('absent')).toBe('missed');
+    expect(rollMark('ABSENT')).toBe('missed');
   });
 
   it('grades previous-session homework and wraps the last session onto the next term', () => {

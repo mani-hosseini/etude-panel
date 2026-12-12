@@ -6,6 +6,8 @@ import { AttachmentGallery } from "@/components/panel/session/AttachmentGallery"
 import { ExerciseGallery } from "@/components/panel/session/ExerciseGallery";
 import { SlideDeck } from "@/components/slides/SlideDeck";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useI18n } from "@/i18n/I18nProvider";
+import { audienceError } from "@/lib/api/errors";
 import {
   queryErrorMessage,
   useAssignmentsQuery,
@@ -15,7 +17,7 @@ import {
   useSessionsQuery,
   useSessionSlidesQuery,
 } from "@/lib/api/queries";
-import { toFa } from "@/lib/format";
+import { presentText } from "@/lib/format";
 import {
   classDateLabel,
   sessionEnteredDate,
@@ -41,6 +43,7 @@ export function SessionPlayView({
   sessionId,
   courseId,
 }: SessionPlayViewProps) {
+  const { tx, locale, fill } = useI18n();
   const searchParams = useSearchParams();
   const view = parsePlayView(searchParams.get("view"));
   const selectedTerm = parseTerm(searchParams.get("term"));
@@ -89,7 +92,14 @@ export function SessionPlayView({
     if (message.includes("یافت نشد")) notFound();
     return (
       <div className="flex h-dvh items-center justify-center bg-[#01040a] px-6 text-center text-sm text-white/80">
-        {message}
+        {audienceError(
+          sessionQuery.error,
+          tx(
+            "الان امکان انجام این کار نیست. کمی بعد دوباره تلاش کنید.",
+            "This can’t be done right now. Try again in a moment.",
+          ),
+          locale,
+        )}
       </div>
     );
   }
@@ -115,10 +125,15 @@ export function SessionPlayView({
     sessionEnteredDate(sessionWork, sessionQuery.data.homeworkTitle) ||
     storedDateLabel(sessionQuery.data.heldOn) ||
     storedDateLabel(sessionQuery.data.registeredOn);
+  const rawLabel =
+    sessionQuery.data.sessionDate || classDateLabel(sessionQuery.data.heldOn);
   const sessionLabel = enteredDate
-    ? `تکالیف در ${enteredDate} ثبت شده`
-    : sessionQuery.data.sessionDate ||
-      classDateLabel(sessionQuery.data.heldOn);
+    ? fill(tx("تکالیف در {date} ثبت شده", "Assignments recorded on {date}"), {
+        date: presentText(enteredDate, locale),
+      })
+    : rawLabel === "تاریخ ثبت نشده"
+      ? tx("تاریخ ثبت نشده", "Date not recorded")
+      : presentText(rawLabel, locale);
   const backHref = resolvedCourseId
     ? routes.courseSession(
         resolvedCourseId,

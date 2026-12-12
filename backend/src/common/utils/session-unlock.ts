@@ -14,8 +14,22 @@ export function classWasHeld(
 ) {
   const value = String(attendance ?? '').toUpperCase();
   return (
-    value === AttendanceStatus.PRESENT || value === AttendanceStatus.LATE
+    value === AttendanceStatus.PRESENT ||
+    value === AttendanceStatus.LATE ||
+    value === AttendanceStatus.OFFLINE
   );
+}
+
+/** Teacher roll color: held is green, missed is red, open is unmarked. */
+export type RollMark = 'open' | 'held' | 'missed';
+
+export function rollMark(
+  attendance?: AttendanceStatus | string | null,
+): RollMark {
+  if (attendance == null || String(attendance).trim() === '') return 'open';
+  if (String(attendance).toLowerCase() === 'absent') return 'missed';
+  if (classWasHeld(attendance)) return 'held';
+  return 'open';
 }
 
 export function studentFacingSessionStatus(

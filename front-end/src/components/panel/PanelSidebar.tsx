@@ -6,9 +6,8 @@ import { LogOut } from "lucide-react";
 
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
 import { StudentLevelBadge } from "@/components/ui/student-level-badge";
-import { copy } from "@/constants/copy";
 import { panelNavItems } from "@/constants/panel-nav";
-import { toFa } from "@/lib/format";
+import { useI18n } from "@/i18n/I18nProvider";
 import { useDashboardQuery, useSupportTicketsQuery } from "@/lib/api/queries";
 import { unreadStudentTickets } from "@/lib/support-tickets";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -30,6 +29,7 @@ export function PanelSidebar({
 }: PanelSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { m, digits } = useI18n();
   const dashboard = useDashboardQuery();
   const unreadSupport = unreadStudentTickets(
     useSupportTicketsQuery().data ?? [],
@@ -54,15 +54,15 @@ export function PanelSidebar({
         />
         <div className="min-w-0">
           <p className="font-display text-lg font-bold tracking-[0.2em]">
-            {copy.brand}
+            {m.brand}
           </p>
-          <p className="truncate text-xs text-white/65">{copy.tagline}</p>
+          <p className="truncate text-xs text-white/65">{m.tagline}</p>
         </div>
       </div>
 
       <nav className="flex-1 space-y-1 p-3">
         <p className="px-3 pb-2 pt-1 text-[11px] font-medium tracking-wide text-white/45">
-          منوی اصلی
+          {m.mainMenu}
         </p>
         {panelNavItems.map((item) => {
           const Icon = item.icon;
@@ -87,7 +87,7 @@ export function PanelSidebar({
                 )}
                 strokeWidth={1.75}
               />
-              <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              <span className="min-w-0 flex-1 truncate">{m.nav[item.labelKey]}</span>
               {item.href === routes.support && unreadSupport > 0 ? (
                 <span
                   className={cn(
@@ -97,7 +97,7 @@ export function PanelSidebar({
                       : "bg-white/15 text-white",
                   )}
                 >
-                  {toFa(unreadSupport)}
+                  {digits(unreadSupport)}
                 </span>
               ) : null}
             </Link>
@@ -123,7 +123,7 @@ export function PanelSidebar({
               />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] text-slate-500">هنرجو</p>
+              <p className="text-[11px] text-slate-500">{m.student}</p>
               <p className="mt-0.5 truncate text-sm font-semibold text-navy">
                 {studentName}
               </p>
@@ -137,7 +137,7 @@ export function PanelSidebar({
           className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-white/80 transition-colors hover:bg-white/10 hover:text-white"
         >
           <LogOut className="size-4" strokeWidth={1.75} />
-          {copy.nav.logout}
+          {m.logout}
         </button>
       </div>
     </aside>

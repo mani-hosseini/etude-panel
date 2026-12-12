@@ -14,6 +14,8 @@ import {
 } from "@/components/panel/session/SessionWorkspace";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TermPills } from "@/components/ui/term-pills";
+import { useI18n } from "@/i18n/I18nProvider";
+import { audienceError } from "@/lib/api/errors";
 import {
   queryErrorMessage,
   useAssignmentsQuery,
@@ -24,7 +26,7 @@ import {
   useSessionsQuery,
   useSessionSlidesQuery,
 } from "@/lib/api/queries";
-import { executionScoreLabel, toFa } from "@/lib/format";
+import { displayStoredText, executionScoreLabel, presentText } from "@/lib/format";
 import {
   assignmentsRegisteredPhrase,
   classDateLabel,
@@ -37,6 +39,8 @@ import { decodeCourseParam } from "@/lib/slug";
 import { homeworkForStudentSession, isSessionOpen } from "@/lib/session-access";
 import { toDeckSlides } from "@/lib/slides";
 import { parseTerm } from "@/lib/term";
+
+const OPEN_LATER = "محتوای این جلسه پس از برگزاری کلاس فعال می‌شود.";
 
 function parseWorkspaceView(value: string | null): SessionWorkspaceView {
   if (value === "attachments" || value === "exercises") return value;
@@ -55,6 +59,7 @@ export function SessionDetailPage({
   sessionId: string;
   courseId?: string;
 }) {
+  const { tx, digits, locale, fill } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryCourseId = decodeCourseParam(searchParams.get("courseId"));
@@ -154,7 +159,14 @@ export function SessionDetailPage({
     if (message.includes("یافت نشد")) notFound();
     return (
       <div className="surface-panel p-8 text-center text-sm text-destructive">
-        {message}
+        {audienceError(
+          sessionQuery.error,
+          tx(
+            "الان امکان انجام این کار نیست. کمی بعد دوباره تلاش کنید.",
+            "This can’t be done right now. Try again in a moment.",
+          ),
+          locale,
+        )}
       </div>
     );
   }
@@ -173,7 +185,7 @@ export function SessionDetailPage({
     slidesQuery.data?.courseTitle ??
     session.courseTitle ??
     course?.title ??
-    "دوره";
+    tx("دوره", "Course");
   const sessions = sessionsQuery.data?.sessions ?? [];
   const term =
     selectedTerm ??
@@ -190,9 +202,15 @@ export function SessionDetailPage({
     sessionEnteredDate(sessionWork, session.homeworkTitle) ||
     storedDateLabel(session.heldOn) ||
     storedDateLabel(session.registeredOn);
+  const recordedOn = (date: string) =>
+    fill(tx("تکالیف در {date} ثبت شده", "Assignments recorded on {date}"), {
+      date: presentText(date, locale),
+    });
+  const sharedPhrase = assignmentsRegisteredPhrase(sharedRegisteredOn(sessionWork));
+  const sharedDate = sharedPhrase?.match(/^تکالیف در (.+) ثبت شده$/)?.[1];
   const registeredPhrase =
-    (enteredDate ? `تکالیف در ${enteredDate} ثبت شده` : null) ??
-    assignmentsRegisteredPhrase(sharedRegisteredOn(sessionWork));
+    (enteredDate ? recordedOn(enteredDate) : null) ??
+    (sharedDate ? recordedOn(sharedDate) : sharedPhrase);
   const sessionLabel =
     registeredPhrase ||
     session.sessionDate ||
@@ -237,8 +255,8 @@ export function SessionDetailPage({
             }
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand"
           >
-            <ArrowRight className="size-3.5" />
-            همه جلسات
+            <ArrowRight className="size-3.5 ltr:rotate-180" />
+            {tx("همه جلسات", "All sessions")}
           </Link>
           {pager}
         </div>
@@ -247,8 +265,11 @@ export function SessionDetailPage({
           title={session.title || sessionLabel}
           description={
             absent
-              ? "شما در این جلسه غایب بودید."
-              : "محتوای این جلسه هنوز فعال نشده است."
+              ? tx("شما در این جلسه غایب بودید.", "You were absent from this session.")
+              : tx(
+                  "محتوای این جلسه هنوز فعال نشده است.",
+                  "This session’s content is not active yet.",
+                )
           }
         />
         <div
@@ -260,8 +281,14 @@ export function SessionDetailPage({
         >
           <p className={absent ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
             {absent
-              ? "شما در این جلسه غایب بودید و تکلیفی برایتان ثبت نشده است."
-              : "این جلسه پس از برگزاری کلاس در پنل قرار می‌گیرد."}
+              ? tx(
+                  "شما در این جلسه غایب بودید و تکلیفی برایتان ثبت نشده است.",
+                  "You were absent from this session, and no exercise was recorded for you.",
+                )
+              : tx(
+                  "این جلسه پس از برگزاری کلاس در پنل قرار می‌گیرد.",
+                  "This session is added to the panel after class.",
+                )}
           </p>
         </div>
       </div>
@@ -284,8 +311,8 @@ export function SessionDetailPage({
               }
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand"
             >
-              <ArrowRight className="size-3.5" />
-              همه جلسات
+              <ArrowRight className="size-3.5 ltr:rotate-180" />
+              {tx("همه جلسات", "All sessions")}
             </Link>
             {pager}
           </div>
@@ -307,26 +334,60 @@ export function SessionDetailPage({
             />
           ) : null}
           <PageHeader
-            eyebrow={`${courseTitle} · ترم ${toFa(term ?? 1)} · ${sessionLabel}`}
-            title={session.title}
+            eyebrow={fill(
+              tx("{course} · ترم {term} · {when}", "{course} · Term {term} · {when}"),
+              {
+                course: displayStoredText(courseTitle, locale),
+                term: digits(term ?? 1),
+                when: sessionLabel,
+              },
+            )}
+            title={displayStoredText(session.title, locale)}
             description={
               session.attendanceStatus === "absent"
                 ? session.sessionDate || storedDateLabel(session.heldOn)
-                  ? `در ${session.sessionDate || storedDateLabel(session.heldOn)} کلاس تشکیل نشد.`
-                  : "شما در این جلسه غایب بودید."
-                : session.summary ===
-                    "محتوای این جلسه پس از برگزاری کلاس فعال می‌شود."
+                  ? fill(
+                      tx(
+                        "در {date} کلاس تشکیل نشد.",
+                        "Class was not held on {date}.",
+                      ),
+                      {
+                        date: presentText(
+                          session.sessionDate || storedDateLabel(session.heldOn),
+                          locale,
+                        ),
+                      },
+                    )
+                  : tx("شما در این جلسه غایب بودید.", "You were absent from this session.")
+                : session.summary === OPEN_LATER
                   ? session.homeworkTitle
-                    ? `تکلیف این جلسه: ${session.homeworkTitle}`
-                    : "این جلسه برگزار شده است."
-                  : session.summary
+                    ? fill(
+                        tx("تکلیف این جلسه: {title}", "This session’s exercise: {title}"),
+                        { title: displayStoredText(session.homeworkTitle, locale) },
+                      )
+                    : tx("این جلسه برگزار شده است.", "This session was held.")
+                  : displayStoredText(session.summary, locale)
             }
           />
           {session.attendanceStatus === "absent" ? (
             <div className="mt-4 rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm leading-7 text-destructive">
               {session.sessionDate || storedDateLabel(session.heldOn)
-                ? `در ${session.sessionDate || storedDateLabel(session.heldOn)} کلاس تشکیل نشد و تکلیفی برایتان ثبت نشده است.`
-                : "شما در این جلسه غایب بودید و تکلیفی برایتان ثبت نشده است."}
+                ? fill(
+                    tx(
+                      "در {date} کلاس تشکیل نشد و تکلیفی برایتان ثبت نشده است.",
+                      "Class was not held on {date}, and no exercise was recorded for you.",
+                    ),
+                    {
+                      date: presentText(
+                        session.sessionDate || storedDateLabel(session.heldOn),
+                        locale,
+                      ),
+                    },
+                  )
+                : tx(
+                    "شما در این جلسه غایب بودید و تکلیفی برایتان ثبت نشده است.",
+                    "You were absent from this session, and no exercise was recorded for you.",
+                  )}
             </div>
           ) : null}
         </div>
@@ -341,7 +402,7 @@ export function SessionDetailPage({
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-navy px-4 py-3 text-sm font-semibold text-white shadow-lift transition hover:bg-navy-soft"
           >
             <Maximize2 className="size-4" />
-            پخش تمام‌صفحه
+            {tx("پخش تمام‌صفحه", "Play fullscreen")}
           </Link>
         ) : null}
       </div>
@@ -350,36 +411,46 @@ export function SessionDetailPage({
           items={[
             {
               id: "teacher",
-              label: "مدرس",
+              label: tx("مدرس", "Teacher"),
               value: course?.teacherShort || "—",
               icon: UserRound,
             },
             {
               id: "slides",
-              label: "تعداد اسلاید",
-              value: toFa(slides.length),
+              label: tx("تعداد اسلاید", "Slides"),
+              value: digits(slides.length),
               icon: Presentation,
               active: workspaceView === "slides",
               onSelect: () => selectView("slides"),
             },
             {
               id: "attachments",
-              label: "فایل و عکس‌های پیوست",
+              label: tx("فایل و عکس‌های پیوست", "Files and photos"),
               value:
                 attachments.length > 0
-                  ? `${toFa(attachments.length)} فایل`
-                  : "بدون فایل",
+                  ? fill(
+                      attachments.length === 1
+                        ? tx("{count} فایل", "{count} file")
+                        : tx("{count} فایل", "{count} files"),
+                      { count: digits(attachments.length) },
+                    )
+                  : tx("بدون فایل", "No files"),
               icon: Images,
               active: workspaceView === "attachments",
               onSelect: () => selectView("attachments"),
             },
             {
               id: "exercises",
-              label: "تمارین",
+              label: tx("تمارین", "Exercises"),
               value:
                 exercises.length > 0
-                  ? `${toFa(exercises.length)} تمرین`
-                  : "بدون تمرین",
+                  ? fill(
+                      exercises.length === 1
+                        ? tx("{count} تمرین", "{count} exercise")
+                        : tx("{count} تمرین", "{count} exercises"),
+                      { count: digits(exercises.length) },
+                    )
+                  : tx("بدون تمرین", "No exercises"),
               icon: NotebookPen,
               active: workspaceView === "exercises",
               onSelect: () => selectView("exercises"),
@@ -432,18 +503,20 @@ export function SessionDetailPage({
               className="rounded-2xl border border-border bg-card p-4"
             >
               <div className="flex items-start justify-between gap-3">
-                <p className="text-sm font-medium text-navy">{item.title}</p>
+                <p className="text-sm font-medium text-navy">
+                  {displayStoredText(item.title, locale)}
+                </p>
                 <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
-                  {item.category}
+                  {displayStoredText(item.category, locale)}
                 </span>
               </div>
               {item.source || item.note ? (
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {item.source || item.note}
+                  {displayStoredText(item.source || item.note, locale)}
                 </p>
               ) : null}
               <p className="mt-3 font-sans text-sm tabular-nums text-navy">
-                {executionScoreLabel(item.score)}
+                {executionScoreLabel(item.score, locale)}
               </p>
             </article>
           ))}

@@ -8,7 +8,10 @@ import { z } from "zod";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n/I18nProvider";
+import type { Messages } from "@/i18n/messages";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -17,20 +20,23 @@ import {
 } from "@/lib/auth/admin-auth";
 import { adminRoutes } from "@/lib/routes";
 
-const schema = z.object({
-  email: z.string().trim().email("ایمیل معتبر وارد کنید."),
-  password: z.string().min(8, "رمز عبور حداقل ۸ کاراکتر باشد."),
-});
+function adminLoginSchema(copy: Messages["adminLogin"]) {
+  return z.object({
+    email: z.string().trim().email(copy.emailInvalid),
+    password: z.string().min(8, copy.passwordMin),
+  });
+}
 
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.infer<ReturnType<typeof adminLoginSchema>>;
 
 export function AdminLoginForm() {
   const router = useRouter();
+  const { m } = useI18n();
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(adminLoginSchema(m.adminLogin)),
     defaultValues: { email: "", password: "" },
   });
 
@@ -51,7 +57,10 @@ export function AdminLoginForm() {
   });
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-[#eef1f8] px-4 py-10">
+    <div className="relative flex min-h-dvh items-center justify-center bg-[#eef1f8] px-4 py-10">
+      <div className="absolute end-4 top-4">
+        <LanguageSwitcher />
+      </div>
       <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_80px_-40px_rgba(15,23,42,0.35)]">
         <div className="h-1.5 bg-brand" />
         <div className="space-y-6 p-6 sm:p-8">
@@ -61,16 +70,16 @@ export function AdminLoginForm() {
               ETUDE
             </p>
             <h1 className="mt-2 text-xl font-bold text-slate-900">
-              ورود مدیر سیستم
+              {m.adminLogin.title}
             </h1>
             <p className="mt-1 text-sm text-slate-500">
-              کنترل‌پنل مدیریت محتوا و کاربران
+              {m.adminLogin.subtitle}
             </p>
           </div>
 
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="admin-email">ایمیل</Label>
+              <Label htmlFor="admin-email">{m.adminLogin.email}</Label>
               <Input
                 id="admin-email"
                 type="email"
@@ -88,7 +97,7 @@ export function AdminLoginForm() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="admin-password">رمز عبور</Label>
+              <Label htmlFor="admin-password">{m.adminLogin.password}</Label>
               <div className="relative">
                 <Input
                   id="admin-password"
@@ -100,9 +109,11 @@ export function AdminLoginForm() {
                 />
                 <button
                   type="button"
-                  className="absolute inset-y-0 left-2 inline-flex items-center text-slate-400"
+                  className="absolute inset-y-0 end-2 inline-flex items-center text-slate-400"
                   onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? "مخفی کردن رمز" : "نمایش رمز"}
+                  aria-label={
+                    showPassword ? m.adminLogin.hidePassword : m.adminLogin.showPassword
+                  }
                 >
                   {showPassword ? (
                     <EyeOff className="size-4" />
@@ -132,10 +143,10 @@ export function AdminLoginForm() {
               {form.formState.isSubmitting ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  در حال ورود…
+                  {m.adminLogin.submitting}
                 </>
               ) : (
-                "ورود به پنل ادمین"
+                m.adminLogin.submit
               )}
             </Button>
           </form>

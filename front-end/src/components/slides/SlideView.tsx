@@ -11,8 +11,10 @@ import {
   SlideShell,
   Title,
 } from "@/components/slides/SlidePrimitives";
+import { useI18n } from "@/i18n/I18nProvider";
 import type { Slide, Term } from "@/lib/session-1-slides";
 import { resolveMediaUrl } from "@/lib/api/http";
+import { displayStoredText } from "@/lib/format";
 
 const logo = "/etude-logo.png";
 
@@ -73,6 +75,7 @@ function slideImageSrc(slideId: string): string | null {
 }
 
 function BulletList({ items }: { items: string[] }) {
+  const { locale } = useI18n();
   const twoCol = items.length >= 5;
   return (
     <ul
@@ -85,7 +88,9 @@ function BulletList({ items }: { items: string[] }) {
       {items.map((item) => (
         <li key={item} className="flex gap-2">
           <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#0056d2]" />
-          <span className="min-w-0 wrap-break-word">{item}</span>
+          <span className="min-w-0 wrap-break-word">
+            {displayStoredText(item, locale)}
+          </span>
         </li>
       ))}
     </ul>
@@ -93,6 +98,7 @@ function BulletList({ items }: { items: string[] }) {
 }
 
 function TermChips({ terms }: { terms: Term[] }) {
+  const { locale } = useI18n();
   const twoCol = terms.length >= 4;
   return (
     <div
@@ -108,8 +114,12 @@ function TermChips({ terms }: { terms: Term[] }) {
           <span className="font-display font-semibold text-blue-200">
             {t.en}
           </span>
-          <span className="mx-1 text-white/20">·</span>
-          <span className="text-white">{t.fa}</span>
+          {locale === "fa" ? (
+            <>
+              <span className="mx-1 text-white/20">·</span>
+              <span className="text-white">{t.fa}</span>
+            </>
+          ) : null}
         </div>
       ))}
     </div>
@@ -125,6 +135,7 @@ function SectionLabel({ children }: { children: string }) {
 }
 
 function LargeImage({ slideId, hint }: { slideId: string; hint: string }) {
+  const { tx } = useI18n();
   const src = slideImageSrc(slideId);
   const [failed, setFailed] = useState(false);
 
@@ -136,7 +147,7 @@ function LargeImage({ slideId, hint }: { slideId: string; hint: string }) {
     return (
       <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#0056d2]/40 bg-[#0056d2]/[0.07] px-4 py-6 text-center">
         <div className="font-display text-[13px] font-bold text-[#9bc2ff]">
-          جای عکس
+          {tx("جای عکس", "Photo placeholder")}
         </div>
         <p className="max-w-[48ch] text-[clamp(0.85rem,1.2vw,1rem)] leading-relaxed text-[#8ba0c0]">
           {hint}
@@ -160,6 +171,8 @@ function LargeImage({ slideId, hint }: { slideId: string; hint: string }) {
 }
 
 function CoverSlide({ slide }: { slide: Slide }) {
+  const { locale, tx } = useI18n();
+  const show = (value: string | null | undefined) => displayStoredText(value, locale);
   return (
     <SlideShell className="items-center justify-center px-2">
       <div className="mx-auto flex max-w-[520px] flex-col items-center text-center">
@@ -169,7 +182,7 @@ function CoverSlide({ slide }: { slide: Slide }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={logo}
-              alt="لوگوی آکادمی تخصصی پیانو اتود"
+              alt={tx("لوگوی آکادمی تخصصی پیانو اتود", "Etude Piano Academy logo")}
               className="relative size-12 rounded-full object-cover ring-1 ring-[#0056d2]/55 sm:size-14"
             />
           </div>
@@ -179,12 +192,12 @@ function CoverSlide({ slide }: { slide: Slide }) {
             as="h1"
             className="mb-1.5! max-w-[28ch] !text-[clamp(1.05rem,2.4vw,1.55rem)]"
           >
-            {slide.title}
+            {show(slide.title)}
           </Title>
         </Anim>
         <Anim>
           <p className="mx-auto max-w-[40ch] text-[clamp(0.82rem,1.2vw,0.95rem)] leading-[1.7] text-white/90">
-            {slide.body}
+            {show(slide.body)}
           </p>
         </Anim>
       </div>
@@ -199,38 +212,40 @@ function LessonSlide({
   slide: Slide;
   sessionLabel: string;
 }) {
+  const { locale, tx } = useI18n();
+  const show = (value: string | null | undefined) => displayStoredText(value, locale);
   return (
     <SlideShell wide className="gap-1.5">
-      <Chapter n={slide.chapter} label={sessionLabel} />
-      <Title>{slide.title}</Title>
+      <Chapter n={slide.chapter} label={show(sessionLabel)} />
+      <Title>{show(slide.title)}</Title>
 
       <Anim className="shrink-0">
         <div className="rounded-xl border border-[#0056d2]/20 bg-[#0056d2]/10 px-3 py-1.5">
           <span className="font-sans text-[10px] font-bold text-[#9bc2ff] sm:text-[11px]">
-            هدف ·{" "}
+            {tx("هدف", "Goal")} ·{" "}
           </span>
           <span className="font-sans text-[clamp(0.78rem,1.15vw,0.92rem)] leading-relaxed text-white">
-            {slide.goal}
+            {show(slide.goal)}
           </span>
         </div>
       </Anim>
 
       <Anim className="min-h-0 shrink">
         <p className="line-clamp-3 text-[clamp(0.82rem,1.25vw,0.98rem)] leading-[1.65] text-white/95 sm:line-clamp-4">
-          {slide.body}
+          {show(slide.body)}
         </p>
       </Anim>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2 sm:items-start">
         <Anim className="min-h-0">
           <Panel className="p-2.5! sm:p-3!" strong>
-            <SectionLabel>نکات کلیدی</SectionLabel>
+            <SectionLabel>{tx("نکات کلیدی", "Key points")}</SectionLabel>
             <BulletList items={slide.bullets} />
           </Panel>
         </Anim>
         <Anim className="min-h-0">
           <Panel className="p-2.5! sm:p-3!" strong>
-            <SectionLabel>اصطلاحات</SectionLabel>
+            <SectionLabel>{tx("اصطلاحات", "Terms")}</SectionLabel>
             <TermChips terms={slide.terms} />
           </Panel>
         </Anim>
@@ -239,9 +254,9 @@ function LessonSlide({
       {slide.funFact ? (
         <Meta>
           <span className="font-sans font-semibold text-[#9bc2ff]">
-            آیا می‌دانستید؟{" "}
+            {tx("آیا می‌دانستید؟", "Did you know?")}{" "}
           </span>
-          {slide.funFact}
+          {show(slide.funFact)}
         </Meta>
       ) : null}
     </SlideShell>
@@ -249,14 +264,17 @@ function LessonSlide({
 }
 
 function VisualSlide({ slide }: { slide: Slide }) {
-  // فقط اسلاید تصویری عکس نشان می‌دهد — از imageId آپلودشده یا شناسه استاتیک
+  const { locale } = useI18n();
   const imageKey = slide.imageId?.trim() || slide.id;
   return (
     <SlideShell wide className="pb-0!">
       <Anim className="flex h-full min-h-0 w-full flex-1">
         <LargeImage
           slideId={imageKey}
-          hint={slide.imageHint ?? slide.title ?? slide.body}
+          hint={displayStoredText(
+            slide.imageHint ?? slide.title ?? slide.body,
+            locale,
+          )}
         />
       </Anim>
     </SlideShell>
@@ -270,11 +288,18 @@ function OutroSlide({
   slide: Slide;
   sessionLabel: string;
 }) {
+  const { locale, tx, fill } = useI18n();
+  const show = (value: string | null | undefined) => displayStoredText(value, locale);
   return (
     <SlideShell className="gap-1.5">
-      <Chapter n={slide.chapter} label={`پایان ${sessionLabel}`} />
-      <Title>{slide.title}</Title>
-      <Body className="mb-1! max-w-[78ch]! line-clamp-3">{slide.body}</Body>
+      <Chapter
+        n={slide.chapter}
+        label={fill(tx("پایان {session}", "End of {session}"), {
+          session: show(sessionLabel),
+        })}
+      />
+      <Title>{show(slide.title)}</Title>
+      <Body className="mb-1! max-w-[78ch]! line-clamp-3">{show(slide.body)}</Body>
 
       <Anim className="min-h-0 flex-1">
         <div className="grid h-full gap-1.5 sm:grid-cols-2">
@@ -283,7 +308,7 @@ function OutroSlide({
               key={b}
               className="rounded-xl border border-white/95 bg-white/4 px-3 py-2 text-[clamp(0.8rem,1.15vw,0.95rem)] text-white"
             >
-              {b}
+              {show(b)}
             </div>
           ))}
         </div>
@@ -296,29 +321,29 @@ function OutroSlide({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={logo}
-              alt="اتود"
+              alt="ETUDE"
               className="size-9 rounded-full object-cover"
             />
             <div>
               <div className="font-display text-[12px] font-bold text-white sm:text-[13px]">
-                آکادمی تخصصی پیانو اتود
+                {tx("آکادمی تخصصی پیانو اتود", "Etude Piano Academy")}
               </div>
               <div className="text-[10px] text-white/70">
-                Masterclass · {sessionLabel}
+                Masterclass · {show(sessionLabel)}
               </div>
             </div>
           </div>
         </div>
       </Anim>
 
-      {slide.funFact ? <Meta>{slide.funFact}</Meta> : null}
+      {slide.funFact ? <Meta>{show(slide.funFact)}</Meta> : null}
     </SlideShell>
   );
 }
 
 export function SlideView({
   slide,
-  sessionLabel = "جلسهٔ اول",
+  sessionLabel = "Session 1",
 }: {
   slide: Slide;
   sessionLabel?: string;

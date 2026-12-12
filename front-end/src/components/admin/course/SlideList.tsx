@@ -12,15 +12,19 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { AdminSlide, SlideKind } from "@/lib/api/admin-client";
-import { toFa } from "@/lib/format";
+import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 
-const kindLabel: Record<SlideKind, string> = {
-  COVER: "جلد",
-  LESSON: "درس",
-  VISUAL: "تصویری",
-  OUTRO: "پایانی",
-};
+function kindLabel(kind: SlideKind, tx: (fa: string, en: string) => string) {
+  const labels: Record<SlideKind, [string, string]> = {
+    COVER: ["جلد", "Cover"],
+    LESSON: ["درس", "Lesson"],
+    VISUAL: ["تصویری", "Visual"],
+    OUTRO: ["پایانی", "Closing"],
+  };
+  const pair = labels[kind];
+  return tx(pair[0], pair[1]);
+}
 
 type SlideListProps = {
   slides: AdminSlide[];
@@ -53,6 +57,7 @@ export function SlideList({
   onSave,
   onCloseEditor,
 }: SlideListProps) {
+  const { tx, digits, m, fill } = useI18n();
   const editorRef = useRef<HTMLDivElement>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
@@ -71,7 +76,7 @@ export function SlideList({
   if (slides.length === 0 && !creating) {
     return (
       <Card className="rounded-2xl border-slate-200 p-10 text-center text-sm text-slate-500 shadow-sm">
-        هنوز اسلایدی برای این جلسه نیست.
+        {tx("هنوز اسلایدی برای این جلسه نیست.", "This session has no slides yet.")}
       </Card>
     );
   }
@@ -101,7 +106,7 @@ export function SlideList({
   };
 
   return (
-    <div dir="rtl" className="space-y-3 text-right">
+    <div className="space-y-3 text-start">
       {creating ? (
         <div ref={editorRef} id="slide-editor-new" className="scroll-mt-24">
           <SlideEditorForm
@@ -118,7 +123,10 @@ export function SlideList({
 
       {slides.length > 1 ? (
         <p className="text-xs text-slate-500">
-          برای جابه‌جایی، دستگیرهٔ سمت چپ هر اسلاید را بکشید و رها کنید.
+          {tx(
+            "برای جابه‌جایی، دستگیرهٔ هر اسلاید را بکشید و رها کنید.",
+            "Drag each slide’s handle to reorder it.",
+          )}
         </p>
       ) : null}
 
@@ -154,13 +162,15 @@ export function SlideList({
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center justify-start gap-2">
                       <span className="text-xs font-semibold text-slate-500">
-                        #{toFa(index + 1)}
+                        #{digits(index + 1)}
                       </span>
                       <Badge variant="outline" className="rounded-lg">
-                        {kindLabel[slide.kind]}
+                        {kindLabel(slide.kind, tx)}
                       </Badge>
                       <span className="text-xs text-slate-400">
-                        فصل {slide.chapter}
+                        {fill(tx("فصل {chapter}", "Chapter {chapter}"), {
+                          chapter: slide.chapter,
+                        })}
                       </span>
                     </div>
                     <p className="mt-1 text-sm font-bold text-slate-900">
@@ -184,7 +194,7 @@ export function SlideList({
                         setDragIndex(null);
                         setOverIndex(null);
                       }}
-                      aria-label="جابه‌جایی اسلاید"
+                      aria-label={tx("جابه‌جایی اسلاید", "Reorder slide")}
                       className={cn(
                         "inline-flex size-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700",
                         reorderPending
@@ -201,11 +211,14 @@ export function SlideList({
                       className="rounded-xl"
                       onClick={() => onEdit(slide)}
                     >
-                      {isEditing ? "در حال ویرایش" : "ویرایش"}
+                      {isEditing ? tx("در حال ویرایش", "Editing") : m.action.edit}
                     </Button>
                     <AdminConfirmDelete
-                      title="حذف اسلاید؟"
-                      description="این اسلاید برای همیشه حذف می‌شود."
+                      title={tx("حذف اسلاید؟", "Delete this slide?")}
+                      description={tx(
+                        "این اسلاید برای همیشه حذف می‌شود.",
+                        "This slide will be deleted permanently.",
+                      )}
                       onConfirm={() => onDelete(slide.id)}
                     />
                   </div>

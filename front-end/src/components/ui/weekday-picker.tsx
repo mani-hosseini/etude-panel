@@ -1,6 +1,7 @@
 "use client";
 
-import { WEEKDAYS, normalizeWeekday } from "@/lib/format";
+import { useI18n } from "@/i18n/I18nProvider";
+import { WEEKDAYS, displayWeekday, normalizeWeekday } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type WeekdayPickerProps = {
@@ -20,6 +21,7 @@ export function WeekdayPicker({
   disabled = false,
   size = "md",
 }: WeekdayPickerProps) {
+  const { locale } = useI18n();
   const selected = new Set(value.map((item) => normalizeWeekday(item)));
 
   const toggle = (day: string) => {
@@ -57,7 +59,7 @@ export function WeekdayPicker({
               disabled && "cursor-not-allowed opacity-60",
             )}
           >
-            {day}
+            {displayWeekday(day, locale)}
           </button>
         );
       })}

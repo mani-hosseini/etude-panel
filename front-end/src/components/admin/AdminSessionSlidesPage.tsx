@@ -22,8 +22,8 @@ import {
   useAdminCourseQuery,
   useAdminSlidesQuery,
 } from "@/lib/api/admin-queries";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
-import { toFa } from "@/lib/format";
 import { adminRoutes } from "@/lib/routes";
 
 const emptySlide: SlideFormState = {
@@ -111,6 +111,8 @@ export function AdminSessionSlidesPage({
   courseSlug: string;
   sessionNumber: number;
 }) {
+  const { tx, digits, locale, dir, fill } = useI18n();
+  const blankSlide = (): SlideFormState => ({ ...emptySlide, chapter: digits(1) });
   const queryClient = useQueryClient();
   const courseQuery = useAdminCourseQuery(courseSlug);
   const session = useMemo(
@@ -125,7 +127,7 @@ export function AdminSessionSlidesPage({
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [form, setForm] = useState<SlideFormState>(emptySlide);
+  const [form, setForm] = useState<SlideFormState>(blankSlide);
   const [error, setError] = useState<string | null>(null);
 
   const invalidate = async () => {
@@ -153,12 +155,14 @@ export function AdminSessionSlidesPage({
     onSuccess: async () => {
       setCreating(false);
       setEditingId(null);
-      setForm(emptySlide);
+      setForm(blankSlide());
       setError(null);
       await invalidate();
     },
     onError: (err) => {
-      setError(audienceError(err, "ذخیره اسلاید انجام نشد."));
+      setError(
+        audienceError(err, tx("ذخیره اسلاید انجام نشد.", "Couldn’t save the slide."), locale),
+      );
     },
   });
 
@@ -180,7 +184,11 @@ export function AdminSessionSlidesPage({
   if (courseQuery.isError || !courseQuery.data) {
     return (
       <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-700">
-        {audienceError(courseQuery.error, "دوره یافت نشد.")}
+        {audienceError(
+          courseQuery.error,
+          tx("دوره یافت نشد.", "Course not found."),
+          locale,
+        )}
       </div>
     );
   }
@@ -188,7 +196,13 @@ export function AdminSessionSlidesPage({
   if (!session) {
     return (
       <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-700">
-        جلسه شماره {toFa(sessionNumber)} در این دوره پیدا نشد.
+        {fill(
+          tx(
+            "جلسه شماره {number} در این دوره پیدا نشد.",
+            "Session {number} was not found in this course.",
+          ),
+          { number: digits(sessionNumber) },
+        )}
       </div>
     );
   }
@@ -200,7 +214,11 @@ export function AdminSessionSlidesPage({
   if (slidesQuery.isError) {
     return (
       <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-700">
-        {audienceError(slidesQuery.error, "اسلایدها الان در دسترس نیستند.")}
+        {audienceError(
+          slidesQuery.error,
+          tx("اسلایدها الان در دسترس نیستند.", "Slides aren’t available right now."),
+          locale,
+        )}
       </div>
     );
   }
@@ -211,7 +229,7 @@ export function AdminSessionSlidesPage({
   const openCreate = () => {
     setEditingId(null);
     setCreating(true);
-    setForm(emptySlide);
+    setForm(blankSlide());
     setError(null);
   };
 
@@ -225,36 +243,46 @@ export function AdminSessionSlidesPage({
   const closeEditor = () => {
     setCreating(false);
     setEditingId(null);
-    setForm(emptySlide);
+    setForm(blankSlide());
     setError(null);
   };
 
   return (
-    <div dir="rtl" className="space-y-6 text-right">
+    <div className="space-y-6 text-start">
       <AdminPageHeader
         backHref={adminRoutes.course(slug)}
-        backLabel="بازگشت به دوره"
-        title={`محتوای جلسه ${toFa(session.number)}`}
+        backLabel={tx("بازگشت به دوره", "Back to the course")}
+        title={fill(tx("محتوای جلسه {number}", "Session {number} content"), {
+          number: digits(session.number),
+        })}
         description={session.title || courseQuery.data.title}
       />
 
-      <Tabs defaultValue="slides" className="space-y-4" dir="rtl">
+      <Tabs defaultValue="slides" className="space-y-4" dir={dir}>
         <TabsList className="h-auto min-h-11 max-w-3xl flex-wrap">
           <TabsTrigger value="slides">
-            اسلایدها ({toFa(slides.length)})
+            {fill(tx("اسلایدها ({count})", "Slides ({count})"), {
+              count: digits(slides.length),
+            })}
           </TabsTrigger>
           <TabsTrigger value="attachments">
-            فایل و عکس‌های پیوست ({toFa(session.attachmentCount ?? 0)})
+            {fill(tx("فایل و عکس‌های پیوست ({count})", "Files and photos ({count})"), {
+              count: digits(session.attachmentCount ?? 0),
+            })}
           </TabsTrigger>
           <TabsTrigger value="exercises">
-            تمارین ({toFa(session.exerciseCount ?? 0)})
+            {fill(tx("تمارین ({count})", "Exercises ({count})"), {
+              count: digits(session.exerciseCount ?? 0),
+            })}
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="slides" className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-slate-500">
-              {toFa(slides.length)} اسلاید
+              {fill(tx("{count} اسلاید", "{count} slides"), {
+                count: digits(slides.length),
+              })}
             </p>
             <Button
               type="button"
@@ -263,7 +291,7 @@ export function AdminSessionSlidesPage({
               disabled={creating}
             >
               <Plus className="size-4" />
-              اسلاید جدید
+              {tx("اسلاید جدید", "New slide")}
             </Button>
           </div>
           <SlideList

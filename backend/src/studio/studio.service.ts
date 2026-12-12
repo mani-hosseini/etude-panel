@@ -23,6 +23,7 @@ import {
 import {
   classWasHeld,
   previousSessionForReview,
+  rollMark,
   studentFacingSessionStatus,
 } from '../common/utils/session-unlock';
 import { normalizeTerm } from '../common/utils/term';
@@ -501,18 +502,20 @@ export class StudioService {
                 session: (typeof courseSessions)[number];
                 mark: NonNullable<(typeof item)['mark']>;
               } =>
-                Boolean(item.mark) &&
-                tehranIsoDate(item.mark!.updatedAt) === todayKey,
+                item.mark != null && this.markIsForClassDay(item.mark, todayKey),
             )
             .sort(
               (a, b) =>
                 b.mark.updatedAt.getTime() - a.mark.updatedAt.getTime(),
             )[0];
           const shown = todayMarked?.session ?? work;
-          const mark =
-            todayMarked?.mark ??
-            (work ? markByKey.get(`${student.id}:${work.id}`) : undefined);
+          const history =
+            work ? markByKey.get(`${student.id}:${work.id}`) : undefined;
+          const mark = todayMarked?.mark ?? history;
           const attendance = mark?.status.toLowerCase() ?? null;
+          const todayAttendance = todayMarked
+            ? todayMarked.mark.status.toLowerCase()
+            : null;
           const sessionHeldOn = mark?.heldOn
             ? mark.heldOn.toISOString().slice(0, 10)
             : null;
@@ -544,15 +547,15 @@ export class StudioService {
             sessionDate: formatIsoAsJalali(sessionHeldOn),
             sessionTitle: shown?.title ?? '',
             attendance,
+            rollMark: rollMark(todayAttendance),
             markedToday: Boolean(todayMarked),
+            classDate: formatIsoAsJalali(todayKey),
             nextSessionNumber: next?.number ?? null,
             nextHomework,
           };
         });
-      const marked = roster.filter((item) => item.attendance).length;
-      const held = roster.filter(
-        (item) => item.attendance && item.attendance !== 'absent',
-      ).length;
+      const marked = roster.filter((item) => item.rollMark !== 'open').length;
+      const held = roster.filter((item) => item.rollMark === 'held').length;
       return {
         id: slot.id,
         courseId: slot.courseId,
@@ -1775,6 +1778,15 @@ export class StudioService {
     return cursorSession;
   }
 
+  /** A roll mark belongs to this class day only after the teacher saves it that day. */
+  private markIsForClassDay(
+    mark: { heldOn: Date | null; updatedAt: Date },
+    todayKey: string,
+  ) {
+    const heldKey = mark.heldOn ? mark.heldOn.toISOString().slice(0, 10) : null;
+    return heldKey === todayKey || tehranIsoDate(mark.updatedAt) === todayKey;
+  }
+
   private isSameLocalDay(value: Date) {
     const now = new Date();
     return (
@@ -2361,11 +2373,7 @@ export class StudioService {
         result.set(studentId, 100);
         continue;
       }
-      const present = list.filter(
-        (status) =>
-          status === AttendanceStatus.PRESENT ||
-          status === AttendanceStatus.LATE,
-      ).length;
+      const present = list.filter((status) => classWasHeld(status)).length;
       result.set(studentId, Math.round((present / list.length) * 100));
     }
     return result;

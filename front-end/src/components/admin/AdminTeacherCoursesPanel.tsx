@@ -17,7 +17,9 @@ import {
   adminQueryKeys,
   useAdminCoursesQuery,
 } from "@/lib/api/admin-queries";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
+import { displayWeekday } from "@/lib/format";
 import { announceSaved } from "@/lib/save-feedback";
 import { adminRoutes } from "@/lib/routes";
 
@@ -30,6 +32,7 @@ export function AdminTeacherCoursesPanel({
   userId,
   taughtCourses,
 }: AdminTeacherCoursesPanelProps) {
+  const { tx, locale, fill } = useI18n();
   const queryClient = useQueryClient();
   const coursesQuery = useAdminCoursesQuery({ limit: 100 });
   const [search, setSearch] = useState("");
@@ -67,16 +70,29 @@ export function AdminTeacherCoursesPanel({
     onSuccess: async (_data, courseId) => {
       const title =
         coursesQuery.data?.courses.find((course) => course.slug === courseId)
-          ?.title ?? "دوره";
+          ?.title ?? tx("دوره", "Course");
+      const message = fill(
+        tx(
+          "تدریس «{title}» به این استاد داده شد.",
+          "“{title}” is now assigned to this teacher.",
+        ),
+        { title },
+      );
       setActionError(null);
-      setActionSuccess(`تدریس «${title}» به این استاد داده شد.`);
-      announceSaved(`تدریس «${title}» به این استاد داده شد.`);
+      setActionSuccess(message);
+      announceSaved(message);
       setSearch("");
       await invalidate();
     },
     onError: (err) => {
       setActionSuccess(null);
-      setActionError(audienceError(err, "واگذاری دوره انجام نشد."));
+      setActionError(
+        audienceError(
+          err,
+          tx("واگذاری دوره انجام نشد.", "Couldn’t assign the course."),
+          locale,
+        ),
+      );
     },
   });
 
@@ -85,37 +101,52 @@ export function AdminTeacherCoursesPanel({
       adminApi.unassignTaughtCourse(userId, courseId),
     onSuccess: async () => {
       setActionError(null);
-      setActionSuccess("دوره از تدریس این استاد برداشته شد.");
+      setActionSuccess(
+        tx(
+          "دوره از تدریس این استاد برداشته شد.",
+          "The course was removed from this teacher.",
+        ),
+      );
       await invalidate();
     },
     onError: (err) => {
       setActionSuccess(null);
-      setActionError(audienceError(err, "حذف دوره تدریس انجام نشد."));
+      setActionError(
+        audienceError(
+          err,
+          tx("حذف دوره تدریس انجام نشد.", "Couldn’t remove the teaching course."),
+          locale,
+        ),
+      );
     },
   });
 
   return (
     <Card className="rounded-2xl border-slate-200 shadow-sm">
       <div className="border-b border-slate-100 px-5 py-4">
-        <h3 className="text-sm font-bold text-slate-900">دوره‌های تدریس</h3>
+        <h3 className="text-sm font-bold text-slate-900">
+          {tx("دوره‌های تدریس", "Teaching courses")}
+        </h3>
         <p className="mt-1 text-xs text-slate-500">
-          هر دوره‌ای که این استاد باید در پنل خودش و برای هنرجویان مدیریت کند را
-          اینجا اضافه کنید.
+          {tx(
+            "هر دوره‌ای که این استاد باید در پنل خودش و برای هنرجویان مدیریت کند را اینجا اضافه کنید.",
+            "Add each course this teacher should manage in their panel and for students.",
+          )}
         </p>
       </div>
       <div className="space-y-5 p-5">
         <div className="relative">
-          <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="جستجوی دوره…"
-            className="rounded-xl bg-white pr-10"
+            placeholder={tx("جستجوی دوره…", "Search courses…")}
+            className="rounded-xl bg-white ps-10"
           />
         </div>
         {availableCourses.length === 0 ? (
           <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
-            دوره‌ای برای واگذاری نمانده است.
+            {tx("دوره‌ای برای واگذاری نمانده است.", "No courses left to assign.")}
           </p>
         ) : (
           <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
@@ -127,7 +158,8 @@ export function AdminTeacherCoursesPanel({
                 <div className="min-w-0">
                   <p className="font-semibold text-slate-900">{course.title}</p>
                   <p className="text-xs text-slate-500">
-                    {course.instrument} · {course.day} {course.timeShort}
+                    {course.instrument} · {displayWeekday(course.day, locale)}{" "}
+                    {course.timeShort}
                   </p>
                 </div>
                 <Button
@@ -138,7 +170,7 @@ export function AdminTeacherCoursesPanel({
                   onClick={() => assign.mutate(course.slug)}
                 >
                   <Plus className="size-3.5" />
-                  واگذاری
+                  {tx("واگذاری", "Assign")}
                 </Button>
               </li>
             ))}
@@ -148,7 +180,10 @@ export function AdminTeacherCoursesPanel({
         {taughtCourses.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
             <BookOpen className="mx-auto mb-2 size-8 text-slate-300" />
-            هنوز دوره‌ای به این استاد داده نشده است.
+            {tx(
+              "هنوز دوره‌ای به این استاد داده نشده است.",
+              "No course is assigned to this teacher yet.",
+            )}
           </div>
         ) : (
           <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
@@ -168,7 +203,7 @@ export function AdminTeacherCoursesPanel({
                     <Badge variant="secondary">{course.instrument}</Badge>
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
-                    {course.day} {course.timeShort}
+                    {displayWeekday(course.day ?? "", locale)} {course.timeShort}
                   </p>
                 </div>
                 <Button
@@ -180,7 +215,7 @@ export function AdminTeacherCoursesPanel({
                   onClick={() => unassign.mutate(course.id)}
                 >
                   <Trash2 className="size-3.5" />
-                  برداشتن
+                  {tx("برداشتن", "Remove")}
                 </Button>
               </li>
             ))}

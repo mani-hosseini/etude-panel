@@ -1703,7 +1703,13 @@ export class CatalogService {
       this.prisma.attendanceRecord.count({
         where: {
           studentId: userId,
-          status: { in: [AttendanceStatus.PRESENT, AttendanceStatus.LATE] },
+          status: {
+            in: [
+              AttendanceStatus.PRESENT,
+              AttendanceStatus.LATE,
+              AttendanceStatus.OFFLINE,
+            ],
+          },
         },
       }),
     ]);

@@ -10,7 +10,8 @@ import type {
   CalendarDay,
   CalendarMonth,
 } from "@/lib/calendar/types";
-import { toFa } from "@/lib/format";
+import { useI18n } from "@/i18n/I18nProvider";
+import { displayStoredText, displayWeekday, presentText } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 function shift(year: number, month: number, delta: number) {
@@ -28,6 +29,7 @@ function shift(year: number, month: number, delta: number) {
 }
 
 export function MonthCalendar({ audience }: { audience: CalendarAudience }) {
+  const { tx, digits, locale } = useI18n();
   const [today, setToday] = useState<string | null>(null);
   const [cursor, setCursor] = useState<{ year: number; month: number } | null>(
     null,
@@ -115,23 +117,30 @@ export function MonthCalendar({ audience }: { audience: CalendarAudience }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)]">
       <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div
+          className={cn(
+            "mb-4 flex items-center justify-between gap-3",
+            locale === "en" && "flex-row-reverse",
+          )}
+        >
           <button
             type="button"
             className="inline-flex size-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600"
             onClick={() => setCursor(shift(cursor.year, cursor.month, 1))}
-            aria-label="ماه بعد"
+            aria-label={tx("ماه بعد", "Next month")}
           >
             <ChevronRight className="size-4" />
           </button>
           <div className="text-center">
             <h3 className="text-lg font-bold text-slate-900">
-              {month.monthName} {toFa(month.year)}
+              {presentText(month.monthName, locale)} {digits(month.year)}
             </h3>
             <p className="text-[11px] text-slate-400">
-              {month.leapYear ? "سال کبیسه" : "سال عادی"}
+              {month.leapYear
+                ? tx("سال کبیسه", "Leap year")
+                : tx("سال عادی", "Common year")}
               {month.days[0]?.occasionsStatus === "unknown"
-                ? " · مناسبت رسمی این سال وارد نشده"
+                ? ` · ${tx("مناسبت رسمی این سال وارد نشده", "Official occasions for this year are not loaded")}`
                 : ""}
             </p>
           </div>
@@ -139,7 +148,7 @@ export function MonthCalendar({ audience }: { audience: CalendarAudience }) {
             type="button"
             className="inline-flex size-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600"
             onClick={() => setCursor(shift(cursor.year, cursor.month, -1))}
-            aria-label="ماه قبل"
+            aria-label={tx("ماه قبل", "Previous month")}
           >
             <ChevronLeft className="size-4" />
           </button>
@@ -147,7 +156,7 @@ export function MonthCalendar({ audience }: { audience: CalendarAudience }) {
         <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-slate-400">
           {month.weekdays.map((name) => (
             <div key={name} className={name === "جمعه" ? "text-rose-500" : ""}>
-              {name}
+              {displayWeekday(name, locale)}
             </div>
           ))}
         </div>
@@ -170,7 +179,7 @@ export function MonthCalendar({ audience }: { audience: CalendarAudience }) {
                   active && "ring-2 ring-brand",
                 )}
               >
-                {toFa(day.jalali.day)}
+                {digits(day.jalali.day)}
               </button>
             );
           })}
@@ -182,25 +191,34 @@ export function MonthCalendar({ audience }: { audience: CalendarAudience }) {
 }
 
 function DayDetail({ day }: { day: CalendarDay | null }) {
+  const { tx, digits, locale } = useI18n();
   if (!day) return null;
   return (
     <aside className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
       <p className={cn("text-sm font-bold", day.isHoliday ? "text-rose-700" : "text-slate-900")}>
-        {day.weekdayName} {toFa(day.jalali.day)} {day.jalali.monthName}{" "}
-        {toFa(day.jalali.year)}
+        {displayWeekday(day.weekdayName, locale)} {digits(day.jalali.day)}{" "}
+        {presentText(day.jalali.monthName, locale)} {digits(day.jalali.year)}
       </p>
-      <p className="mt-1 text-xs text-slate-400">{toFa(day.gregorian.text)}</p>
+      <p className="mt-1 text-xs text-slate-400">{digits(day.gregorian.text)}</p>
       {day.isFriday ? (
-        <p className="mt-3 text-xs font-medium text-rose-600">تعطیل هفتگی</p>
+        <p className="mt-3 text-xs font-medium text-rose-600">
+          {tx("تعطیل هفتگی", "Weekly holiday")}
+        </p>
       ) : null}
       {day.occasionsStatus === "unknown" ? (
         <p className="mt-3 text-xs leading-6 text-slate-500">
-          اطلاعات رسمی مناسبت‌های این سال وارد نشده است. جمعه همچنان تعطیل هفتگی است.
+          {tx(
+            "اطلاعات رسمی مناسبت‌های این سال وارد نشده است. جمعه همچنان تعطیل هفتگی است.",
+            "Official occasions for this year are not loaded. Friday is still the weekly holiday.",
+          )}
         </p>
       ) : null}
       {day.coverage === "holidays" && day.occasions.length === 0 && !day.isFriday ? (
         <p className="mt-3 text-xs leading-6 text-slate-500">
-          تعطیل رسمی برای این روز در تقویم واردشده ثبت نشده است.
+          {tx(
+            "تعطیل رسمی برای این روز در تقویم واردشده ثبت نشده است.",
+            "No official holiday is saved for this day.",
+          )}
         </p>
       ) : null}
       <ul className="mt-3 space-y-2">
@@ -214,9 +232,11 @@ function DayDetail({ day }: { day: CalendarDay | null }) {
                 : "bg-slate-50 text-slate-700",
             )}
           >
-            <p className="font-medium">{item.title}</p>
+            <p className="font-medium">{displayStoredText(item.title, locale)}</p>
             {item.isOfficialHoliday ? (
-              <p className="text-[11px] text-rose-600">تعطیل رسمی</p>
+              <p className="text-[11px] text-rose-600">
+                {tx("تعطیل رسمی", "Official holiday")}
+              </p>
             ) : null}
           </li>
         ))}

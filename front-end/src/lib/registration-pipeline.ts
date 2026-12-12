@@ -1,3 +1,5 @@
+import type { Locale } from "@/i18n/types";
+
 export const REGISTRATION_STATUSES = [
   "consulting",
   "deciding",
@@ -171,6 +173,124 @@ export const NOTE_TEMPLATES = [
   "این ترم منصرف شد.",
 ];
 
+const STATUS_TEXT_EN: Record<
+  RegistrationStatus,
+  { label: string; short: string; hint: string }
+> = {
+  consulting: {
+    label: "Consultation with management",
+    short: "Consult",
+    hint: "Details are in; this still needs a check with management.",
+  },
+  deciding: {
+    label: "Deciding",
+    short: "Deciding",
+    hint: "The student is weighing the schedule, class day, or tuition.",
+  },
+  enrolled: {
+    label: "Enrolled",
+    short: "Enrolled",
+    hint: "The class is confirmed and should be added to a course.",
+  },
+  lost: {
+    label: "Not enrolled",
+    short: "Declined",
+    hint: "They did not join this term; keep the reason in the notes.",
+  },
+};
+
+const REFERRAL_LABELS_EN: Record<ReferralSource, string> = {
+  instagram: "Instagram",
+  google: "Google and search",
+  student_referral: "Student referral",
+  friend_family: "Friend or family",
+  ads: "Outdoor ads",
+  website: "Academy website",
+  inbound_call: "Inbound call",
+  walk_in: "Walk-in",
+  other: "Other",
+};
+
+const INTEREST_LABELS_EN: Record<CourseInterest, string> = {
+  piano: "Piano",
+  theory: "Solfège and theory",
+  both: "Piano and theory",
+  undecided: "Not decided yet",
+};
+
+const TIME_LABELS_EN: Record<TimePreference, string> = {
+  morning: "Morning",
+  evening: "Afternoon",
+  flexible: "Flexible",
+};
+
+const DISTRICT_EN: Record<string, { label: string; hint: string }> = {
+  "1": { label: "District 1", hint: "Tajrish, Niavaran, Zaferanieh" },
+  "2": { label: "District 2", hint: "Saadat Abad, Shahrak-e Gharb" },
+  "3": { label: "District 3", hint: "Pasdaran, Darrous, Jordan" },
+  "4": { label: "District 4", hint: "East Tehranpars, Hakimiyeh" },
+  "5": { label: "District 5", hint: "Punak, Jannat Abad" },
+  "6": { label: "District 6", hint: "Valiasr, Amirabad" },
+  "7": { label: "District 7", hint: "Baharestan, Sohrevardi" },
+  "8": { label: "District 8", hint: "Tehranpars, Narmak" },
+  "9": { label: "District 9", hint: "Mehrabad, Ostad Moein" },
+  "10": { label: "District 10", hint: "Beryanak, Jeyhun" },
+  "11": { label: "District 11", hint: "Enqelab, Hasan Abad" },
+  "12": { label: "District 12", hint: "Bazaar, 12 Bahman" },
+  "13": { label: "District 13", hint: "Pirouzi, Niru-ye Havayi" },
+  "14": { label: "District 14", hint: "Nabard, Shahid Mahallati" },
+  "15": { label: "District 15", hint: "Khavaran, Moshiriyeh" },
+  "16": { label: "District 16", hint: "Nazi Abad, Khazaneh" },
+  "17": { label: "District 17", hint: "Azari, Emamzadeh Hasan" },
+  "18": { label: "District 18", hint: "Yaftabad, Shahrak-e Valiasr" },
+  "19": { label: "District 19", hint: "Nemat Abad, Khani Abad" },
+  "20": { label: "District 20", hint: "Shahr-e Rey" },
+  "21": { label: "District 21", hint: "Tehransar, Chitgar" },
+  "22": { label: "District 22", hint: "Vardavard, Peykan Shahr" },
+  other: { label: "Outside Tehran", hint: "Karaj, other cities, and elsewhere" },
+};
+
+const NOTE_TEMPLATES_EN = [
+  "Asked us to call back later.",
+  "Checked with management.",
+  "Thinking about the tuition.",
+  "Needs to talk it over with family.",
+  "We booked an in-person time.",
+  "Enrollment is confirmed.",
+  "Declined for this term.",
+] as const;
+
+export function statusMeta(status: RegistrationStatus, locale: Locale = "fa") {
+  const base = STATUS_META[status];
+  if (locale !== "en") return base;
+  return { ...base, ...STATUS_TEXT_EN[status] };
+}
+
+export function referralLabel(source: ReferralSource, locale: Locale = "fa") {
+  return locale === "en" ? REFERRAL_LABELS_EN[source] : REFERRAL_LABELS[source];
+}
+
+export function interestLabel(interest: CourseInterest, locale: Locale = "fa") {
+  return locale === "en" ? INTEREST_LABELS_EN[interest] : INTEREST_LABELS[interest];
+}
+
+export function timeLabel(preference: TimePreference, locale: Locale = "fa") {
+  return locale === "en" ? TIME_LABELS_EN[preference] : TIME_LABELS[preference];
+}
+
+export function tehranDistricts(locale: Locale = "fa") {
+  if (locale !== "en") return TEHRAN_DISTRICTS;
+  return TEHRAN_DISTRICTS.map((item) => ({
+    ...item,
+    label: DISTRICT_EN[item.id]?.label ?? item.label,
+    hint: DISTRICT_EN[item.id]?.hint ?? item.hint,
+  }));
+}
+
+export function noteTemplates(locale: Locale = "fa"): readonly string[] {
+  return locale === "en" ? NOTE_TEMPLATES_EN : NOTE_TEMPLATES;
+}
+
 export function todayISO(offset = 0): string {
   const date = new Date();
   date.setHours(12, 0, 0, 0);
@@ -200,25 +320,32 @@ export function emptyLeadDraft(): LeadDraft {
   };
 }
 
-export function leadFullName(lead: Pick<RegistrationLead, "firstName" | "lastName">) {
-  return `${lead.firstName} ${lead.lastName}`.trim() || "بدون نام";
+export function leadFullName(
+  lead: Pick<RegistrationLead, "firstName" | "lastName">,
+  locale: Locale = "fa",
+) {
+  const name = `${lead.firstName} ${lead.lastName}`.trim();
+  if (name) return name;
+  return locale === "en" ? "Unnamed" : "بدون نام";
 }
 
-export function districtLabel(id: string) {
-  const found = TEHRAN_DISTRICTS.find((item) => item.id === id);
-  return found ? found.label : "منطقه نامشخص";
+export function districtLabel(id: string, locale: Locale = "fa") {
+  const found = tehranDistricts(locale).find((item) => item.id === id);
+  if (found) return found.label;
+  return locale === "en" ? "Unknown district" : "منطقه نامشخص";
 }
 
-export function districtHint(id: string) {
-  return TEHRAN_DISTRICTS.find((item) => item.id === id)?.hint ?? "";
+export function districtHint(id: string, locale: Locale = "fa") {
+  return tehranDistricts(locale).find((item) => item.id === id)?.hint ?? "";
 }
 
-export function ageGroupLabel(age: string) {
+export function ageGroupLabel(age: string, locale: Locale = "fa") {
   const n = Number(age);
   if (!Number.isFinite(n) || n <= 0) return "";
-  if (n < 12) return "کودک";
-  if (n < 18) return "نوجوان";
-  return "بزرگسال";
+  const text = (fa: string, en: string) => (locale === "en" ? en : fa);
+  if (n < 12) return text("کودک", "Child");
+  if (n < 18) return text("نوجوان", "Teen");
+  return text("بزرگسال", "Adult");
 }
 
 export { formatJalali as formatLeadDate } from "@/lib/jalali";

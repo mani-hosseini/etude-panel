@@ -1,4 +1,6 @@
-import { toFa } from "@/lib/format";
+"use client";
+
+import { useI18n } from "@/i18n/I18nProvider";
 import { compactToman, revenueByKind } from "@/lib/piano-sales";
 
 type SalesKindMixProps = {
@@ -7,11 +9,14 @@ type SalesKindMixProps = {
 };
 
 export function SalesKindMix({ kinds, total }: SalesKindMixProps) {
+  const { tx, digits, locale, fill } = useI18n();
   return (
     <section className="flex flex-col rounded-[28px] bg-[#f7f4ef] px-6 py-6 shadow-soft ring-1 ring-[#e7e0d6] sm:px-7">
-      <p className="text-[11px] tracking-[0.16em] text-slate-400">ترکیب درآمد</p>
+      <p className="text-[11px] tracking-[0.16em] text-slate-400">
+        {tx("ترکیب درآمد", "Revenue mix")}
+      </p>
       <h3 className="mt-1.5 text-xl font-semibold tracking-tight text-navy">
-        سهم هر ساز
+        {tx("سهم هر ساز", "Share by instrument")}
       </h3>
 
       <div className="mt-7 flex h-3 overflow-hidden rounded-full bg-white">
@@ -39,15 +44,18 @@ export function SalesKindMix({ kinds, total }: SalesKindMixProps) {
               />
               <div className="min-w-0">
                 <p className="text-sm font-medium text-slate-800">
-                  پیانوی {kind.label}
+                  {fill(tx("پیانوی {kind}", "{kind} piano"), { kind: kind.label })}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  {toFa(kind.count)} فروش · {compactToman(kind.revenue)}
+                  {fill(tx("{count} فروش", "{count} sales"), {
+                    count: digits(kind.count),
+                  })}{" "}
+                  · {compactToman(kind.revenue, locale)}
                 </p>
               </div>
               <p className="font-display text-2xl leading-none font-medium tabular-nums text-navy">
-                {toFa(share)}
-                <span className="ms-0.5 text-xs text-slate-400">٪</span>
+                {digits(share)}
+                <span className="ms-0.5 text-xs text-slate-400">{tx("٪", "%")}</span>
               </p>
             </div>
           );

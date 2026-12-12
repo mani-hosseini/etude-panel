@@ -2,7 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { parseStudentLevel, STUDENT_LEVEL_STYLE } from "@/lib/student-level";
-import { toFa } from "@/lib/format";
+import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 
 type StudentLevelBadgeProps = {
@@ -47,6 +47,8 @@ export function StudentLevelBadge({
 }: StudentLevelBadgeProps) {
   const n = parseStudentLevel(level);
   const style = STUDENT_LEVEL_STYLE[n];
+  const { m, digits, fill } = useI18n();
+  const levelLabel = fill(m.level, { level: digits(n) });
 
   if (layout === "stack") {
     return (
@@ -70,7 +72,7 @@ export function StudentLevelBadge({
             onDark ? "text-[11px]" : "text-xs",
           )}
         >
-          سطح {toFa(n)}
+          {levelLabel}
         </span>
       </span>
     );
@@ -86,7 +88,7 @@ export function StudentLevelBadge({
       style={{ borderColor: style.color, color: style.color }}
     >
       <LevelMedalIcon className="size-4" color={style.color} />
-      سطح {toFa(n)}
+      {levelLabel}
     </Badge>
   );
 }

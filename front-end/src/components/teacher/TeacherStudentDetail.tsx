@@ -19,10 +19,11 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TermPills } from "@/components/ui/term-pills";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
 import { type StudioAssignment } from "@/lib/api/studio";
 import { useStudioStudentQuery } from "@/lib/api/studio-queries";
-import { formatDays, toFa } from "@/lib/format";
+import { formatDays } from "@/lib/format";
 import { classDateLabel } from "@/lib/jalali";
 import {
   PATH_TRACKS,
@@ -36,6 +37,17 @@ import {
   studentDisplayName,
 } from "@/lib/teacher-studio";
 
+function trackName(
+  key: string,
+  tx: (fa: string, en: string) => string,
+) {
+  if (key === "technique") return tx("تکنیک", "Technique");
+  if (key === "theory") return tx("تئوری موسیقی", "Music theory");
+  if (key === "solfege") return tx("سلفژ", "Solfège");
+  if (key === "piece") return tx("قطعه", "Piece");
+  return key;
+}
+
 export function TeacherStudentDetail({
   id,
   from,
@@ -47,6 +59,7 @@ export function TeacherStudentDetail({
   const [studentKey, setStudentKey] = useState(id);
   const [term, setTerm] = useState<number | null>(null);
   const [sessionId, setSessionId] = useState("");
+  const { tx, digits, locale, fill } = useI18n();
   const query = useStudioStudentQuery(id, term ?? undefined);
   const sessions = query.data?.sessions;
   const fromClass = from === "class";
@@ -72,7 +85,11 @@ export function TeacherStudentDetail({
   if (query.isError || !query.data) {
     return (
       <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-700">
-        {audienceError(query.error, "پرونده هنرجو یافت نشد.")}
+        {audienceError(
+          query.error,
+          tx("پرونده هنرجو یافت نشد.", "The student record was not found."),
+          locale,
+        )}
       </div>
     );
   }
@@ -83,7 +100,7 @@ export function TeacherStudentDetail({
   const name = studentDisplayName(student);
   const classLabel =
     student.classDays && student.classDays.length > 0
-      ? `${student.classTitle ?? student.classId} · ${formatDays(student.classDays)}`
+      ? `${student.classTitle ?? student.classId} · ${formatDays(student.classDays, undefined, locale)}`
       : (student.classTitle ?? student.classId);
   const sessionList = sessions ?? [];
   const termAssignments = (student.assignments ?? []).filter(
@@ -117,6 +134,7 @@ export function TeacherStudentDetail({
     Boolean(session && reviewSession && session.number === 1 && reviewSession.number > 1);
   const showReview = reviewAssignments.length > 0 || (Boolean(reviewSession) && !reviewingWrappedLast);
   const absent = session?.attendance === "absent";
+  const percent = tx("٪", "%");
 
   return (
     <div className="space-y-6">
@@ -125,13 +143,15 @@ export function TeacherStudentDetail({
         className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-navy"
       >
         <ArrowRight className="size-3.5" />
-        {fromClass ? "بازگشت به کلاس امروز" : "بازگشت به هنرجویان"}
+        {fromClass
+          ? tx("بازگشت به کلاس امروز", "Back to today’s class")
+          : tx("بازگشت به هنرجویان", "Back to students")}
       </Link>
 
       <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-soft">
         <div className="bg-navy px-5 py-5 text-white sm:px-6 sm:py-6">
           <p className="text-[11px] font-medium tracking-wide text-white/55">
-            پرونده هنرجو
+            {tx("پرونده هنرجو", "Student record")}
           </p>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex min-w-0 items-start gap-3.5">
@@ -154,9 +174,16 @@ export function TeacherStudentDetail({
                     {classLabel}
                   </span>
                   <span>
-                    ترم {toFa(selectedTerm)}
+                    {fill(tx("ترم {term}", "Term {term}"), {
+                      term: digits(selectedTerm),
+                    })}
                     {student.sessionsTotal
-                      ? ` · ${toFa(student.sessionsTotal)} جلسه`
+                      ? ` · ${fill(
+                          student.sessionsTotal === 1
+                            ? tx("{count} جلسه", "{count} session")
+                            : tx("{count} جلسه", "{count} sessions"),
+                          { count: digits(student.sessionsTotal) },
+                        )}`
                       : ""}
                   </span>
                 </p>
@@ -183,22 +210,23 @@ export function TeacherStudentDetail({
         </div>
 
         <div className="grid gap-px bg-border sm:grid-cols-3">
-          <MetaCell label="سطح هنرجو">
+          <MetaCell label={tx("سطح هنرجو", "Student level")}>
             <TeacherStudentLevel studentId={student.id} level={student.level} />
           </MetaCell>
-          <MetaCell label="حضور">
+          <MetaCell label={tx("حضور", "Attendance")}>
             <p className="font-sans text-lg font-semibold tabular-nums text-navy">
-              {toFa(student.attendanceRate)}٪
+              {digits(student.attendanceRate)}
+              {percent}
             </p>
             <Progress value={student.attendanceRate} className="mt-2" />
           </MetaCell>
-          <MetaCell label="تماس">
+          <MetaCell label={tx("تماس", "Contact")}>
             <p
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-navy"
               dir="ltr"
             >
               <Phone className="size-3.5 text-muted-foreground" />
-              {student.phone ? toFa(student.phone) : "—"}
+              {student.phone ? digits(student.phone) : "—"}
             </p>
           </MetaCell>
         </div>
@@ -211,10 +239,14 @@ export function TeacherStudentDetail({
               <ClipboardCheck className="size-4" />
             </span>
             <div>
-              <h2 className="text-sm font-semibold text-navy">کار جلسه</h2>
+              <h2 className="text-sm font-semibold text-navy">
+                {tx("کار جلسه", "Session work")}
+              </h2>
               <p className="mt-0.5 text-xs leading-6 text-muted-foreground">
-                حضور را مشخص کنید و تکلیف همین جلسه را ثبت کنید. نمره تمرین‌های
-                جلسه قبل در ستون کنار ثبت می‌شود.
+                {tx(
+                  "حضور را مشخص کنید و تکلیف همین جلسه را ثبت کنید. نمره تمرین‌های جلسه قبل در ستون کنار ثبت می‌شود.",
+                  "Mark attendance and save this session’s work. Scores for the previous session’s exercises go in the column beside it.",
+                )}
               </p>
             </div>
           </div>
@@ -244,17 +276,43 @@ export function TeacherStudentDetail({
               <div>
                 <h2 className="text-sm font-semibold text-navy">
                   {showReview && reviewSession
-                    ? `امتیاز تمرین ${classDateLabel(reviewSession.heldOn)}${
+                    ? fill(
                         reviewTerm !== selectedTerm
-                          ? ` ترم ${toFa(reviewTerm)}`
-                          : ""
-                      }`
-                    : "امتیاز تمرین جلسه قبل"}
+                          ? tx(
+                              "امتیاز تمرین {date} ترم {term}",
+                              "Exercise score {date} · term {term}",
+                            )
+                          : tx("امتیاز تمرین {date}", "Exercise score {date}"),
+                        {
+                          date: classDateLabel(
+                            reviewSession.heldOn,
+                            tx("تاریخ ثبت نشده", "Date not saved"),
+                            locale,
+                          ),
+                          term: digits(reviewTerm),
+                        },
+                      )
+                    : tx("امتیاز تمرین جلسه قبل", "Previous session’s exercise score")}
                 </h2>
                 <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
                   {showReview && reviewSession
-                    ? `تکلیف کلاس ${classDateLabel(reviewSession.heldOn)} را اینجا نمره بدهید؛ غیبت‌های میانی رد می‌شوند و تمرین تازه روی همین کلاس ثبت می‌شود.`
-                    : "نمره تمرین‌ها از جلسه بعد ثبت می‌شود"}
+                    ? fill(
+                        tx(
+                          "تکلیف کلاس {date} را اینجا نمره بدهید؛ غیبت‌های میانی رد می‌شوند و تمرین تازه روی همین کلاس ثبت می‌شود.",
+                          "Score the {date} class work here. Absences in between are skipped, and new exercises are saved on this class.",
+                        ),
+                        {
+                          date: classDateLabel(
+                            reviewSession.heldOn,
+                            tx("تاریخ ثبت نشده", "Date not saved"),
+                            locale,
+                          ),
+                        },
+                      )
+                    : tx(
+                        "نمره تمرین‌ها از جلسه بعد ثبت می‌شود",
+                        "Exercise scores are saved from the next session",
+                      )}
                 </p>
               </div>
             </div>
@@ -269,9 +327,14 @@ export function TeacherStudentDetail({
           </article>
 
           <article className="rounded-3xl border border-border bg-card p-5 shadow-soft">
-            <h2 className="text-sm font-semibold text-navy">میانگین چهار محور</h2>
+            <h2 className="text-sm font-semibold text-navy">
+              {tx("میانگین چهار محور", "Average across the four tracks")}
+            </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              از نمره‌های ثبت‌شده همین هنرجو
+              {tx(
+                "از نمره‌های ثبت‌شده همین هنرجو",
+                "From this student’s saved scores",
+              )}
             </p>
             <StudentTrackAverages
               studentId={student.id}
@@ -308,6 +371,7 @@ function StudentTrackAverages({
   studentId: string;
   assignments: StudioAssignment[];
 }) {
+  const { tx, digits } = useI18n();
   const tracks = averageTracksFromItems(
     assignments.map((item) => {
       const target = item.targets.find((row) => row.studentId === studentId);
@@ -324,9 +388,11 @@ function StudentTrackAverages({
       {PATH_TRACKS.map((track) => (
         <li key={track.key}>
           <div className="mb-1.5 flex items-center justify-between gap-3">
-            <span className="text-xs text-muted-foreground">{track.label}</span>
+            <span className="text-xs text-muted-foreground">
+              {trackName(track.key, tx)}
+            </span>
             <span className="font-sans text-sm font-semibold tabular-nums text-navy">
-              {toFa(tracks[track.key])}
+              {digits(tracks[track.key])}
             </span>
           </div>
           <Progress value={tracks[track.key]} />

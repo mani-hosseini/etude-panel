@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { useI18n } from "@/i18n/I18nProvider";
 import { adminApi } from "@/lib/api/admin-client";
 import { audienceError } from "@/lib/api/errors";
 import { adminQueryKeys } from "@/lib/api/admin-queries";
@@ -35,6 +36,7 @@ function latestId(list: PianoSale[]) {
 }
 
 export function usePianoSales() {
+  const { tx, locale } = useI18n();
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: adminQueryKeys.pianoSales,
@@ -61,7 +63,7 @@ export function usePianoSales() {
   const summary = useMemo<SalesSummary>(() => {
     const total = rows.reduce((sum, sale) => sum + sale.price, 0);
     const monthSales = salesThisMonth(rows);
-    const points = revenueByMonth(rows);
+    const points = revenueByMonth(rows, 12, locale);
     const previous = points.at(-2)?.revenue ?? 0;
     const current = points.at(-1)?.revenue ?? 0;
     return {
@@ -73,9 +75,9 @@ export function usePianoSales() {
       delta:
         previous > 0 ? Math.round(((current - previous) / previous) * 100) : null,
       points,
-      kinds: revenueByKind(rows),
+      kinds: revenueByKind(rows, locale),
     };
-  }, [rows]);
+  }, [rows, locale]);
 
   const selected = rows.find((sale) => sale.id === selectedId) ?? null;
 
@@ -89,7 +91,7 @@ export function usePianoSales() {
       setSelectedId(sale.id);
       setActionError(null);
       await refresh();
-      announceSaved("فروش پیانو ثبت شد.", { scroll: false });
+      announceSaved(tx("فروش پیانو ثبت شد.", "Piano sale saved."), { scroll: false });
     },
   });
 
@@ -98,17 +100,25 @@ export function usePianoSales() {
     onSuccess: async () => {
       setActionError(null);
       await refresh();
-      announceSaved("فروش از فهرست حذف شد.", { scroll: false });
+      announceSaved(tx("فروش از فهرست حذف شد.", "Sale removed from the list."), {
+        scroll: false,
+      });
     },
     onError: (error) => {
-      setActionError(audienceError(error, "حذف انجام نشد."));
+      setActionError(
+        audienceError(error, tx("حذف انجام نشد.", "Couldn’t delete that."), locale),
+      );
     },
   });
 
   return {
     ready: query.isSuccess,
     error: query.isError
-      ? audienceError(query.error, "فهرست فروش بارگذاری نشد.")
+      ? audienceError(
+          query.error,
+          tx("فهرست فروش بارگذاری نشد.", "Couldn’t load the sales list."),
+          locale,
+        )
       : null,
     actionError,
     reload: () => query.refetch(),

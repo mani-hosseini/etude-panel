@@ -1,6 +1,6 @@
 "use client";
 
-import { toFa } from "@/lib/format";
+import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 
 export function TermPills({
@@ -16,6 +16,7 @@ export function TermPills({
   className?: string;
   tone?: "light" | "onDark";
 }) {
+  const { tx, digits, fill } = useI18n();
   const count = Math.max(currentTerm, 1);
   if (count <= 1) return null;
   return (
@@ -38,8 +39,8 @@ export function TermPills({
                   : "bg-white text-muted-foreground ring-border hover:text-navy",
             )}
           >
-            ترم {toFa(term)}
-            {term === currentTerm ? " · جاری" : ""}
+            {fill(tx("ترم {term}", "Term {term}"), { term: digits(term) })}
+            {term === currentTerm ? tx(" · جاری", " · current") : ""}
           </button>
         );
       })}

@@ -19,7 +19,6 @@ import { ExamsModule } from './exams/exams.module';
 import { StudioModule } from './studio/studio.module';
 import { RegistrationModule } from './registration/registration.module';
 import { SupportModule } from './support/support.module';
-import { AssistantModule } from './assistant/assistant.module';
 import { LessonLogModule } from './lesson-log/lesson-log.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { PianoSalesModule } from './piano-sales/piano-sales.module';
@@ -72,7 +71,6 @@ import { PianoSalesModule } from './piano-sales/piano-sales.module';
     StudioModule,
     RegistrationModule,
     SupportModule,
-    AssistantModule,
     LessonLogModule,
     CalendarModule,
     PianoSalesModule,
