@@ -22,11 +22,13 @@ export function EtudeLogo({
     <Image
       src="/etude-logo.png"
       alt="ETUDE"
-      width={size}
-      height={size}
+      width={512}
+      height={512}
+      quality={100}
+      unoptimized
       priority={priority}
       loading={priority ? "eager" : "lazy"}
-      sizes={`${size}px`}
+      style={{ width: size, height: size }}
       className={cn(
         "select-none object-contain bg-transparent",
         glow && "logo-edge-glow",
