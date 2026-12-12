@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Settings2, X } from "lucide-react";
 
 import { AdminConfirmDelete } from "@/components/admin/AdminConfirmDelete";
@@ -23,7 +23,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { UserAvatar } from "@/components/ui/user-avatar";
-import { adminApi } from "@/lib/api/admin-client";
+import { adminApi, type AdminUser, type ListUsersParams } from "@/lib/api/admin-client";
+import type { PaginationMeta } from "@/lib/api/http";
 import {
   adminQueryKeys,
   useAdminUsersQuery,
@@ -35,12 +36,53 @@ import { cn } from "@/lib/utils";
 
 type RoleFilter = "ALL" | "STUDENT" | "TEACHER" | "ADMIN";
 
+function pageMeta(total: number, page: number, limit: number): PaginationMeta {
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  return {
+    total,
+    page,
+    limit,
+    totalPages,
+    hasNextPage: page < totalPages,
+    hasPrevPage: page > 1,
+  };
+}
+
+async function loadUsers(params: ListUsersParams) {
+  if (params.isActive !== false) return adminApi.users(params);
+
+  const limit = params.limit ?? 20;
+  const page = params.page ?? 1;
+  const filters: ListUsersParams = {
+    ...params,
+    isActive: undefined,
+    role: "STUDENT",
+    page: 1,
+    limit: 100,
+  };
+  const first = await adminApi.users(filters);
+  const matched: AdminUser[] = first.users.filter((user) => !user.isActive);
+  const totalPages = Math.min(first.meta?.totalPages ?? 1, 20);
+
+  for (let nextPage = 2; nextPage <= totalPages; nextPage += 1) {
+    const next = await adminApi.users({ ...filters, page: nextPage });
+    matched.push(...next.users.filter((user) => !user.isActive));
+  }
+
+  const start = (page - 1) * limit;
+  return {
+    users: matched.slice(start, start + limit),
+    meta: pageMeta(matched.length, page, limit),
+  };
+}
+
 export function AdminUsersPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [searchDraft, setSearchDraft] = useState("");
   const [search, setSearch] = useState("");
   const [role, setRole] = useState<RoleFilter>("ALL");
+  const [inactiveOnly, setInactiveOnly] = useState(false);
   const [level, setLevel] = useState("all");
   const [teacherId, setTeacherId] = useState("all");
   const [createKind, setCreateKind] = useState<"student" | "teacher" | null>(
@@ -53,14 +95,18 @@ export function AdminUsersPage() {
       page,
       limit: 20,
       search: search || undefined,
-      role: role === "ALL" ? undefined : role,
+      role: inactiveOnly ? "STUDENT" : role === "ALL" ? undefined : role,
+      isActive: inactiveOnly ? false : undefined,
       level: level === "all" ? undefined : level,
       teacherId: teacherId === "all" ? undefined : teacherId,
     }),
-    [page, search, role, level, teacherId],
+    [page, search, role, inactiveOnly, level, teacherId],
   );
 
-  const query = useAdminUsersQuery(params);
+  const query = useQuery({
+    queryKey: adminQueryKeys.users(params),
+    queryFn: () => loadUsers(params),
+  });
   const teachersQuery = useAdminUsersQuery({ role: "TEACHER", limit: 100 });
   const teachers = teachersQuery.data?.users ?? [];
 
@@ -93,8 +139,9 @@ export function AdminUsersPage() {
   };
 
   const hasActiveFilters =
-    level !== "all" || teacherId !== "all" || Boolean(search);
+    inactiveOnly || level !== "all" || teacherId !== "all" || Boolean(search);
   const clearFilters = () => {
+    setInactiveOnly(false);
     setLevel("all");
     setTeacherId("all");
     setSearch("");
@@ -189,120 +236,135 @@ export function AdminUsersPage() {
         <AdminCreateTeacherForm onClose={() => setCreateKind(null)} />
       ) : null}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { id: "ALL", label: "همه" },
-              { id: "STUDENT", label: "هنرجو" },
-              { id: "TEACHER", label: "استاد" },
-              { id: "ADMIN", label: "ادمین" },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setRole(item.id);
-                setPage(1);
-                if (item.id === "ADMIN" || item.id === "TEACHER") {
-                  setLevel("all");
-                  setTeacherId("all");
-                }
-              }}
-              className={cn(
-                "rounded-xl px-3 py-1.5 text-xs font-semibold transition",
-                role === item.id
-                  ? "bg-brand text-white"
-                  : "bg-slate-100 text-slate-600 hover:bg-brand/10 hover:text-brand",
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
-          {role === "STUDENT" || role === "ALL" ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="w-44">
-                <Select
-                  value={teacherId}
-                  onValueChange={(value) => {
-                    setTeacherId(value);
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-200 bg-slate-50 p-3">
+          <div className="flex flex-col overflow-hidden rounded-xl bg-white ring-1 ring-slate-200 lg:flex-row lg:items-stretch">
+            <div className="flex flex-wrap items-center gap-0.5 border-b border-slate-200 p-1 lg:border-b-0 lg:border-e">
+              {(
+                [
+                  { id: "ALL", label: "همه" },
+                  { id: "STUDENT", label: "هنرجو" },
+                  { id: "TEACHER", label: "استاد" },
+                  { id: "ADMIN", label: "ادمین" },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setInactiveOnly(false);
+                    setRole(item.id);
                     setPage(1);
+                    if (item.id === "ADMIN" || item.id === "TEACHER") {
+                      setLevel("all");
+                      setTeacherId("all");
+                    }
                   }}
+                  className={cn(
+                    "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+                    !inactiveOnly && role === item.id
+                      ? "bg-brand text-white"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+                  )}
                 >
-                  <SelectTrigger
-                    id="users-teacher-filter"
-                    className="rounded-xl bg-white"
+                  {item.label}
+                </button>
+              ))}
+              <span className="mx-1 h-5 w-px bg-slate-200" />
+              <button
+                type="button"
+                onClick={() => {
+                  setInactiveOnly((current) => !current);
+                  setRole("STUDENT");
+                  setPage(1);
+                }}
+                className={cn(
+                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+                  inactiveOnly
+                    ? "bg-amber-500 text-white"
+                    : "text-slate-600 hover:bg-amber-50 hover:text-amber-800",
+                )}
+              >
+                غیرفعال
+              </button>
+            </div>
+
+            {inactiveOnly || role === "STUDENT" || role === "ALL" ? (
+              <>
+                <div className="min-w-0 border-b border-slate-200 lg:w-48 lg:border-b-0 lg:border-e">
+                  <Select
+                    value={teacherId}
+                    onValueChange={(value) => {
+                      setTeacherId(value);
+                      setPage(1);
+                    }}
                   >
-                    <SelectValue placeholder="همه اساتید" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">همه اساتید</SelectItem>
-                    {teachers.map((teacher) => (
-                      <SelectItem key={teacher.id} value={teacher.id}>
-                        {teacher.displayName}
-                        {teacher.title ? ` · ${teacher.title}` : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="w-40">
-                <StudentLevelSelect
-                  id="users-level-filter"
-                  includeAll
-                  value={level}
-                  onValueChange={(value) => {
-                    setLevel(value);
-                    setPage(1);
+                    <SelectTrigger
+                      id="users-teacher-filter"
+                      className="h-10 rounded-none border-0 bg-transparent shadow-none"
+                    >
+                      <SelectValue placeholder="همه اساتید" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">همه اساتید</SelectItem>
+                      {teachers.map((teacher) => (
+                        <SelectItem key={teacher.id} value={teacher.id}>
+                          {teacher.displayName}
+                          {teacher.title ? ` · ${teacher.title}` : ""}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="min-w-0 border-b border-slate-200 lg:w-40 lg:border-b-0 lg:border-e">
+                  <StudentLevelSelect
+                    id="users-level-filter"
+                    includeAll
+                    value={level}
+                    onValueChange={(value) => {
+                      setLevel(value);
+                      setPage(1);
+                    }}
+                    className="h-10 rounded-none border-0 bg-transparent shadow-none"
+                  />
+                </div>
+              </>
+            ) : null}
+
+            <div className="flex min-w-0 flex-1 items-center">
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-slate-400" />
+                <Input
+                  value={searchDraft}
+                  onChange={(e) => setSearchDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") applySearch();
                   }}
+                  placeholder="جستجو نام، کد ملی، تلفن…"
+                  className="h-10 rounded-none border-0 bg-transparent ps-9 pe-3 shadow-none focus-visible:ring-0"
                 />
               </div>
               {hasActiveFilters ? (
                 <Button
                   type="button"
-                  variant="outline"
-                  className="rounded-xl"
+                  variant="ghost"
+                  className="me-1 h-8 shrink-0 rounded-lg px-2 text-slate-500"
                   onClick={clearFilters}
                 >
-                  <X className="size-4" />
-                  حذف فیلتر
+                  <X className="size-3.5" />
+                  حذف
                 </Button>
               ) : null}
+              <Button
+                type="button"
+                className="me-1 h-8 shrink-0 rounded-lg px-3"
+                onClick={applySearch}
+              >
+                جستجو
+              </Button>
             </div>
-          ) : hasActiveFilters ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-xl"
-              onClick={clearFilters}
-            >
-              <X className="size-4" />
-              حذف فیلتر
-            </Button>
-          ) : null}
-        </div>
-
-        <div className="flex w-full gap-2 sm:max-w-sm">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-slate-400" />
-            <Input
-              value={searchDraft}
-              onChange={(e) => setSearchDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") applySearch();
-              }}
-              placeholder="جستجو نام، کد ملی، تلفن…"
-              className="rounded-xl bg-white pe-3 ps-10"
-            />
           </div>
-          <Button type="button" variant="outline" className="rounded-xl" onClick={applySearch}>
-            جستجو
-          </Button>
         </div>
-      </div>
-
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-sm">
             <thead className="bg-slate-50 text-xs text-slate-500">
