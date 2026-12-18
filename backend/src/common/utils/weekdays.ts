@@ -49,8 +49,11 @@ export function assignedDays(
 ): string[] {
   const allowed = normalizeDays(courseDays, fallbackDay);
   const requested = normalizeDays(studentDays);
+  if (requested.length === 0) return allowed;
   const kept = requested.filter((day) => allowed.includes(day));
-  return kept.length > 0 ? kept : allowed;
+  // Keep the days stored on the enrollment. Replacing them with the course
+  // default hid a student on Friday when that course's day list was Thursday.
+  return kept.length > 0 ? kept : requested;
 }
 
 export function joinDays(days: string[], fallback = 'شنبه'): string {
@@ -62,6 +65,5 @@ export function daysOverlap(
   day: string,
   courseDays?: string[] | null,
 ): boolean {
-  const assigned = studentDays && studentDays.length > 0 ? studentDays : courseDays ?? [];
-  return assigned.includes(day);
+  return assignedDays(studentDays, courseDays).includes(normalizeWeekday(day));
 }

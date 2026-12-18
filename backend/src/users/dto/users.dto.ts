@@ -14,9 +14,13 @@ import {
   Matches,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
-import { PERSIAN_NAME_PATTERN } from '../../common/utils/mappers';
+import {
+  ENGLISH_NAME_PATTERN,
+  PERSIAN_NAME_PATTERN,
+} from '../../common/utils/mappers';
 
 export class ListUsersQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ enum: Role })
@@ -65,6 +69,40 @@ export class UpdateUserDto {
     message: 'نام خانوادگی باید فارسی و بین ۲ تا ۸۰ کاراکتر باشد. پرانتز مجاز است.',
   })
   lastName?: string;
+
+  @ApiPropertyOptional({ example: 'Ava', nullable: true })
+  @Transform(({ value }) => {
+    if (value == null) return value;
+    if (typeof value !== 'string') return value;
+    const trimmed = value.trim().replace(/\s+/g, ' ');
+    return trimmed ? trimmed : null;
+  })
+  @IsOptional()
+  @ValidateIf((_, value) => value != null)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(40)
+  @Matches(ENGLISH_NAME_PATTERN, {
+    message: 'نام انگلیسی باید با حروف لاتین باشد.',
+  })
+  firstNameEn?: string | null;
+
+  @ApiPropertyOptional({ example: 'Mohammadi', nullable: true })
+  @Transform(({ value }) => {
+    if (value == null) return value;
+    if (typeof value !== 'string') return value;
+    const trimmed = value.trim().replace(/\s+/g, ' ');
+    return trimmed ? trimmed : null;
+  })
+  @IsOptional()
+  @ValidateIf((_, value) => value != null)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(40)
+  @Matches(ENGLISH_NAME_PATTERN, {
+    message: 'نام خانوادگی انگلیسی باید با حروف لاتین باشد.',
+  })
+  lastNameEn?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()

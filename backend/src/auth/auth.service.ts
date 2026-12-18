@@ -12,6 +12,7 @@ import * as argon2 from 'argon2';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  normalizeEnglishName,
   normalizeName,
   normalizeNationalId,
   normalizeStudentLevel,
@@ -103,6 +104,8 @@ export class AuthService {
       session: {
         firstName: user.firstName,
         lastName: user.lastName,
+        firstNameEn: user.firstNameEn ?? null,
+        lastNameEn: user.lastNameEn ?? null,
         displayName: user.displayName,
         loggedInAt: new Date().toISOString(),
         studentCode: user.studentCode,
@@ -143,6 +146,8 @@ export class AuthService {
   async registerStudent(dto: RegisterStudentDto) {
     const firstName = normalizeName(dto.firstName);
     const lastName = normalizeName(dto.lastName);
+    const firstNameEn = normalizeEnglishName(dto.firstNameEn);
+    const lastNameEn = normalizeEnglishName(dto.lastNameEn);
     const nationalId = normalizeNationalId(dto.nationalId);
     const password = dto.password?.trim() || nationalId;
     const studentCode =
@@ -162,6 +167,8 @@ export class AuthService {
       data: {
         firstName,
         lastName,
+        firstNameEn,
+        lastNameEn,
         displayName: `${firstName} ${lastName}`,
         passwordHash,
         role: Role.STUDENT,
@@ -177,6 +184,8 @@ export class AuthService {
   async registerTeacher(dto: RegisterTeacherDto) {
     const firstName = normalizeName(dto.firstName);
     const lastName = normalizeName(dto.lastName);
+    const firstNameEn = normalizeEnglishName(dto.firstNameEn);
+    const lastNameEn = normalizeEnglishName(dto.lastNameEn);
     const nationalId = normalizeNationalId(dto.nationalId);
     const password = dto.password?.trim() || nationalId;
 
@@ -194,6 +203,8 @@ export class AuthService {
       data: {
         firstName,
         lastName,
+        firstNameEn,
+        lastNameEn,
         displayName: `${firstName} ${lastName}`,
         passwordHash,
         role: Role.TEACHER,
@@ -270,6 +281,8 @@ export class AuthService {
         id: true,
         firstName: true,
         lastName: true,
+        firstNameEn: true,
+        lastNameEn: true,
         displayName: true,
         studentCode: true,
         email: true,
@@ -284,6 +297,8 @@ export class AuthService {
       session: {
         firstName: full.firstName,
         lastName: full.lastName,
+        firstNameEn: full.firstNameEn ?? null,
+        lastNameEn: full.lastNameEn ?? null,
         displayName: full.displayName,
         loggedInAt: new Date().toISOString(),
         studentCode: full.studentCode,
@@ -383,6 +398,8 @@ export class AuthService {
     id: string;
     firstName: string;
     lastName: string;
+    firstNameEn?: string | null;
+    lastNameEn?: string | null;
     displayName: string;
     studentCode: string | null;
     email: string | null;
@@ -394,6 +411,8 @@ export class AuthService {
       id: user.id,
       firstName: user.firstName,
       lastName: user.lastName,
+      firstNameEn: user.firstNameEn ?? null,
+      lastNameEn: user.lastNameEn ?? null,
       displayName: user.displayName,
       studentCode: user.studentCode,
       email: user.email,

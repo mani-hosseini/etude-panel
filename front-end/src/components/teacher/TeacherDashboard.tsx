@@ -18,7 +18,7 @@ import { type StudioStudent } from "@/lib/api/studio";
 import { useStudioOverviewQuery } from "@/lib/api/studio-queries";
 import { displayWeekday, executionScoreLabel } from "@/lib/format";
 import { teacherRoutes } from "@/lib/routes";
-import { studentDisplayName } from "@/lib/teacher-studio";
+import { localizedPersonName, studentDisplayName } from "@/lib/teacher-studio";
 
 function categoryLabel(
   category: string,
@@ -83,7 +83,7 @@ export function TeacherDashboard() {
       <PageHeader
         eyebrow={tx("استودیو تدریس", "Teaching studio")}
         title={fill(tx("{name} عزیز، خوش آمدید", "Welcome, {name}"), {
-          name: session.displayName,
+          name: localizedPersonName(session, locale),
         })}
         description={tx(
           "هنرجویان، تمرین‌های هفته و روزهای کلاس از همین‌جا مدیریت می‌شود.",
@@ -155,11 +155,11 @@ export function TeacherDashboard() {
           <div className="mt-5 flex flex-wrap gap-2">
             {nextStudents.map((student) => (
               <Link
-                key={student.id}
-                href={teacherRoutes.student(student.id)}
+                key={`${student.id}:${student.classId}`}
+                href={teacherRoutes.student(student.id, undefined, student.classId)}
                 className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/90 ring-1 ring-white/10 hover:bg-white/15"
               >
-                {studentDisplayName(student)}
+                {studentDisplayName(student, locale)}
               </Link>
             ))}
           </div>
@@ -216,9 +216,9 @@ export function TeacherDashboard() {
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-navy">{item.title}</p>
                         <p className="mt-0.5 text-[11px] text-muted-foreground">
-                          {item.targets[0]?.displayName ||
-                            item.classTitle ||
-                            studentCount}{" "}
+                          {item.targets[0]
+                            ? localizedPersonName(item.targets[0], locale)
+                            : item.classTitle || studentCount}{" "}
                           · {item.dueLabel}
                         </p>
                       </div>
@@ -249,13 +249,13 @@ export function TeacherDashboard() {
         </article>
       </section>
 
-      <StudioRoster students={students} />
+      <StudioRoster students={students.slice(0, 8)} />
     </div>
   );
 }
 
 function StudioRoster({ students }: { students: StudioStudent[] }) {
-  const { tx, digits, m, fill } = useI18n();
+  const { tx, digits, locale, m, fill } = useI18n();
 
   return (
     <section className="rounded-2xl border border-border bg-card">
@@ -288,21 +288,22 @@ function StudioRoster({ students }: { students: StudioStudent[] }) {
       ) : (
         <ul className="grid gap-1 p-2 sm:grid-cols-2 sm:p-3">
           {students.map((student) => (
-            <li key={student.id}>
+            <li key={`${student.id}:${student.classId}`}>
               <Link
-                href={teacherRoutes.student(student.id)}
+                href={teacherRoutes.student(student.id, undefined, student.classId)}
                 className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-muted/70"
               >
                 <UserAvatar
                   className="size-10"
                   avatarUrl={student.avatarUrl}
-                  alt={studentDisplayName(student)}
+                  alt={studentDisplayName(student, locale)}
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-navy">
-                    {studentDisplayName(student)}
+                    {studentDisplayName(student, locale)}
                   </span>
                   <span className="mt-0.5 block truncate text-[11px] leading-5 text-muted-foreground">
+                    {student.classTitle ? `${student.classTitle} · ` : ""}
                     {fill(m.level, { level: digits(student.level) })}
                     {student.piece ? ` · ${student.piece}` : ""}
                   </span>

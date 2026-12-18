@@ -5,6 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
 import { useI18n } from "@/i18n/I18nProvider";
+import { adminApi } from "@/lib/api/admin-client";
+import { saveAdminSession } from "@/lib/auth/admin-auth";
+import { localizedPersonName } from "@/lib/teacher-studio";
 import { AdminShell } from "@/components/admin/AdminShell";
 import {
   getAdminSession,
@@ -14,7 +17,7 @@ import {
 import { adminRoutes } from "@/lib/routes";
 
 export function AdminAuthGate({ children }: { children: React.ReactNode }) {
-  const { m, tx } = useI18n();
+  const { m, tx, locale } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const [hydrated, setHydrated] = useState(false);
@@ -38,6 +41,36 @@ export function AdminAuthGate({ children }: { children: React.ReactNode }) {
       router.replace(adminRoutes.root);
     }
   }, [hydrated, session, isLoginPage, router]);
+
+  useEffect(() => {
+    if (!hydrated || !session) return;
+    let cancelled = false;
+    adminApi
+      .me()
+      .then((me) => {
+        if (cancelled || !me.session) return;
+        const next = me.session;
+        if (
+          (next.firstNameEn ?? null) === (session.firstNameEn ?? null) &&
+          (next.lastNameEn ?? null) === (session.lastNameEn ?? null) &&
+          next.displayName === session.displayName
+        ) {
+          return;
+        }
+        saveAdminSession({
+          ...session,
+          firstName: next.firstName,
+          lastName: next.lastName,
+          firstNameEn: next.firstNameEn ?? null,
+          lastNameEn: next.lastNameEn ?? null,
+          displayName: next.displayName || session.displayName,
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, session]);
 
   if (!hydrated) {
     return (
@@ -68,6 +101,8 @@ export function AdminAuthGate({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AdminShell adminName={session.displayName}>{children}</AdminShell>
+    <AdminShell adminName={localizedPersonName(session, locale)}>
+      {children}
+    </AdminShell>
   );
 }

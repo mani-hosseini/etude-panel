@@ -64,6 +64,8 @@ export const api = {
       session: {
         firstName: string;
         lastName: string;
+        firstNameEn?: string | null;
+        lastNameEn?: string | null;
         displayName: string;
         loggedInAt: string;
         studentCode: string | null;
@@ -102,6 +104,8 @@ export const api = {
       session: {
         firstName: string;
         lastName: string;
+        firstNameEn?: string | null;
+        lastNameEn?: string | null;
         displayName: string;
         loggedInAt: string;
         studentCode: string | null;

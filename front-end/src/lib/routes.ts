@@ -82,10 +82,11 @@ export const teacherRoutes = {
   root: "/teacher",
   class: "/teacher/class",
   students: "/teacher/students",
-  student: (id: string, sessionId?: string) =>
-    sessionId
-      ? `/teacher/students/${id}?session=${encodeURIComponent(sessionId)}`
-      : `/teacher/students/${id}`,
+  student: (id: string, sessionId?: string, courseId?: string) =>
+    withSearch(`/teacher/students/${id}`, {
+      session: sessionId,
+      course: courseId,
+    }),
   schedule: "/teacher/schedule",
   calendar: "/teacher/calendar",
   profile: "/teacher/profile",

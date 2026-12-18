@@ -30,6 +30,7 @@ import {
   averageTracksFromItems,
 } from "@/lib/piano-path";
 import { teacherRoutes } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import {
   assignmentsForSession,
   defaultTeacherSessionId,
@@ -50,22 +51,25 @@ function trackName(
 
 export function TeacherStudentDetail({
   id,
+  courseId,
   from,
 }: {
   id: string;
+  courseId?: string;
   requestedSession?: string;
   from?: string;
 }) {
-  const [studentKey, setStudentKey] = useState(id);
+  const [studentKey, setStudentKey] = useState(`${id}:${courseId ?? ""}`);
   const [term, setTerm] = useState<number | null>(null);
   const [sessionId, setSessionId] = useState("");
   const { tx, digits, locale, fill } = useI18n();
-  const query = useStudioStudentQuery(id, term ?? undefined);
+  const query = useStudioStudentQuery(id, term ?? undefined, courseId);
   const sessions = query.data?.sessions;
   const fromClass = from === "class";
 
-  if (studentKey !== id) {
-    setStudentKey(id);
+  const scopeKey = `${id}:${courseId ?? ""}`;
+  if (studentKey !== scopeKey) {
+    setStudentKey(scopeKey);
     setTerm(null);
     setSessionId("");
   }
@@ -97,13 +101,18 @@ export function TeacherStudentDetail({
   const student = query.data;
   const currentTerm = student.currentTerm ?? 1;
   const selectedTerm = student.selectedTerm ?? term ?? currentTerm;
-  const name = studentDisplayName(student);
+  const name = studentDisplayName(student, locale);
   const classLabel =
     student.classDays && student.classDays.length > 0
       ? `${student.classTitle ?? student.classId} · ${formatDays(student.classDays, undefined, locale)}`
       : (student.classTitle ?? student.classId);
-  const sessionList = sessions ?? [];
-  const termAssignments = (student.assignments ?? []).filter(
+  const sessionList = (sessions ?? []).filter(
+    (item) => !student.classId || item.courseId === student.classId,
+  );
+  const courseAssignments = (student.assignments ?? []).filter(
+    (item) => !item.classId || item.classId === student.classId,
+  );
+  const termAssignments = courseAssignments.filter(
     (item) => item.term == null || item.term === selectedTerm,
   );
   const resolvedSessionId =
@@ -126,7 +135,7 @@ export function TeacherStudentDetail({
       ? selectedTerm - 1
       : selectedTerm);
   const reviewAssignments = assignmentsForSession(
-    student.assignments ?? [],
+    courseAssignments,
     reviewSession,
     reviewTerm,
   );
@@ -187,6 +196,28 @@ export function TeacherStudentDetail({
                       : ""}
                   </span>
                 </p>
+                {(student.courses?.length ?? 0) > 1 ? (
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {student.courses!.map((course) => {
+                      const active = course.id === student.classId;
+                      const href = teacherRoutes.student(id, undefined, course.id);
+                      return (
+                        <Link
+                          key={course.id}
+                          href={fromClass ? `${href}&from=class` : href}
+                          className={cn(
+                            "rounded-full px-3 py-1 text-[11px] font-medium ring-1 transition",
+                            active
+                              ? "bg-white text-navy ring-white"
+                              : "bg-white/10 text-white ring-white/20 hover:bg-white/15",
+                          )}
+                        >
+                          {course.title}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ) : null}
                 <TermPills
                   className="mt-3"
                   tone="onDark"
@@ -251,10 +282,10 @@ export function TeacherStudentDetail({
             </div>
           </div>
           <TeacherSessionWork
-            key={`${student.id}-${selectedTerm}`}
+            key={`${student.id}-${student.classId}-${selectedTerm}`}
             studentId={student.id}
             sessions={sessionList}
-            assignments={student.assignments ?? []}
+            assignments={courseAssignments}
             sessionId={resolvedSessionId}
             term={selectedTerm}
             onSessionIdChange={setSessionId}
@@ -320,7 +351,7 @@ export function TeacherStudentDetail({
               studentId={student.id}
               session={session}
               sessions={sessionList}
-              assignments={student.assignments ?? []}
+              assignments={courseAssignments}
               term={student.currentTerm != null ? selectedTerm : 2}
               disabled={absent}
             />
@@ -338,7 +369,7 @@ export function TeacherStudentDetail({
             </p>
             <StudentTrackAverages
               studentId={student.id}
-              assignments={student.assignments ?? []}
+              assignments={courseAssignments}
             />
           </article>
         </aside>

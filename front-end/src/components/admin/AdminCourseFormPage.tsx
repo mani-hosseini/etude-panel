@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { announceSaved } from "@/lib/save-feedback";
+import { useI18n } from "@/i18n/I18nProvider";
+import { localizedPersonName } from "@/lib/teacher-studio";
 
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Button } from "@/components/ui/button";
@@ -65,6 +67,7 @@ type Props = {
 };
 
 export function AdminCourseFormPage({ courseId }: Props) {
+  const { locale } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
   const isEdit = Boolean(courseId);
@@ -251,7 +254,7 @@ export function AdminCourseFormPage({ courseId }: Props) {
                   <SelectItem value="__manual">ورود دستی نام استاد</SelectItem>
                   {teachers.map((teacher) => (
                     <SelectItem key={teacher.id} value={teacher.id}>
-                      {teacher.displayName}
+                      {localizedPersonName(teacher, locale)}
                       {teacher.title ? ` · ${teacher.title}` : ""}
                     </SelectItem>
                   ))}

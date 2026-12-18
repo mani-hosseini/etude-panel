@@ -4,7 +4,12 @@ import { buildPaginationMeta } from '../common/dto/pagination-query.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { LessonLogQueryDto } from './dto/lesson-log.dto';
 
-const personSelect = { id: true, displayName: true } as const;
+const personSelect = {
+  id: true,
+  displayName: true,
+  firstNameEn: true,
+  lastNameEn: true,
+} as const;
 
 const CATEGORY_ORDER = [
   'تکنیک',
@@ -16,7 +21,12 @@ const CATEGORY_ORDER = [
   'قطعه',
 ];
 
-type Person = { id: string; displayName: string };
+type Person = {
+  id: string;
+  displayName: string;
+  firstNameEn?: string | null;
+  lastNameEn?: string | null;
+};
 
 type LogRow = {
   id: string;

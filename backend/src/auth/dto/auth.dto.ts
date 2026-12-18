@@ -13,10 +13,12 @@ import {
 import { Match } from '../../common/decorators/match.decorator';
 import {
   normalizeNationalId,
+  ENGLISH_NAME_PATTERN,
   PERSIAN_NAME_PATTERN,
 } from '../../common/utils/mappers';
 
 const PERSIAN_NAME = PERSIAN_NAME_PATTERN;
+const ENGLISH_NAME = ENGLISH_NAME_PATTERN;
 const NATIONAL_ID = /^\d{8,16}$/;
 
 function emptyToUndefined(value: unknown) {
@@ -125,6 +127,32 @@ export class RegisterStudentDto {
   })
   lastName!: string;
 
+  @ApiProperty({ example: 'Ava' })
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
+  )
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(2)
+  @MaxLength(40)
+  @Matches(ENGLISH_NAME, {
+    message: 'نام انگلیسی باید با حروف لاتین باشد.',
+  })
+  firstNameEn!: string;
+
+  @ApiProperty({ example: 'Mohammadi' })
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
+  )
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(2)
+  @MaxLength(40)
+  @Matches(ENGLISH_NAME, {
+    message: 'نام خانوادگی انگلیسی باید با حروف لاتین باشد.',
+  })
+  lastNameEn!: string;
+
   @ApiProperty({ example: '0203599748', description: 'کد ملی = نام کاربری و رمز عبور' })
   @Transform(({ value }) =>
     typeof value === 'string' ? normalizeNationalId(value) : value,
@@ -177,6 +205,32 @@ export class RegisterTeacherDto {
     message: 'نام خانوادگی باید فارسی و بین ۲ تا ۸۰ کاراکتر باشد. پرانتز مجاز است.',
   })
   lastName!: string;
+
+  @ApiProperty({ example: 'Mani' })
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
+  )
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(2)
+  @MaxLength(40)
+  @Matches(ENGLISH_NAME, {
+    message: 'نام انگلیسی باید با حروف لاتین باشد.',
+  })
+  firstNameEn!: string;
+
+  @ApiProperty({ example: 'Nima' })
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
+  )
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(2)
+  @MaxLength(40)
+  @Matches(ENGLISH_NAME, {
+    message: 'نام خانوادگی انگلیسی باید با حروف لاتین باشد.',
+  })
+  lastNameEn!: string;
 
   @ApiProperty({ example: '0441313620', description: 'کد ملی = نام کاربری و رمز عبور' })
   @Transform(({ value }) =>

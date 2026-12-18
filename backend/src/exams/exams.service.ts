@@ -32,6 +32,8 @@ const STUDENT_SELECT = {
   id: true,
   firstName: true,
   lastName: true,
+  firstNameEn: true,
+  lastNameEn: true,
   displayName: true,
   studentCode: true,
 } as const;
@@ -259,6 +261,8 @@ export class ExamsService {
           id: student.id,
           firstName: student.firstName,
           lastName: student.lastName,
+          firstNameEn: student.firstNameEn ?? null,
+          lastNameEn: student.lastNameEn ?? null,
           displayName: student.displayName,
           studentCode: student.studentCode,
         },
@@ -577,6 +581,8 @@ export class ExamsService {
       id: string;
       firstName: string;
       lastName: string;
+      firstNameEn?: string | null;
+      lastNameEn?: string | null;
       displayName: string;
       studentCode: string | null;
     };
@@ -594,6 +600,8 @@ export class ExamsService {
         id: row.user.id,
         firstName: row.user.firstName,
         lastName: row.user.lastName,
+        firstNameEn: row.user.firstNameEn ?? null,
+        lastNameEn: row.user.lastNameEn ?? null,
         displayName: row.user.displayName,
         studentCode: row.user.studentCode,
       },

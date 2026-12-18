@@ -37,6 +37,7 @@ import {
 } from "@/lib/jalali";
 import { parseStudentLevel } from "@/lib/student-level";
 import { useStudentSession } from "@/hooks/useStudentSession";
+import { localizedPersonName } from "@/lib/teacher-studio";
 import { routes } from "@/lib/routes";
 import { isSessionOpen } from "@/lib/session-access";
 
@@ -178,13 +179,13 @@ export function DashboardHome() {
         <div className="flex min-w-0 items-center gap-3 sm:gap-3.5">
           <UserAvatar
             avatarUrl={data.student.avatarUrl}
-            alt={session.displayName}
+            alt={localizedPersonName(session, locale)}
             className="size-11 shrink-0 sm:size-14"
           />
           <div className="min-w-0">
             <h2 className="truncate text-base font-semibold tracking-tight text-navy sm:text-xl">
               {fill(tx("{name} عزیز، خوش آمدید", "Welcome, {name}"), {
-                name: session.displayName,
+                name: localizedPersonName(session, locale),
               })}
             </h2>
             <p className="mt-0.5 truncate text-xs text-muted-foreground sm:mt-1 sm:text-sm">

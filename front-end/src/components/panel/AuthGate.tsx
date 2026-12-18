@@ -6,18 +6,21 @@ import { usePathname, useRouter } from "next/navigation";
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
 import { PanelShell } from "@/components/panel/PanelShell";
 import { SessionProvider } from "@/components/panel/SessionProvider";
+import { api } from "@/lib/api/client";
 import {
   getServerSession,
   getSession,
   isTeacherSession,
+  saveSession,
   sessionHome,
   subscribeSession,
 } from "@/lib/auth";
+import { localizedPersonName } from "@/lib/teacher-studio";
 import { useI18n } from "@/i18n/I18nProvider";
 import { routes } from "@/lib/routes";
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
-  const { tx } = useI18n();
+  const { tx, locale } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const [hydrated, setHydrated] = useState(false);
@@ -43,6 +46,37 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     }
   }, [hydrated, session, router]);
 
+  useEffect(() => {
+    if (!hydrated || !session || isTeacherSession(session)) return;
+    let cancelled = false;
+    api
+      .me()
+      .then((me) => {
+        if (cancelled) return;
+        const next = me.session;
+        if (
+          (next.firstNameEn ?? null) === (session.firstNameEn ?? null) &&
+          (next.lastNameEn ?? null) === (session.lastNameEn ?? null) &&
+          next.displayName === session.displayName
+        ) {
+          return;
+        }
+        saveSession({
+          ...session,
+          firstName: next.firstName,
+          lastName: next.lastName,
+          firstNameEn: next.firstNameEn ?? null,
+          lastNameEn: next.lastNameEn ?? null,
+          displayName: next.displayName,
+          studentCode: next.studentCode,
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, session]);
+
   if (!hydrated || !session || isTeacherSession(session)) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background">
@@ -62,7 +96,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   return (
     <SessionProvider session={session}>
-      <PanelShell studentName={session.displayName}>{children}</PanelShell>
+      <PanelShell studentName={localizedPersonName(session, locale)}>
+        {children}
+      </PanelShell>
     </SessionProvider>
   );
 }

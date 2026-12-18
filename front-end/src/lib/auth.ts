@@ -13,6 +13,8 @@ export type SessionAudience = "student" | "teacher";
 export type EtudeSession = {
   firstName: string;
   lastName: string;
+  firstNameEn?: string | null;
+  lastNameEn?: string | null;
   displayName: string;
   loggedInAt: string;
   studentCode?: string | null;
@@ -61,6 +63,8 @@ function parseSession(raw: string | null): EtudeSession | null {
       return {
         firstName: parsed.firstName,
         lastName: parsed.lastName,
+        firstNameEn: parsed.firstNameEn ?? null,
+        lastNameEn: parsed.lastNameEn ?? null,
         displayName: parsed.displayName,
         loggedInAt: parsed.loggedInAt ?? new Date().toISOString(),
         studentCode: parsed.studentCode ?? null,
@@ -167,6 +171,8 @@ export async function loginWithApi(payload: LoginPayload) {
     saveSession({
       firstName: result.session.firstName,
       lastName: result.session.lastName,
+      firstNameEn: result.session.firstNameEn ?? null,
+      lastNameEn: result.session.lastNameEn ?? null,
       displayName: result.session.displayName,
       loggedInAt: result.session.loggedInAt,
       studentCode: result.session.studentCode,

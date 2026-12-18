@@ -12,6 +12,7 @@ import {
   buildPaginationMeta,
 } from '../common/dto/pagination-query.dto';
 import {
+  normalizeEnglishName,
   normalizeName,
   normalizeNationalId,
   normalizeStudentLevel,
@@ -31,6 +32,8 @@ const userPublicSelect = {
   id: true,
   firstName: true,
   lastName: true,
+  firstNameEn: true,
+  lastNameEn: true,
   displayName: true,
   email: true,
   role: true,
@@ -114,6 +117,18 @@ export class UsersService {
               {
                 nationalId: {
                   contains: normalizeNationalId(query.search) || query.search,
+                },
+              },
+              {
+                firstNameEn: {
+                  contains: query.search,
+                  mode: 'insensitive',
+                },
+              },
+              {
+                lastNameEn: {
+                  contains: query.search,
+                  mode: 'insensitive',
                 },
               },
               {
@@ -327,6 +342,20 @@ export class UsersService {
               firstName,
               lastName,
               displayName: `${firstName} ${lastName}`,
+            }
+          : {}),
+        ...(dto.firstNameEn !== undefined
+          ? {
+              firstNameEn: dto.firstNameEn
+                ? normalizeEnglishName(dto.firstNameEn)
+                : null,
+            }
+          : {}),
+        ...(dto.lastNameEn !== undefined
+          ? {
+              lastNameEn: dto.lastNameEn
+                ? normalizeEnglishName(dto.lastNameEn)
+                : null,
             }
           : {}),
         ...(dto.email !== undefined
@@ -791,6 +820,8 @@ export class UsersService {
     id: string;
     firstName: string;
     lastName: string;
+    firstNameEn?: string | null;
+    lastNameEn?: string | null;
     displayName: string;
     email: string | null;
     role: Role;
@@ -818,6 +849,8 @@ export class UsersService {
       id: user.id,
       firstName: user.firstName,
       lastName: user.lastName,
+      firstNameEn: user.firstNameEn ?? null,
+      lastNameEn: user.lastNameEn ?? null,
       displayName: user.displayName,
       email: user.email,
       role: user.role,

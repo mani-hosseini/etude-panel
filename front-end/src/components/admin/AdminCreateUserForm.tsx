@@ -34,6 +34,8 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
   const coursesQuery = useAdminCoursesQuery({ limit: 100 });
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [firstNameEn, setFirstNameEn] = useState("");
+  const [lastNameEn, setLastNameEn] = useState("");
   const [nationalId, setNationalId] = useState("");
   const [level, setLevel] = useState("1");
   const [courseSlugs, setCourseSlugs] = useState<string[]>([]);
@@ -66,6 +68,8 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
       const user = await adminApi.createStudent({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
+        firstNameEn: firstNameEn.trim(),
+        lastNameEn: lastNameEn.trim(),
         nationalId: nationalId.trim(),
         level,
       });
@@ -136,7 +140,7 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
 
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="create-firstName">{tx("نام", "First name")}</Label>
+          <Label htmlFor="create-firstName">{tx("نام فارسی", "Persian first name")}</Label>
           <Input
             id="create-firstName"
             value={firstName}
@@ -147,12 +151,50 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="create-lastName">{tx("نام خانوادگی", "Last name")}</Label>
+          <Label htmlFor="create-lastName">
+            {tx("نام خانوادگی فارسی", "Persian last name")}
+          </Label>
           <Input
             id="create-lastName"
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
             className="rounded-xl bg-white"
+            required
+            minLength={2}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="create-firstNameEn">
+            {tx("نام انگلیسی", "English first name")}
+          </Label>
+          <Input
+            id="create-firstNameEn"
+            dir="ltr"
+            value={firstNameEn}
+            onChange={(e) => setFirstNameEn(e.target.value)}
+            className="rounded-xl bg-white text-left"
+            placeholder="Ava"
+            autoCapitalize="words"
+            pattern="[A-Za-z]+([ '\-][A-Za-z]+)*"
+            title={tx("فقط حروف انگلیسی", "Latin letters only")}
+            required
+            minLength={2}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="create-lastNameEn">
+            {tx("نام خانوادگی انگلیسی", "English last name")}
+          </Label>
+          <Input
+            id="create-lastNameEn"
+            dir="ltr"
+            value={lastNameEn}
+            onChange={(e) => setLastNameEn(e.target.value)}
+            className="rounded-xl bg-white text-left"
+            placeholder="Mohammadi"
+            autoCapitalize="words"
+            pattern="[A-Za-z]+([ '\-][A-Za-z]+)*"
+            title={tx("فقط حروف انگلیسی", "Latin letters only")}
             required
             minLength={2}
           />

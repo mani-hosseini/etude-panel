@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useStudentSession } from "@/hooks/useStudentSession";
+import { localizedPersonName } from "@/lib/teacher-studio";
 import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
 import { studioApi } from "@/lib/api/studio";
@@ -100,7 +101,9 @@ export function TeacherProfilePage() {
           <p className="text-[11px] tracking-wide text-brand-300">
             {profile.title || m.teacher}
           </p>
-          <h3 className="mt-1 text-2xl font-semibold">{session.displayName}</h3>
+          <h3 className="mt-1 text-2xl font-semibold" dir="auto">
+            {localizedPersonName(session, locale)}
+          </h3>
           <p className="mt-2 max-w-xl text-sm leading-7 text-white/65">
             {profile.bio ||
               tx("معرفی هنوز ثبت نشده است.", "No introduction has been saved yet.")}

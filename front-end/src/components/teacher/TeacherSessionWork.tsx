@@ -2,11 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Minus, Plus, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { JalaliDateField } from "@/components/ui/jalali-date-field";
 import {
@@ -25,7 +24,6 @@ import {
   type StudioStudentSession,
 } from "@/lib/api/studio";
 import { studioKeys } from "@/lib/api/studio-queries";
-import { toLatinDigits } from "@/lib/format";
 import { calendarApi } from "@/lib/api/calendar";
 import { buildLocalNow } from "@/lib/calendar/local";
 import { formatJalali } from "@/lib/jalali";
@@ -37,287 +35,34 @@ import {
 } from "@/lib/teacher-studio";
 import { announceSaved } from "@/lib/save-feedback";
 import { cn } from "@/lib/utils";
+import { SessionExerciseForm } from "@/components/teacher/SessionExerciseForm";
+import {
+  AXES,
+  CLASS_MARKS,
+  DEFAULT_TITLES,
+  LAST_TITLES_KEY,
+  MAX_LESSONS,
+  MAX_ROWS,
+  TITLES_STORAGE_KEY,
+  categoryLabel,
+  collectItems,
+  exerciseLabel,
+  initialDrafts,
+  makeDraft,
+  makeLesson,
+  readAbsenceDates,
+  readCustomTitles,
+  readLastTitles,
+  rememberAbsenceDate,
+  sessionOptionLabel,
+  uniqueTitles,
+  type AttendanceStatus,
+  type Axis,
+  type Draft,
+  type Drafts,
+  type SessionLabelCopy,
+} from "@/components/teacher/session-work";
 
-const CLASS_MARKS = [
-  { id: "present" },
-  { id: "offline" },
-  { id: "absent" },
-] as const;
-
-const CATEGORY_LABELS: Record<string, [string, string]> = {
-  تکنیک: ["تکنیک", "Technique"],
-  هانون: ["هانون", "Hanon"],
-  گام: ["گام", "Scales"],
-  تئوری: ["تئوری", "Theory"],
-  "تئوری موسیقی": ["تئوری موسیقی", "Music theory"],
-  سلفژ: ["سلفژ", "Solfège"],
-  قطعه: ["قطعه", "Piece"],
-};
-
-function categoryLabel(
-  category: string,
-  tx: (fa: string, en: string) => string,
-) {
-  const pair = CATEGORY_LABELS[category];
-  return pair ? tx(pair[0], pair[1]) : category;
-}
-
-const AXES = ["تکنیک", "تئوری موسیقی", "قطعه", "سلفژ"] as const;
-type Axis = (typeof AXES)[number];
-type LessonField = { id: string; value: string };
-type Draft = { id: string; title: string; lessons: LessonField[] };
-type Drafts = Record<Axis, Draft[]>;
-const MAX_ROWS = 6;
-const MAX_LESSONS = 8;
-
-const TITLES_STORAGE_KEY = "etude-exercise-titles-v1";
-const LAST_TITLES_KEY = "etude-last-exercise-titles-v1";
-
-const BOOK_EN: Record<string, string> = {
-  بیر: "Beyer",
-  "چرنی ۵۹۹": "Czerny 599",
-  "چرنی ۲۹۹": "Czerny 299",
-  "کلاسیک فاوریز": "Classics Favorites",
-  "گام و آرپژ": "Scales and arpeggios",
-  "تئوری موسیقی پرویز منصوری": "Parviz Mansouri, music theory",
-  "کتاب هارمونی دوبوفسکی": "Dubovsky harmony",
-  پوزولی: "Pozzoli",
-  فونتن: "Fonteneau",
-};
-
-function exerciseLabel(value: string, locale: "fa" | "en") {
-  if (locale !== "en") return value;
-  if (BOOK_EN[value]) return BOOK_EN[value];
-  return value
-    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
-    .replace(/درس\s*/g, "Lesson ")
-    .replace(/کلاس بعد/g, "Next class")
-    .replace(/،/g, ",");
-}
-
-const DEFAULT_TITLES: Record<Axis, string[]> = {
-  تکنیک: ["بیر", "چرنی ۵۹۹", "چرنی ۲۹۹", "کلاسیک فاوریز", "گام و آرپژ"],
-  "تئوری موسیقی": [
-    "تئوری موسیقی پرویز منصوری",
-    "کتاب هارمونی دوبوفسکی",
-  ],
-  قطعه: [],
-  سلفژ: ["پوزولی", "فونتن"],
-};
-
-function emptyCustomTitles(): Record<Axis, string[]> {
-  return { تکنیک: [], "تئوری موسیقی": [], قطعه: [], سلفژ: [] };
-}
-
-function emptyLastTitles(): Record<Axis, string> {
-  return { تکنیک: "", "تئوری موسیقی": "", قطعه: "", سلفژ: "" };
-}
-
-function readCustomTitles(): Record<Axis, string[]> {
-  const fallback = emptyCustomTitles();
-  if (typeof window === "undefined") return fallback;
-  try {
-    const raw = window.localStorage.getItem(TITLES_STORAGE_KEY);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as Partial<Record<Axis, unknown>>;
-    for (const axis of AXES) {
-      const list = parsed[axis];
-      if (!Array.isArray(list)) continue;
-      fallback[axis] = list
-        .filter((item): item is string => typeof item === "string")
-        .map((item) => item.trim())
-        .filter(Boolean);
-    }
-  } catch {
-    return emptyCustomTitles();
-  }
-  return fallback;
-}
-
-function readLastTitles(): Record<Axis, string> {
-  const fallback = emptyLastTitles();
-  if (typeof window === "undefined") return fallback;
-  try {
-    const raw = window.localStorage.getItem(LAST_TITLES_KEY);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as Partial<Record<Axis, unknown>>;
-    for (const axis of AXES) {
-      const value = parsed[axis];
-      if (typeof value === "string" && value.trim()) {
-        fallback[axis] = value.trim();
-      }
-    }
-  } catch {
-    return emptyLastTitles();
-  }
-  return fallback;
-}
-
-function uniqueTitles(...groups: string[][]) {
-  const seen = new Set<string>();
-  const list: string[] = [];
-  for (const group of groups) {
-    for (const item of group) {
-      const value = item.trim();
-      if (!value || seen.has(value)) continue;
-      seen.add(value);
-      list.push(value);
-    }
-  }
-  return list;
-}
-
-function defaultTitleFor(
-  axis: Axis,
-  lastTitles: Record<Axis, string>,
-  options: string[],
-) {
-  if (axis === "قطعه") return "";
-  const remembered = lastTitles[axis]?.trim();
-  if (remembered && options.includes(remembered)) return remembered;
-  return options[0] ?? "";
-}
-
-function newRowId() {
-  return Math.random().toString(36).slice(2, 10);
-}
-
-function makeLesson(value = ""): LessonField {
-  return { id: newRowId(), value };
-}
-
-function makeDraft(title = "", lessons?: string[]): Draft {
-  const values = lessons && lessons.length > 0 ? lessons : [""];
-  return {
-    id: newRowId(),
-    title,
-    lessons: values.map((value) => makeLesson(value)),
-  };
-}
-
-function initialDrafts(): Drafts {
-  const last = readLastTitles();
-  const custom = readCustomTitles();
-  const drafts = emptyCustomTitles() as unknown as Drafts;
-  for (const axis of AXES) {
-    const options = uniqueTitles(DEFAULT_TITLES[axis], custom[axis]);
-    drafts[axis] = [
-      makeDraft(defaultTitleFor(axis, last, options)),
-    ];
-  }
-  return drafts;
-}
-
-function lessonToken(raw: string) {
-  const trimmed = raw.trim();
-  if (!trimmed) return "";
-  const latin = toLatinDigits(trimmed).replace(/\s/g, "");
-  if (/^\d+$/.test(latin)) return latin;
-  const prefixed = latin.match(/^(?:درس|lesson)\s*(\d+)$/i);
-  if (prefixed?.[1]) return prefixed[1];
-  return trimmed;
-}
-
-function formatLessons(values: string[]) {
-  const numbers: string[] = [];
-  const texts: string[] = [];
-  const seen = new Set<string>();
-  for (const value of values) {
-    const token = lessonToken(value);
-    if (!token || seen.has(token)) continue;
-    seen.add(token);
-    if (/^\d+$/.test(token)) numbers.push(token);
-    else texts.push(token);
-  }
-  const lesson = numbers.length > 0 ? `درس ${numbers.join("، ")}` : "";
-  const source = [lesson, ...texts].filter(Boolean).join(" · ");
-  return {
-    source: source || undefined,
-    sources: [...numbers, ...texts],
-  };
-}
-
-function collectItems(drafts: Drafts) {
-  const items: Array<{
-    category: Axis;
-    title: string;
-    source?: string;
-    sources?: string[];
-  }> = [];
-  for (const axis of AXES) {
-    for (const row of drafts[axis]) {
-      const title = row.title.trim();
-      if (axis === "قطعه") {
-        if (title) items.push({ category: axis, title });
-        continue;
-      }
-      const formatted = formatLessons(
-        Array.isArray(row.lessons) ? row.lessons.map((item) => item.value) : [],
-      );
-      if (title && formatted.source) {
-        items.push({
-          category: axis,
-          title,
-          source: formatted.source,
-          sources: formatted.sources,
-        });
-      }
-    }
-  }
-  return items;
-}
-
-type AttendanceStatus = (typeof CLASS_MARKS)[number]["id"];
-
-type SessionLabelCopy = {
-  noDate: string;
-  missed: string;
-  current: string;
-  saved: string;
-  access: Record<string, string>;
-};
-
-const ABSENCE_DATE_KEY = "etude-teacher-absence-dates";
-
-function readAbsenceDates(): Record<string, string> {
-  if (typeof window === "undefined") return {};
-  try {
-    const parsed = JSON.parse(
-      window.sessionStorage.getItem(ABSENCE_DATE_KEY) || "{}",
-    ) as unknown;
-    if (!parsed || typeof parsed !== "object") return {};
-    return Object.fromEntries(
-      Object.entries(parsed).filter(
-        (entry): entry is [string, string] =>
-          typeof entry[0] === "string" && typeof entry[1] === "string",
-      ),
-    );
-  } catch {
-    return {};
-  }
-}
-
-function rememberAbsenceDate(sessionId: string, iso: string) {
-  const next = { ...readAbsenceDates(), [sessionId]: iso.slice(0, 10) };
-  window.sessionStorage.setItem(ABSENCE_DATE_KEY, JSON.stringify(next));
-  return next;
-}
-
-function sessionOptionLabel(
-  item: StudioStudentSession,
-  draftHeldOn: string | undefined,
-  copy: SessionLabelCopy,
-  locale: "fa" | "en",
-) {
-  const raw = (item.heldOn || draftHeldOn || "").slice(0, 10);
-  const dated = raw ? formatJalali(raw, "", locale) : "";
-  if (item.attendance === "absent") {
-    return `${dated || copy.noDate} · ${copy.missed}`;
-  }
-  const when = dated || (item.current ? copy.current : copy.noDate);
-  const access = teacherSessionStatus(item.attendance);
-  return `${when}${item.confirmed ? ` · ${copy.saved}` : ""} · ${copy.access[access]}`;
-}
 
 export function TeacherSessionWork({
   studentId,
@@ -1097,252 +842,29 @@ export function TeacherSessionWork({
             </ul>
           ) : null}
 
-          <form
-            className="space-y-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (canSubmit) create.mutate();
-            }}
-          >
-            <div className="grid gap-3 sm:grid-cols-2">
-              {AXES.map((axis) => {
-                const rows = drafts[axis];
-                const options = titleOptionsFor(axis);
-                const canAdd = rows.length < MAX_ROWS;
-                return (
-                  <div
-                    key={axis}
-                    className={cn(
-                      "space-y-2 rounded-2xl border border-border/80 p-3",
-                      axis === "قطعه" && "sm:col-span-2",
-                    )}
-                  >
-                    <p className="text-xs font-semibold text-navy">
-                      {categoryLabel(axis, tx)}
-                    </p>
-                    <div className="space-y-3">
-                      {rows.map((row, index) => {
-                        const lessons =
-                          Array.isArray(row.lessons) && row.lessons.length > 0
-                            ? row.lessons
-                            : [{ id: `${row.id}-lesson`, value: "" }];
-                        return (
-                        <div
-                          key={row.id}
-                          className={cn(
-                            "space-y-2",
-                            index > 0 && "border-t border-dashed border-border/80 pt-3",
-                          )}
-                        >
-                          {axis === "قطعه" ? (
-                            <div className="flex items-center gap-2">
-                              <Input
-                                value={row.title}
-                                onChange={(event) =>
-                                  patchDraft(axis, row.id, {
-                                    title: event.target.value,
-                                  })
-                                }
-                                placeholder={
-                                  index === 0
-                                    ? tx("نام قطعه", "Piece name")
-                                    : tx("قطعه بعدی", "Next piece")
-                                }
-                              />
-                              {rows.length > 1 ? (
-                                <button
-                                  type="button"
-                                  onClick={() => removeDraft(axis, row.id)}
-                                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground ring-1 ring-border hover:text-destructive"
-                                  aria-label={tx("حذف قطعه", "Remove piece")}
-                                >
-                                  <Minus className="size-4" />
-                                </button>
-                              ) : null}
-                            </div>
-                          ) : (
-                            <>
-                              <div className="flex flex-wrap gap-1.5">
-                                {options.map((item) => (
-                                  <button
-                                    key={item}
-                                    type="button"
-                                    onClick={() => {
-                                      patchDraft(axis, row.id, { title: item });
-                                      rememberTitle(axis, item);
-                                      setAddingBook(null);
-                                    }}
-                                    className={cn(
-                                      "rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 transition",
-                                      row.title === item
-                                        ? "bg-brand-50 text-navy ring-brand"
-                                        : "bg-white text-muted-foreground ring-border hover:text-navy",
-                                    )}
-                                  >
-                                    {exerciseLabel(item, locale)}
-                                  </button>
-                                ))}
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setAddingBook((current) =>
-                                      current?.axis === axis &&
-                                      current.rowId === row.id
-                                        ? null
-                                        : { axis, rowId: row.id },
-                                    )
-                                  }
-                                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] text-muted-foreground ring-1 ring-dashed ring-border hover:text-navy"
-                                >
-                                  <Plus className="size-3" />
-                                  {tx("جدید", "New")}
-                                </button>
-                              </div>
-                              {addingBook?.axis === axis &&
-                              addingBook.rowId === row.id ? (
-                                <div className="flex gap-2">
-                                  <Input
-                                    value={newTitle}
-                                    onChange={(event) =>
-                                      setNewTitle(event.target.value)
-                                    }
-                                    placeholder={tx("عنوان جدید", "New title")}
-                                    autoFocus
-                                    onKeyDown={(event) => {
-                                      if (event.key === "Enter") {
-                                        event.preventDefault();
-                                        persistCustomTitle(
-                                          axis,
-                                          row.id,
-                                          newTitle,
-                                        );
-                                      }
-                                    }}
-                                  />
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    className="shrink-0"
-                                    disabled={!newTitle.trim()}
-                                    onClick={() =>
-                                      persistCustomTitle(
-                                        axis,
-                                        row.id,
-                                        newTitle,
-                                      )
-                                    }
-                                  >
-                                    {tx("افزودن", "Add")}
-                                  </Button>
-                                </div>
-                              ) : null}
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="shrink-0 text-sm font-medium text-navy">
-                                  {tx("درس", "Lesson")}
-                                </span>
-                                {lessons.map((lesson, lessonIndex) => (
-                                  <div
-                                    key={lesson.id}
-                                    className="flex items-center gap-1"
-                                  >
-                                    <Input
-                                      value={lesson.value}
-                                      onChange={(event) =>
-                                        patchLesson(
-                                          axis,
-                                          row.id,
-                                          lesson.id,
-                                          event.target.value,
-                                        )
-                                      }
-                                      inputMode="numeric"
-                                      placeholder={lessonIndex === 0 ? digits(4) : ""}
-                                      className="h-11 w-16 text-center text-base"
-                                      autoComplete="off"
-                                    />
-                                    {lessons.length > 1 ? (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          removeLesson(axis, row.id, lesson.id)
-                                        }
-                                        className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground ring-1 ring-border hover:text-destructive"
-                                        aria-label={tx("حذف درس", "Remove lesson")}
-                                      >
-                                        <Minus className="size-4" />
-                                      </button>
-                                    ) : null}
-                                  </div>
-                                ))}
-                                <button
-                                  type="button"
-                                  disabled={lessons.length >= MAX_LESSONS}
-                                  onClick={() => addLesson(axis, row.id)}
-                                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-navy ring-1 ring-border hover:bg-brand-50 disabled:opacity-40"
-                                  aria-label={tx("افزودن درس", "Add lesson")}
-                                >
-                                  <Plus className="size-4" />
-                                </button>
-                                {rows.length > 1 ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => removeDraft(axis, row.id)}
-                                    className="text-[11px] text-muted-foreground hover:text-destructive"
-                                  >
-                                    {tx("حذف تمرین", "Remove exercise")}
-                                  </button>
-                                ) : null}
-                              </div>
-                            </>
-                          )}
-                        </div>
-                        );
-                      })}
-                    </div>
-                    <button
-                      type="button"
-                      disabled={!canAdd}
-                      onClick={() => addDraft(axis)}
-                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-navy ring-1 ring-dashed ring-brand/40 hover:bg-brand-50 disabled:opacity-40"
-                    >
-                      <Plus className="size-3" />
-                      {axis === "قطعه"
-                        ? tx("قطعه", "Piece")
-                        : tx("تمرین", "Exercise")}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-
-            {error ? (
-              <p className="rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
-                {error}
-              </p>
-            ) : null}
-            {message ? (
-              <p className="rounded-xl bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">
-                {message}
-              </p>
-            ) : null}
-
-            <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-              <Button type="submit" disabled={!canSubmit}>
-                {create.isPending
-                  ? tx("در حال ثبت…", "Saving…")
-                  : pendingItems.length > 1
-                    ? fill(tx("ثبت {count} تمرین", "Save {count} exercises"), {
-                        count: digits(pendingItems.length),
-                      })
-                    : heldOn
-                      ? fill(tx("ثبت تمرین {date}", "Save exercise {date}"), {
-                          date: formatJalali(heldOn, "—", locale),
-                        })
-                      : tx("ثبت تمرین", "Save exercise")}
-              </Button>
-            </div>
-          </form>
+          <SessionExerciseForm
+            drafts={drafts}
+            addingBook={addingBook}
+            setAddingBook={setAddingBook}
+            newTitle={newTitle}
+            setNewTitle={setNewTitle}
+            titleOptionsFor={titleOptionsFor}
+            patchDraft={patchDraft}
+            rememberTitle={rememberTitle}
+            persistCustomTitle={persistCustomTitle}
+            patchLesson={patchLesson}
+            removeLesson={removeLesson}
+            addLesson={addLesson}
+            removeDraft={removeDraft}
+            addDraft={addDraft}
+            canSubmit={canSubmit}
+            pendingCount={pendingItems.length}
+            saving={create.isPending}
+            heldOn={heldOn}
+            error={error}
+            message={message}
+            onSubmit={() => create.mutate()}
+          />
         </WorkBlock>
       )}
     </div>

@@ -21,6 +21,7 @@ import {
 } from "@/lib/api/admin-client";
 import { useAdminLessonLogQuery } from "@/lib/api/admin-queries";
 import { useI18n } from "@/i18n/I18nProvider";
+import { localizedPersonName } from "@/lib/teacher-studio";
 import type { Locale } from "@/i18n/types";
 import { audienceError } from "@/lib/api/errors";
 import { formatDateTimeFa } from "@/lib/format";
@@ -154,7 +155,7 @@ export function AdminLessonLogPage() {
             <SelectItem value={ALL}>{tx("همه استادها", "All teachers")}</SelectItem>
             {(data?.teachers ?? []).map((teacher) => (
               <SelectItem key={teacher.id} value={teacher.id}>
-                {teacher.displayName}
+                {localizedPersonName(teacher, locale)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -173,7 +174,7 @@ export function AdminLessonLogPage() {
             <SelectItem value={ALL}>{tx("همه هنرجوها", "All students")}</SelectItem>
             {(data?.students ?? []).map((student) => (
               <SelectItem key={student.id} value={student.id}>
-                {student.displayName}
+                {localizedPersonName(student, locale)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -233,7 +234,7 @@ export function AdminLessonLogPage() {
               >
                 <header className="border-b border-slate-100 bg-slate-50 px-4 py-3">
                   <h3 className="text-sm font-bold text-slate-900">
-                    {group.teacher.displayName}
+                    {localizedPersonName(group.teacher, locale)}
                   </h3>
                 </header>
                 <ul>
@@ -299,6 +300,7 @@ function StudentRow({
   copy: LogCopy;
   onToggle: () => void;
 }) {
+  const { locale } = useI18n();
   return (
     <li className="border-b border-slate-100 last:border-b-0">
       <button
@@ -314,7 +316,7 @@ function StudentRow({
           )}
         />
         <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">
-          {student.student.displayName}
+          {localizedPersonName(student.student, locale)}
         </span>
         <span className="shrink-0 text-xs text-slate-500">
           {latestSessionLabel(student, copy)}

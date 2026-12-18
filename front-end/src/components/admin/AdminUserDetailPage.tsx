@@ -21,6 +21,11 @@ import { StudentLevelBadge } from "@/components/ui/student-level-badge";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { StudentLevelSelect } from "@/components/admin/StudentLevelSelect";
 import { announceSaved } from "@/lib/save-feedback";
+import { useI18n } from "@/i18n/I18nProvider";
+import {
+  alternatePersonName,
+  localizedPersonName,
+} from "@/lib/teacher-studio";
 import { Skeleton } from "@/components/ui/skeleton";
 import { adminApi } from "@/lib/api/admin-client";
 import {
@@ -48,6 +53,8 @@ function AdminUserEditForm({
 }) {
   const [firstName, setFirstName] = useState(user.firstName);
   const [lastName, setLastName] = useState(user.lastName);
+  const [firstNameEn, setFirstNameEn] = useState(user.firstNameEn ?? "");
+  const [lastNameEn, setLastNameEn] = useState(user.lastNameEn ?? "");
   const [level, setLevel] = useState(() => String(parseStudentLevel(user.level)));
   const [phone, setPhone] = useState(user.phone ?? "");
   const [nationalId, setNationalId] = useState(user.nationalId ?? "");
@@ -68,6 +75,8 @@ function AdminUserEditForm({
       adminApi.updateUser(user.id, {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
+        firstNameEn: firstNameEn.trim(),
+        lastNameEn: lastNameEn.trim(),
         ...(isStudent
           ? {
               level,
@@ -122,7 +131,7 @@ function AdminUserEditForm({
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="admin-firstName">نام</Label>
+            <Label htmlFor="admin-firstName">نام فارسی</Label>
             <Input
               id="admin-firstName"
               value={firstName}
@@ -132,13 +141,43 @@ function AdminUserEditForm({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="admin-lastName">نام خانوادگی</Label>
+            <Label htmlFor="admin-lastName">نام خانوادگی فارسی</Label>
             <Input
               id="admin-lastName"
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
               className="rounded-xl"
               required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="admin-firstNameEn">نام انگلیسی</Label>
+            <Input
+              id="admin-firstNameEn"
+              dir="ltr"
+              value={firstNameEn}
+              onChange={(e) => setFirstNameEn(e.target.value)}
+              className="rounded-xl text-left"
+              placeholder="Ava"
+              autoCapitalize="words"
+              pattern="[A-Za-z]+([ '\-][A-Za-z]+)*"
+              title="فقط حروف انگلیسی"
+              minLength={2}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="admin-lastNameEn">نام خانوادگی انگلیسی</Label>
+            <Input
+              id="admin-lastNameEn"
+              dir="ltr"
+              value={lastNameEn}
+              onChange={(e) => setLastNameEn(e.target.value)}
+              className="rounded-xl text-left"
+              placeholder="Mohammadi"
+              autoCapitalize="words"
+              pattern="[A-Za-z]+([ '\-][A-Za-z]+)*"
+              title="فقط حروف انگلیسی"
+              minLength={2}
             />
           </div>
           {isStudent || isTeacher ? (
@@ -293,6 +332,7 @@ function AdminUserEditForm({
 }
 
 export function AdminUserDetailPage({ userId }: AdminUserDetailPageProps) {
+  const { locale } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
   const userQuery = useAdminUserQuery(userId);
@@ -358,7 +398,7 @@ export function AdminUserDetailPage({ userId }: AdminUserDetailPageProps) {
     <div className="space-y-6">
       <AdminPageHeader
         eyebrow="مدیریت کاربران"
-        title={user.displayName}
+        title={localizedPersonName(user, locale)}
         description={
           isStudent
             ? `${user.isActive ? "فعال" : "غیرفعال"}`
@@ -387,10 +427,20 @@ export function AdminUserDetailPage({ userId }: AdminUserDetailPageProps) {
           <UserAvatar
             className="size-12"
             avatarUrl={user.avatarUrl}
-            alt={user.displayName}
+            alt={localizedPersonName(user, locale)}
           />
           <div>
-            <p className="font-semibold text-slate-900">{user.displayName}</p>
+            <p className="font-semibold text-slate-900" dir="auto">
+              {localizedPersonName(user, locale)}
+            </p>
+            {alternatePersonName(user, locale) ? (
+              <p
+                className="text-xs text-slate-500"
+                dir={locale === "en" ? "rtl" : "ltr"}
+              >
+                {alternatePersonName(user, locale)}
+              </p>
+            ) : null}
             <p className="text-xs text-slate-500">
               {isStudent ? "هنرجو" : isTeacher ? "استاد" : (user.email ?? "ادمین")}
               {user.nationalId ? ` · ${user.nationalId}` : ""}

@@ -14,6 +14,8 @@ import {
   type ExamStatusValue,
 } from "@/components/exams/ExamStatusBadge";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n/I18nProvider";
+import { localizedPersonName } from "@/lib/teacher-studio";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,6 +45,7 @@ type AdminExamEditorPageProps = {
 };
 
 export function AdminExamEditorPage({ examId }: AdminExamEditorPageProps) {
+  const { locale } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
   const isNew = !examId;
@@ -148,7 +151,7 @@ export function AdminExamEditorPage({ examId }: AdminExamEditorPageProps) {
     const q = search.trim();
     if (!q) return roster;
     return roster.filter((row) =>
-      `${row.student.displayName} ${row.student.studentCode ?? ""} ${row.submission?.originalName ?? ""}`.includes(
+      `${localizedPersonName(row.student, "fa")} ${localizedPersonName(row.student, "en")} ${row.student.studentCode ?? ""} ${row.submission?.originalName ?? ""}`.includes(
         q,
       ),
     );
@@ -408,7 +411,7 @@ export function AdminExamEditorPage({ examId }: AdminExamEditorPageProps) {
                     <tr key={row.student.id} className="border-t border-slate-100">
                       <td className="px-4 py-3">
                         <p className="font-semibold text-slate-900">
-                          {row.student.displayName}
+                          {localizedPersonName(row.student, locale)}
                         </p>
                         <p className="text-xs text-slate-500">
                           {row.student.studentCode || "بدون کد هنرجویی"}

@@ -13,10 +13,18 @@ export type StudioClass = {
   studentCount: number;
 };
 
+export type StudioStudentCourse = {
+  id: string;
+  title: string;
+  currentTerm: number;
+};
+
 export type StudioStudent = {
   id: string;
   firstName: string;
   lastName: string;
+  firstNameEn?: string | null;
+  lastNameEn?: string | null;
   displayName: string;
   level: number;
   classId: string;
@@ -30,6 +38,7 @@ export type StudioStudent = {
   avatarUrl?: string | null;
   assignments?: StudioAssignment[];
   sessions?: StudioStudentSession[];
+  courses?: StudioStudentCourse[];
   currentTerm?: number;
   selectedTerm?: number;
   termCount?: number;
@@ -76,6 +85,8 @@ export type StudioAssignment = {
     id: string;
     studentId: string;
     displayName: string;
+    firstNameEn?: string | null;
+    lastNameEn?: string | null;
     progress: number;
     score?: number;
   }>;
@@ -85,6 +96,8 @@ export type StudioProfile = {
   id: string;
   firstName: string;
   lastName: string;
+  firstNameEn?: string | null;
+  lastNameEn?: string | null;
   displayName: string;
   title: string;
   instrument: string | null;
@@ -174,6 +187,8 @@ export type StudioTodayStudent = {
   id: string;
   firstName: string;
   lastName: string;
+  firstNameEn?: string | null;
+  lastNameEn?: string | null;
   displayName: string;
   level: number;
   piece: string;
@@ -245,10 +260,13 @@ export const studioApi = {
     }),
   classes: () => studentHttp.requestData<StudioClass[]>("/studio/classes"),
   students: () => studentHttp.requestData<StudioStudent[]>("/studio/students"),
-  student: (id: string, term?: number) => {
-    const params = term != null ? `?term=${term}` : "";
+  student: (id: string, term?: number, courseId?: string) => {
+    const params = new URLSearchParams();
+    if (term != null) params.set("term", String(term));
+    if (courseId) params.set("course", courseId);
+    const query = params.toString();
     return studentHttp.requestData<StudioStudent>(
-      `/studio/students/${id}${params}`,
+      `/studio/students/${id}${query ? `?${query}` : ""}`,
     );
   },
   schedule: () =>

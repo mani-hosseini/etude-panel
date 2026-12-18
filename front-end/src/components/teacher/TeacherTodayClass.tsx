@@ -28,10 +28,11 @@ import { cn } from "@/lib/utils";
 
 type RollStudent = StudioTodayStudent;
 
-function dossierHref(student: RollStudent) {
+function dossierHref(student: RollStudent, courseId: string) {
   const path = teacherRoutes.student(
     student.id,
     student.sessionId ?? undefined,
+    courseId,
   );
   return path.includes("?") ? `${path}&from=class` : `${path}?from=class`;
 }
@@ -330,7 +331,8 @@ function TodaySlot({
       <ul className="grid gap-1.5 p-2.5 sm:p-3.5">
         {rows.map((student, index) => (
           <RollRow
-            key={student.id}
+            key={`${courseId}:${student.id}`}
+            courseId={courseId}
             student={student}
             index={index}
             pending={reorder.isPending}
@@ -377,12 +379,14 @@ function studentRoll(student: RollStudent): "open" | "held" | "offline" | "misse
 }
 
 function RollRow({
+  courseId,
   student,
   index,
   pending,
   isLast,
   onMove,
 }: {
+  courseId: string;
   student: RollStudent;
   index: number;
   pending: boolean;
@@ -390,7 +394,7 @@ function RollRow({
   onMove: (direction: -1 | 1) => void;
 }) {
   const { tx, digits, locale, m, fill } = useI18n();
-  const name = studentDisplayName(student);
+  const name = studentDisplayName(student, locale);
   const homework = student.nextHomework
     .map((item) => item.title)
     .filter(Boolean)
@@ -443,7 +447,7 @@ function RollRow({
           </button>
         </div>
         <Link
-          href={dossierHref(student)}
+          href={dossierHref(student, courseId)}
           className="flex min-w-0 flex-1 items-center gap-3 py-3 pe-3 sm:gap-4 sm:py-3.5 sm:pe-4"
         >
           <UserAvatar

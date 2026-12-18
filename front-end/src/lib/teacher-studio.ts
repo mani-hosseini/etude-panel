@@ -1,9 +1,65 @@
-export function studentDisplayName(student: {
-  firstName: string;
-  lastName: string;
-  displayName?: string;
-}) {
-  return student.displayName?.trim() || `${student.firstName} ${student.lastName}`;
+export function studentDisplayName(
+  student: {
+    firstName: string;
+    lastName: string;
+    displayName?: string;
+    firstNameEn?: string | null;
+    lastNameEn?: string | null;
+  },
+  locale: "fa" | "en" = "fa",
+) {
+  return localizedPersonName(student, locale);
+}
+
+export function localizedPersonName(
+  person: {
+    firstName?: string | null;
+    lastName?: string | null;
+    displayName?: string | null;
+    firstNameEn?: string | null;
+    lastNameEn?: string | null;
+  },
+  locale: "fa" | "en" = "fa",
+) {
+  if (locale === "en") {
+    const english = [person.firstNameEn, person.lastNameEn]
+      .map((part) => part?.trim())
+      .filter(Boolean)
+      .join(" ");
+    if (english) return english;
+  }
+  const persian =
+    person.displayName?.trim() ||
+    [person.firstName, person.lastName]
+      .map((part) => part?.trim())
+      .filter(Boolean)
+      .join(" ");
+  return persian;
+}
+
+export function alternatePersonName(
+  person: {
+    firstName?: string | null;
+    lastName?: string | null;
+    displayName?: string | null;
+    firstNameEn?: string | null;
+    lastNameEn?: string | null;
+  },
+  locale: "fa" | "en" = "fa",
+) {
+  const primary = localizedPersonName(person, locale);
+  const english = [person.firstNameEn, person.lastNameEn]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(" ");
+  const persian =
+    person.displayName?.trim() ||
+    [person.firstName, person.lastName]
+      .map((part) => part?.trim())
+      .filter(Boolean)
+      .join(" ");
+  if (locale === "en") return primary === persian ? "" : persian;
+  return english && primary !== english ? english : "";
 }
 
 function isAbsentAttendance(attendance?: string | null) {

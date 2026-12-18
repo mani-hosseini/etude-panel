@@ -33,7 +33,9 @@ export function TeacherSchedulePage() {
   }
 
   const { today, days, students } = query.data;
-  const studentsById = new Map(students.map((item) => [item.id, item]));
+  const studentsByCourse = new Map(
+    students.map((item) => [`${item.id}:${item.classId}`, item]),
+  );
 
   return (
     <div className="space-y-6">
@@ -78,8 +80,10 @@ export function TeacherSchedulePage() {
                 <ul className="mt-3 space-y-3">
                   {block.slots.map((item) => {
                     const roster = item.studentIds
-                      .map((studentId) => studentsById.get(studentId))
-                      .filter(Boolean);
+                      .map((studentId) =>
+                        studentsByCourse.get(`${studentId}:${item.courseId}`),
+                      )
+                      .filter((student) => student != null);
                     return (
                       <li
                         key={item.id}
@@ -100,11 +104,15 @@ export function TeacherSchedulePage() {
                           {roster.map((student) =>
                             student ? (
                               <Link
-                                key={student.id}
-                                href={teacherRoutes.student(student.id)}
+                                key={`${student.id}:${item.courseId}`}
+                                href={teacherRoutes.student(
+                                  student.id,
+                                  undefined,
+                                  item.courseId,
+                                )}
                                 className="rounded-full bg-white px-2 py-0.5 text-[11px] text-navy ring-1 ring-border hover:ring-navy/30"
                               >
-                                {studentDisplayName(student)}
+                                {studentDisplayName(student, locale)}
                               </Link>
                             ) : null,
                           )}

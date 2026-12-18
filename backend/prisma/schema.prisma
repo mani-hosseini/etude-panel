@@ -62,6 +62,8 @@ model User {
   id           String   @id @default(uuid()) @db.Uuid
   firstName    String   @db.VarChar(40)
   lastName     String   @db.VarChar(40)
+  firstNameEn  String?  @db.VarChar(40)
+  lastNameEn   String?  @db.VarChar(40)
   displayName  String   @db.VarChar(81)
   email        String?  @unique @db.VarChar(255)
   passwordHash  String

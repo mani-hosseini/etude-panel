@@ -25,6 +25,8 @@ export function AdminCreateTeacherForm({
   const queryClient = useQueryClient();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [firstNameEn, setFirstNameEn] = useState("");
+  const [lastNameEn, setLastNameEn] = useState("");
   const [nationalId, setNationalId] = useState("");
   const [title, setTitle] = useState(() => tx("استاد پیانو", "Piano teacher"));
   const [instrument, setInstrument] = useState(() => tx("پیانو", "Piano"));
@@ -38,6 +40,8 @@ export function AdminCreateTeacherForm({
       adminApi.createTeacher({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
+        firstNameEn: firstNameEn.trim(),
+        lastNameEn: lastNameEn.trim(),
         nationalId: nationalId.trim(),
         title: title.trim(),
         instrument: instrument.trim(),
@@ -84,7 +88,7 @@ export function AdminCreateTeacherForm({
         className="grid gap-4 sm:grid-cols-2"
       >
         <div className="space-y-1.5">
-          <Label htmlFor="teacher-firstName">{tx("نام", "First name")}</Label>
+          <Label htmlFor="teacher-firstName">{tx("نام فارسی", "Persian first name")}</Label>
           <Input
             id="teacher-firstName"
             value={firstName}
@@ -95,12 +99,50 @@ export function AdminCreateTeacherForm({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="teacher-lastName">{tx("نام خانوادگی", "Last name")}</Label>
+          <Label htmlFor="teacher-lastName">
+            {tx("نام خانوادگی فارسی", "Persian last name")}
+          </Label>
           <Input
             id="teacher-lastName"
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
             className="rounded-xl bg-white"
+            required
+            minLength={2}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="teacher-firstNameEn">
+            {tx("نام انگلیسی", "English first name")}
+          </Label>
+          <Input
+            id="teacher-firstNameEn"
+            dir="ltr"
+            value={firstNameEn}
+            onChange={(e) => setFirstNameEn(e.target.value)}
+            className="rounded-xl bg-white text-left"
+            placeholder="Babak"
+            autoCapitalize="words"
+            pattern="[A-Za-z]+([ '\-][A-Za-z]+)*"
+            title={tx("فقط حروف انگلیسی", "Latin letters only")}
+            required
+            minLength={2}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="teacher-lastNameEn">
+            {tx("نام خانوادگی انگلیسی", "English last name")}
+          </Label>
+          <Input
+            id="teacher-lastNameEn"
+            dir="ltr"
+            value={lastNameEn}
+            onChange={(e) => setLastNameEn(e.target.value)}
+            className="rounded-xl bg-white text-left"
+            placeholder="Rashidian"
+            autoCapitalize="words"
+            pattern="[A-Za-z]+([ '\-][A-Za-z]+)*"
+            title={tx("فقط حروف انگلیسی", "Latin letters only")}
             required
             minLength={2}
           />

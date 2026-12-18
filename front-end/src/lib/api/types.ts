@@ -161,6 +161,8 @@ export type ProfilePayload = {
     id: string;
     firstName: string;
     lastName: string;
+    firstNameEn?: string | null;
+    lastNameEn?: string | null;
     displayName: string;
     studentCode: string | null;
     level: string;

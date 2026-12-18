@@ -20,6 +20,7 @@ import {
   useAdminUsersQuery,
 } from "@/lib/api/admin-queries";
 import { useI18n } from "@/i18n/I18nProvider";
+import { localizedPersonName } from "@/lib/teacher-studio";
 import { audienceError } from "@/lib/api/errors";
 import { parseDays } from "@/lib/format";
 import { adminRoutes } from "@/lib/routes";
@@ -66,7 +67,7 @@ export function AdminCourseStudentsPanel({
     return (studentsQuery.data?.users ?? []).filter((user) => {
       if (enrolledIds.has(user.id)) return false;
       if (!q) return true;
-      return `${user.displayName} ${user.nationalId ?? ""} ${user.phone ?? ""}`
+      return `${localizedPersonName(user, "fa")} ${localizedPersonName(user, "en")} ${user.nationalId ?? ""} ${user.phone ?? ""}`
         .toLowerCase()
         .includes(q.toLowerCase());
     });
@@ -91,9 +92,12 @@ export function AdminCourseStudentsPanel({
       classDays: string[];
     }) => adminApi.enrollUser(userId, courseSlug, classDays),
     onSuccess: async (_data, vars) => {
-      const name =
-        studentsQuery.data?.users.find((user) => user.id === vars.userId)
-          ?.displayName ?? tx("هنرجو", "Student");
+      const added = studentsQuery.data?.users.find(
+        (user) => user.id === vars.userId,
+      );
+      const name = added
+        ? localizedPersonName(added, locale)
+        : tx("هنرجو", "Student");
       const message = fill(
         tx("«{name}» به این دوره اضافه شد.", "“{name}” was added to this course."),
         { name },
@@ -215,11 +219,11 @@ export function AdminCourseStudentsPanel({
                     <UserAvatar
                       className="size-9"
                       avatarUrl={student.avatarUrl}
-                      alt={student.displayName}
+                      alt={localizedPersonName(student, locale)}
                     />
                     <div className="min-w-0">
-                      <p className="font-semibold text-slate-900">
-                        {student.displayName}
+                      <p className="font-semibold text-slate-900" dir="auto">
+                        {localizedPersonName(student, locale)}
                       </p>
                       <p className="text-xs text-slate-500">
                         {student.nationalId ? (
@@ -293,15 +297,16 @@ export function AdminCourseStudentsPanel({
                   <UserAvatar
                     className="size-9"
                     avatarUrl={item.user.avatarUrl}
-                    alt={item.user.displayName}
+                    alt={localizedPersonName(item.user, locale)}
                   />
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
                         href={adminRoutes.user(item.user.id)}
                         className="font-semibold text-slate-900 hover:text-brand"
+                        dir="auto"
                       >
-                        {item.user.displayName}
+                        {localizedPersonName(item.user, locale)}
                       </Link>
                       <StudentLevelBadge level={item.user.level} />
                       <Badge

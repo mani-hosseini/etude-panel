@@ -30,6 +30,11 @@ import {
   useAdminUsersQuery,
 } from "@/lib/api/admin-queries";
 import { audienceError } from "@/lib/api/errors";
+import { useI18n } from "@/i18n/I18nProvider";
+import {
+  alternatePersonName,
+  localizedPersonName,
+} from "@/lib/teacher-studio";
 import { toFa } from "@/lib/format";
 import { adminRoutes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -77,6 +82,7 @@ async function loadUsers(params: ListUsersParams) {
 }
 
 export function AdminUsersPage() {
+  const { locale } = useI18n();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [searchDraft, setSearchDraft] = useState("");
@@ -309,7 +315,7 @@ export function AdminUsersPage() {
                       <SelectItem value="all">همه اساتید</SelectItem>
                       {teachers.map((teacher) => (
                         <SelectItem key={teacher.id} value={teacher.id}>
-                          {teacher.displayName}
+                          {localizedPersonName(teacher, locale)}
                           {teacher.title ? ` · ${teacher.title}` : ""}
                         </SelectItem>
                       ))}
@@ -420,12 +426,20 @@ export function AdminUsersPage() {
                       <UserAvatar
                         className="size-8"
                         avatarUrl={avatarByUserId.get(user.id)}
-                        alt={user.displayName}
+                        alt={localizedPersonName(user, locale)}
                       />
                       <div className="min-w-0">
-                        <span className="font-semibold text-slate-900">
-                          {user.displayName}
+                        <span className="font-semibold text-slate-900" dir="auto">
+                          {localizedPersonName(user, locale)}
                         </span>
+                        {alternatePersonName(user, locale) ? (
+                          <p
+                            className="mt-0.5 text-[11px] text-slate-500"
+                            dir={locale === "en" ? "rtl" : "ltr"}
+                          >
+                            {alternatePersonName(user, locale)}
+                          </p>
+                        ) : null}
                         {user.nationalId ? (
                           <p
                             className="mt-0.5 font-mono text-[11px] text-slate-400"

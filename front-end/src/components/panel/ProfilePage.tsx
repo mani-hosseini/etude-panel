@@ -25,6 +25,7 @@ import {
   useProfileQuery,
 } from "@/lib/api/queries";
 import { saveSession } from "@/lib/auth";
+import { localizedPersonName } from "@/lib/teacher-studio";
 import { parseStudentLevel } from "@/lib/student-level";
 import { routes } from "@/lib/routes";
 
@@ -65,6 +66,8 @@ function ProfileEditForm({
       saveSession({
         firstName: data.student.firstName,
         lastName: data.student.lastName,
+        firstNameEn: data.student.firstNameEn ?? null,
+        lastNameEn: data.student.lastNameEn ?? null,
         displayName: data.student.displayName,
         loggedInAt,
         studentCode: data.student.studentCode,
@@ -231,7 +234,7 @@ export function ProfilePage() {
   }
 
   const { student, primaryCourse, achievements, courses } = query.data;
-  const fullName = student.displayName;
+  const fullName = localizedPersonName(student, locale);
   const initial = student.firstName.charAt(0) || tx("ه", "?");
 
   const invalidateAvatar = async () => {

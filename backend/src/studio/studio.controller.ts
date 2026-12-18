@@ -79,12 +79,15 @@ export class StudioController {
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Query('term') term?: string,
+    @Query('course') course?: string,
   ) {
     const parsed = Number(term);
+    const courseSlug = course?.trim() || undefined;
     return this.studio.getStudent(
       user.id,
       id,
       Number.isInteger(parsed) && parsed >= 1 ? parsed : undefined,
+      courseSlug,
     );
   }
 

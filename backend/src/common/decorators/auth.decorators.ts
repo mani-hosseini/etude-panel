@@ -17,6 +17,8 @@ export type AuthUser = {
   role: Role;
   firstName: string;
   lastName: string;
+  firstNameEn?: string | null;
+  lastNameEn?: string | null;
   displayName: string;
   studentCode: string | null;
   email: string | null;

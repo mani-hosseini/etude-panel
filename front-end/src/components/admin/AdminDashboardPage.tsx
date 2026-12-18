@@ -16,6 +16,7 @@ import {
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n/I18nProvider";
+import { localizedPersonName } from "@/lib/teacher-studio";
 import { audienceError } from "@/lib/api/errors";
 import {
   useAdminCoursesQuery,
@@ -295,7 +296,7 @@ export function AdminDashboardPage() {
                 className="block rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 transition hover:border-brand/30 hover:bg-brand/5"
               >
                 <p className="text-sm font-semibold text-slate-900">
-                  {teacher.displayName}
+                  {localizedPersonName(teacher, locale)}
                 </p>
                 <p className="text-xs text-slate-500">
                   {tx("استاد", "Teacher")} ·{" "}
@@ -316,7 +317,7 @@ export function AdminDashboardPage() {
                 className="block rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 transition hover:border-brand/30 hover:bg-brand/5"
               >
                 <p className="text-sm font-semibold text-slate-900">
-                  {student.displayName}
+                  {localizedPersonName(student, locale)}
                 </p>
                 <p className="text-xs text-slate-500">
                   {tx("هنرجو", "Student")} ·{" "}

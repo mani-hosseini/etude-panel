@@ -12,6 +12,14 @@ export function normalizeName(value: string): string {
   return value.trim().replace(/\s+/g, ' ');
 }
 
+/** Latin letters, spaces, apostrophes, and hyphens. */
+export const ENGLISH_NAME_PATTERN =
+  /^[A-Za-z]+(?:[ '\-][A-Za-z]+)*$/;
+
+export function normalizeEnglishName(value: string): string {
+  return value.trim().replace(/\s+/g, ' ');
+}
+
 const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 

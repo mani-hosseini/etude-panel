@@ -8,6 +8,10 @@ import {
 
 export type AdminSession = {
   id: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  firstNameEn?: string | null;
+  lastNameEn?: string | null;
   displayName: string;
   email: string | null;
   role: "ADMIN";
@@ -27,6 +31,10 @@ function parseSession(raw: string | null): AdminSession | null {
     if (parsed.id && parsed.displayName && parsed.role === "ADMIN") {
       return {
         id: parsed.id,
+        firstName: parsed.firstName ?? null,
+        lastName: parsed.lastName ?? null,
+        firstNameEn: parsed.firstNameEn ?? null,
+        lastNameEn: parsed.lastNameEn ?? null,
         displayName: parsed.displayName,
         email: parsed.email ?? null,
         role: "ADMIN",
@@ -84,6 +92,10 @@ export function clearAdminSession() {
 function sessionFromUser(user: AdminPublicUser): AdminSession {
   return {
     id: user.id,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    firstNameEn: user.firstNameEn ?? null,
+    lastNameEn: user.lastNameEn ?? null,
     displayName: user.displayName,
     email: user.email,
     role: "ADMIN",
