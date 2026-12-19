@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
@@ -92,11 +92,14 @@ export function TeacherSessionScores({
     .map(([id, score]) => `${id}:${score}`)
     .join("|");
 
-  const [drafts, setDrafts] = useState<Record<string, number>>({});
+  const [drafts, setDrafts] = useState<Record<string, number>>(savedScores);
+  const scoreSyncKey = `${reviewSession?.id ?? ""}|${studentId}|${savedKey}`;
+  const [prevScoreSyncKey, setPrevScoreSyncKey] = useState(scoreSyncKey);
 
-  useEffect(() => {
+  if (scoreSyncKey !== prevScoreSyncKey) {
+    setPrevScoreSyncKey(scoreSyncKey);
     setDrafts(savedScores);
-  }, [reviewSession?.id, studentId, savedKey]);
+  }
 
   const dirty = Object.entries(drafts).some(
     ([id, score]) => score !== (savedScores[id] ?? 0),

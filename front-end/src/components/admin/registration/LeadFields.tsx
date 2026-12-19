@@ -24,7 +24,6 @@ import {
   tehranDistricts,
   timeLabel,
   type LeadDraft,
-  type RegistrationStatus,
 } from "@/lib/registration-pipeline";
 import { cn } from "@/lib/utils";
 

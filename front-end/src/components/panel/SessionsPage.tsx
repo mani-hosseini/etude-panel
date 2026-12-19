@@ -228,7 +228,6 @@ export function SessionsPage({ courseId }: { courseId?: string } = {}) {
 
           const sessionWork = homeworkForStudentSession(
             session,
-            sessions,
             assignmentsQuery.data ?? [],
             term,
           );

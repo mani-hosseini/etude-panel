@@ -86,6 +86,8 @@ export function AdminLessonLogPage() {
   const [category, setCategory] = useState(ALL);
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
+  const filterKey = `${page}|${teacherId}|${studentId}|${category}|${debouncedSearch}`;
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -98,9 +100,10 @@ export function AdminLessonLogPage() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  useEffect(() => {
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
     setOpenId(null);
-  }, [page, teacherId, studentId, category, debouncedSearch]);
+  }
 
   const params: LessonLogParams = {
     page,

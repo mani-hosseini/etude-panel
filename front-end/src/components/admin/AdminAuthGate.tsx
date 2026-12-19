@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
@@ -14,23 +14,20 @@ import {
   getServerAdminSession,
   subscribeAdminSession,
 } from "@/lib/auth/admin-auth";
+import { useHydrated } from "@/hooks/useHydrated";
 import { adminRoutes } from "@/lib/routes";
 
 export function AdminAuthGate({ children }: { children: React.ReactNode }) {
   const { m, tx, locale } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
-  const [hydrated, setHydrated] = useState(false);
+  const hydrated = useHydrated();
   const session = useSyncExternalStore(
     subscribeAdminSession,
     getAdminSession,
     getServerAdminSession,
   );
   const isLoginPage = pathname === adminRoutes.login;
-
-  useEffect(() => {
-    setHydrated(true);
-  }, []);
 
   useEffect(() => {
     if (!hydrated) return;

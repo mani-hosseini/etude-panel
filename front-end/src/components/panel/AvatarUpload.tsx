@@ -22,7 +22,6 @@ type AvatarUploadProps = {
 
 export function AvatarUpload({
   avatarUrl,
-  fallbackInitial,
   onChanged,
   className,
   sizeClassName = "size-24",

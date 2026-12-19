@@ -61,10 +61,25 @@ function OccasionManager() {
     });
 
   useEffect(() => {
-    void load().catch(() =>
-      setMessage(tx("فهرست مناسبت‌ها خوانده نشد.", "Couldn’t load occasions.")),
-    );
-  }, [year]);
+    let cancelled = false;
+    void calendarApi
+      .occasions(year)
+      .then((data) => {
+        if (cancelled) return;
+        setRows(data.occasions);
+        setCoverage(data.coverage);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setMessage(
+            tx("فهرست مناسبت‌ها خوانده نشد.", "Couldn’t load occasions."),
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [year, tx]);
 
   return (
     <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">

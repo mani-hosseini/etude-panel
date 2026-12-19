@@ -36,7 +36,10 @@ export function SupportPage() {
   const { tx, digits, locale, m, fill } = useI18n();
   const units = supportUnits(locale);
   const ticketsQuery = useSupportTicketsQuery();
-  const tickets = ticketsQuery.data ?? [];
+  const tickets = useMemo(
+    () => ticketsQuery.data ?? [],
+    [ticketsQuery.data],
+  );
   const [unitFilter, setUnitFilter] = useState<UnitFilter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");
@@ -50,7 +53,7 @@ export function SupportPage() {
       if (ticket.unreadForStudent) counts[ticket.unitId] += 1;
     }
     return counts;
-  }, [tickets]);
+  }, [tickets, units]);
 
   const visible = sortTickets(
     tickets.filter((ticket) => {

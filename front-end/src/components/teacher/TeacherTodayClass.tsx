@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -186,10 +186,12 @@ function TodaySlot({
   const [fromRow, setFromRow] = useState("");
   const [toRow, setToRow] = useState("");
   const [swapError, setSwapError] = useState<string | null>(null);
+  const [prevStudents, setPrevStudents] = useState(students);
 
-  useEffect(() => {
+  if (students !== prevStudents) {
+    setPrevStudents(students);
     setRows(students);
-  }, [students]);
+  }
 
   const reorder = useMutation({
     mutationFn: (studentIds: string[]) =>

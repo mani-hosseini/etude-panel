@@ -50,7 +50,10 @@ export function RegistrationPipelinePage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const leadsQuery = useAdminLeadsQuery();
-  const leads = leadsQuery.data?.leads ?? [];
+  const leads = useMemo(
+    () => leadsQuery.data?.leads ?? [],
+    [leadsQuery.data?.leads],
+  );
   const [view, setView] = useState<ViewMode>("board");
   const [query, setQuery] = useState("");
   const [follow, setFollow] = useState<BoardFilter>("all");

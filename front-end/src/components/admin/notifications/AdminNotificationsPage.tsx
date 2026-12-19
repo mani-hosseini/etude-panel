@@ -152,7 +152,27 @@ export function AdminNotificationsPage() {
   };
 
   useEffect(() => {
-    void reload();
+    let cancelled = false;
+    void Promise.all([
+      getAdminNotificationOverview(),
+      getAdminNotificationHistory(),
+    ])
+      .then(([nextOverview, nextHistory]) => {
+        if (cancelled) return;
+        setOverview(nextOverview);
+        setHistory(nextHistory.campaigns ?? []);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setOverview(null);
+        setHistory([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const isPublicAudience = audience === "STUDENTS" || audience === "ALL";

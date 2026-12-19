@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useI18n } from "@/i18n/I18nProvider";
 import {
   isIosBrowser,
@@ -23,10 +24,11 @@ const DISMISS_KEY = "etude-login-install-dismissed";
 
 export function LoginInstallAlert() {
   const { tx } = useI18n();
+  const hydrated = useHydrated();
   const [open, setOpen] = useState(false);
   const [installEvent, setInstallEvent] =
     useState<BeforeInstallPromptEvent | null>(null);
-  const [iosHelp, setIosHelp] = useState(false);
+  const iosHelp = hydrated && isIosBrowser();
   const [hint, setHint] = useState("");
 
   useEffect(() => {
@@ -38,7 +40,6 @@ export function LoginInstallAlert() {
       setInstallEvent(event as BeforeInstallPromptEvent);
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
-    if (isIosBrowser()) setIosHelp(true);
     const timer = window.setTimeout(() => setOpen(true), 450);
     return () => {
       window.clearTimeout(timer);

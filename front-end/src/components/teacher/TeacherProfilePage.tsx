@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { PageHeader } from "@/components/panel/PageHeader";
@@ -36,11 +36,12 @@ export function TeacherProfilePage() {
     phone: "",
   });
   const [saved, setSaved] = useState(false);
+  const [hydratedProfile, setHydratedProfile] = useState(false);
   const savedLabel = tx("پروفایل ذخیره شد.", "Profile saved.");
 
-  useEffect(() => {
+  if (profileQuery.data && !hydratedProfile) {
     const profile = profileQuery.data;
-    if (!profile) return;
+    setHydratedProfile(true);
     setForm({
       title: profile.title ?? "",
       instrument: profile.instrument ?? "",
@@ -48,7 +49,7 @@ export function TeacherProfilePage() {
       bio: profile.bio ?? "",
       phone: profile.phone ?? "",
     });
-  }, [profileQuery.data]);
+  }
 
   const save = useMutation({
     mutationFn: () => studioApi.updateProfile(form),

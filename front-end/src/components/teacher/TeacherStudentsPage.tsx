@@ -28,8 +28,14 @@ export function TeacherStudentsPage() {
   const overview = useStudioOverviewQuery();
   const { tx, digits, locale, m, fill } = useI18n();
 
-  const students = studentsQuery.data ?? [];
-  const classes = overview.data?.classes ?? [];
+  const students = useMemo(
+    () => studentsQuery.data ?? [],
+    [studentsQuery.data],
+  );
+  const classes = useMemo(
+    () => overview.data?.classes ?? [],
+    [overview.data?.classes],
+  );
   const weekdays = useMemo(() => {
     const selected = new Set<string>();
     for (const item of classes) {

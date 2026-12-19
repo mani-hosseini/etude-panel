@@ -26,6 +26,12 @@ export function NotificationHistoryPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [loadedPage, setLoadedPage] = useState(page);
+
+  if (page !== loadedPage) {
+    setLoadedPage(page);
+    setLoading(true);
+  }
 
   const reload = async (nextPage = page) => {
     setLoading(true);
@@ -43,9 +49,28 @@ export function NotificationHistoryPage() {
   };
 
   useEffect(() => {
-    void reload(page);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page]);
+    let cancelled = false;
+    void listNotificationsPage(page, 20)
+      .then((payload) => {
+        if (cancelled) return;
+        setItems(payload.notifications ?? []);
+        setTotalPages(payload.totalPages ?? 1);
+        setError("");
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setItems([]);
+        setError(
+          tx("تاریخچه اعلان‌ها بارگذاری نشد.", "Could not load notifications."),
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [page, tx]);
 
   const markOne = async (id: string) => {
     setBusy(true);

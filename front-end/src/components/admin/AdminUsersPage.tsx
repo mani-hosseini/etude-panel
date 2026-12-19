@@ -155,7 +155,7 @@ export function AdminUsersPage() {
     setPage(1);
   };
 
-  const users = query.data?.users ?? [];
+  const users = useMemo(() => query.data?.users ?? [], [query.data?.users]);
   const meta = query.data?.meta;
   const totalPages = meta?.totalPages ?? 1;
 

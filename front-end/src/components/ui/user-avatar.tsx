@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { copy } from "@/constants/copy";
@@ -16,11 +16,15 @@ type UserAvatarProps = {
 /** Uploaded photo, or the Etude logo if missing/broken. */
 export function UserAvatar({ avatarUrl, alt, className }: UserAvatarProps) {
   const resolved = resolveAvatarUrl(avatarUrl);
-  const [src, setSrc] = useState(resolved);
+  const [failed, setFailed] = useState(false);
+  const [prevResolved, setPrevResolved] = useState(resolved);
 
-  useEffect(() => {
-    setSrc(resolved);
-  }, [resolved]);
+  if (resolved !== prevResolved) {
+    setPrevResolved(resolved);
+    setFailed(false);
+  }
+
+  const src = failed ? copy.defaultAvatar : resolved;
 
   return (
     <Avatar className={cn("rounded-full ring-1 ring-slate-200", className)}>
@@ -29,7 +33,7 @@ export function UserAvatar({ avatarUrl, alt, className }: UserAvatarProps) {
         alt={alt}
         className="object-cover"
         onError={() => {
-          if (src !== copy.defaultAvatar) setSrc(copy.defaultAvatar);
+          if (src !== copy.defaultAvatar) setFailed(true);
         }}
       />
       <AvatarFallback className="bg-white p-0">

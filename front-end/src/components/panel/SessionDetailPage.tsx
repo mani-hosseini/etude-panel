@@ -67,10 +67,12 @@ export function SessionDetailPage({
   const selectedTerm = parseTerm(searchParams.get("term"));
   const [workspaceView, setWorkspaceView] =
     useState<SessionWorkspaceView>(viewParam);
+  const [prevViewParam, setPrevViewParam] = useState(viewParam);
 
-  useEffect(() => {
+  if (viewParam !== prevViewParam) {
+    setPrevViewParam(viewParam);
     setWorkspaceView(viewParam);
-  }, [viewParam]);
+  }
 
   useEffect(() => {
     if (!courseId && queryCourseId) {
@@ -194,7 +196,6 @@ export function SessionDetailPage({
     sessionsQuery.data?.currentTerm;
   const sessionWork = homeworkForStudentSession(
     session,
-    sessions,
     assignmentsQuery.data ?? [],
     term,
   );

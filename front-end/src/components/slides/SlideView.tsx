@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   Anim,
@@ -137,13 +137,9 @@ function SectionLabel({ children }: { children: string }) {
 function LargeImage({ slideId, hint }: { slideId: string; hint: string }) {
   const { tx } = useI18n();
   const src = slideImageSrc(slideId);
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
-  useEffect(() => {
-    setFailed(false);
-  }, [src]);
-
-  if (!src || failed) {
+  if (!src || failedSrc === src) {
     return (
       <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#0056d2]/40 bg-[#0056d2]/[0.07] px-4 py-6 text-center">
         <div className="font-display text-[13px] font-bold text-[#9bc2ff]">
@@ -164,7 +160,7 @@ function LargeImage({ slideId, hint }: { slideId: string; hint: string }) {
         alt={hint}
         className="h-full max-h-full w-auto max-w-full object-contain"
         decoding="async"
-        onError={() => setFailed(true)}
+        onError={() => setFailedSrc(src)}
       />
     </div>
   );

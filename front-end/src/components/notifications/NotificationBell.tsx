@@ -70,12 +70,33 @@ export function NotificationBell() {
   };
 
   useEffect(() => {
-    void refresh();
+    let cancelled = false;
+    const load = () => {
+      void Promise.all([listNotifications(), unreadNotificationCount()])
+        .then(([list, count]) => {
+          if (cancelled) return;
+          setItems(list);
+          setUnread(count.count ?? 0);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setItems([]);
+          setUnread(0);
+        });
+    };
+    load();
     void currentPushSubscription()
-      .then((subscription) => setPushOn(Boolean(subscription)))
-      .catch(() => setPushOn(false));
-    const timer = window.setInterval(() => void refresh(), 30_000);
-    return () => window.clearInterval(timer);
+      .then((subscription) => {
+        if (!cancelled) setPushOn(Boolean(subscription));
+      })
+      .catch(() => {
+        if (!cancelled) setPushOn(false);
+      });
+    const timer = window.setInterval(load, 30_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, []);
 
   useEffect(() => {

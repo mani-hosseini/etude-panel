@@ -87,9 +87,35 @@ export function AdminNotificationOps() {
   };
 
   useEffect(() => {
-    void reload();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+    let cancelled = false;
+    void Promise.all([
+      getAdminNotificationFlags(),
+      getAdminNotificationDevices(1, search),
+      getAdminNotificationTesters(),
+    ])
+      .then(([nextFlags, nextDevices, nextTesters]) => {
+        if (cancelled) return;
+        setFlags(nextFlags);
+        setDevices(nextDevices.devices ?? []);
+        setTesters(nextTesters.users ?? []);
+        setLoadError("");
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setFlags(null);
+        setDevices([]);
+        setTesters([]);
+        setLoadError(
+          tx(
+            "کنترل‌های اعلان از سرور بارگذاری نشد.",
+            "Could not load notification controls.",
+          ),
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [search, tx]);
 
   const toggleFlag = async (key: keyof Omit<AdminNotificationFlags, "locks">) => {
     if (!flags || flags.locks[key]) return;

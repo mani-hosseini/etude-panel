@@ -100,7 +100,7 @@ export function LevelStudioPanel({
       }));
     }
     return pathChartRows(studentLevel, path?.tracks);
-  }, [path?.levels, path?.tracks, studentLevel]);
+  }, [path, studentLevel]);
 
   const radarRows = PATH_TRACKS.map((track) => ({
     label: trackLabel(track.key, locale),

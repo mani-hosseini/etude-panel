@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 
+import { useHydrated } from "@/hooks/useHydrated";
 import { useI18n } from "@/i18n/I18nProvider";
 import {
   JALALI_MONTHS,
@@ -47,20 +48,21 @@ export function JalaliDateField({
   const [view, setView] = useState<PanelView>("days");
   const [cursor, setCursor] = useState<JalaliDate>(() => selected ?? today);
   const [panel, setPanel] = useState({ top: 0, left: 0, width: 292 });
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const [prevOpen, setPrevOpen] = useState(open);
+  const [prevValue, setPrevValue] = useState(value);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    setCursor(isoToJalali(value) ?? todayJalali());
-    setView("days");
-  }, [open, value]);
+  if (open !== prevOpen || (open && value !== prevValue)) {
+    setPrevOpen(open);
+    setPrevValue(value);
+    if (open) {
+      setCursor(isoToJalali(value) ?? todayJalali());
+      setView("days");
+    }
+  }
 
   const placePanel = () => {
     const rect = buttonRef.current?.getBoundingClientRect();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { StarRating } from "@/components/ui/star-rating";
@@ -23,10 +23,12 @@ export function TeacherStudentStars({
   const queryClient = useQueryClient();
   const { tx } = useI18n();
   const [value, setValue] = useState(stars);
+  const [prevStars, setPrevStars] = useState(stars);
 
-  useEffect(() => {
+  if (stars !== prevStars) {
+    setPrevStars(stars);
     setValue(stars);
-  }, [stars]);
+  }
 
   const save = useMutation({
     mutationFn: (next: number) => studioApi.setStars(studentId, next),

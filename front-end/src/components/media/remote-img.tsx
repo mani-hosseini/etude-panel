@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 type RemoteImgProps = {
   src: string;
@@ -11,13 +11,9 @@ type RemoteImgProps = {
 
 /** `<img>` that swaps to `fallback` when the file 404s or fails to load. */
 export function RemoteImg({ src, alt, className, fallback }: RemoteImgProps) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
-  useEffect(() => {
-    setFailed(false);
-  }, [src]);
-
-  if (failed) return <>{fallback}</>;
+  if (failedSrc === src) return <>{fallback}</>;
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -27,7 +23,7 @@ export function RemoteImg({ src, alt, className, fallback }: RemoteImgProps) {
       className={className}
       decoding="async"
       loading="lazy"
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(src)}
     />
   );
 }

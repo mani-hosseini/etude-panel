@@ -53,12 +53,11 @@ export function usePianoSales() {
     }
   }, []);
 
-  const rows = query.data?.sales ?? [];
-
-  useEffect(() => {
-    if (selectedId && rows.some((sale) => sale.id === selectedId)) return;
-    setSelectedId(latestId(rows));
-  }, [rows, selectedId]);
+  const rows = useMemo(() => query.data?.sales ?? [], [query.data?.sales]);
+  const resolvedSelectedId =
+    selectedId && rows.some((sale) => sale.id === selectedId)
+      ? selectedId
+      : latestId(rows);
 
   const summary = useMemo<SalesSummary>(() => {
     const total = rows.reduce((sum, sale) => sum + sale.price, 0);
@@ -79,7 +78,7 @@ export function usePianoSales() {
     };
   }, [rows, locale]);
 
-  const selected = rows.find((sale) => sale.id === selectedId) ?? null;
+  const selected = rows.find((sale) => sale.id === resolvedSelectedId) ?? null;
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: adminQueryKeys.pianoSales });

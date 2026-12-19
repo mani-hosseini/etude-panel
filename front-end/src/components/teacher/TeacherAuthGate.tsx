@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
@@ -17,21 +17,18 @@ import {
   subscribeSession,
 } from "@/lib/auth";
 import { localizedPersonName } from "@/lib/teacher-studio";
+import { useHydrated } from "@/hooks/useHydrated";
 import { routes } from "@/lib/routes";
 
 export function TeacherAuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { tx, locale } = useI18n();
-  const [hydrated, setHydrated] = useState(false);
+  const hydrated = useHydrated();
   const session = useSyncExternalStore(
     subscribeSession,
     getSession,
     getServerSession,
   );
-
-  useEffect(() => {
-    setHydrated(true);
-  }, []);
 
   useEffect(() => {
     if (!hydrated) return;

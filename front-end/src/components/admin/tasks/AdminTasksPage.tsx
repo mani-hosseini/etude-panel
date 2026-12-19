@@ -27,10 +27,13 @@ import { cn } from "@/lib/utils";
 type Tab = "open" | "enroll" | "done";
 
 export function AdminTasksPage() {
-  const { tx, digits, m, locale, fill } = useI18n();
+  const { tx, digits, m, locale } = useI18n();
   const queryClient = useQueryClient();
   const tasksQuery = useAdminTasksQuery();
-  const tasks = tasksQuery.data?.tasks ?? [];
+  const tasks = useMemo(
+    () => tasksQuery.data?.tasks ?? [],
+    [tasksQuery.data?.tasks],
+  );
   const searchParams = useSearchParams();
   const focusLead = searchParams.get("lead");
   const [tab, setTab] = useState<Tab>("open");
@@ -91,10 +94,15 @@ export function AdminTasksPage() {
 
   const visible =
     tab === "enroll" ? grouped.enroll : tab === "done" ? grouped.done : grouped.open;
+  const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null);
+
+  if (focused && focused.id !== focusedTaskId) {
+    setFocusedTaskId(focused.id);
+    setTab(focused.status === "done" ? "done" : "open");
+  }
 
   useEffect(() => {
     if (!focused) return;
-    setTab(focused.status === "done" ? "done" : "open");
     const timer = window.setTimeout(() => {
       document
         .getElementById(`task-${focused.id}`)

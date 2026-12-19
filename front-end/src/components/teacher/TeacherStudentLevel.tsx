@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { StudentLevelSelect } from "@/components/admin/StudentLevelSelect";
@@ -22,10 +22,12 @@ export function TeacherStudentLevel({
   const { tx, digits, locale, fill } = useI18n();
   const [value, setValue] = useState(String(parseStudentLevel(level)));
   const [error, setError] = useState<string | null>(null);
+  const [prevLevel, setPrevLevel] = useState(level);
 
-  useEffect(() => {
+  if (level !== prevLevel) {
+    setPrevLevel(level);
     setValue(String(parseStudentLevel(level)));
-  }, [level]);
+  }
 
   const save = useMutation({
     mutationFn: (next: number) => studioApi.setLevel(studentId, next),

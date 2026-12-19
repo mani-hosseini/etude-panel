@@ -23,7 +23,7 @@ import { cleanCourseTitle, displayStoredText } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-const FILTERS = ["all", "active", "upcoming"] as const;
+type CourseFilter = "all" | "active" | "upcoming";
 
 function courseStatusMeta(
   status: CourseStatus,
@@ -45,10 +45,13 @@ export function CoursesPage() {
     { id: "active" as const, label: tx("فعال", "Active") },
     { id: "upcoming" as const, label: tx("به‌زودی", "Coming soon") },
   ];
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
+  const [filter, setFilter] = useState<CourseFilter>("all");
   const query = useCoursesQuery();
 
-  const courses = query.data?.courses ?? [];
+  const courses = useMemo(
+    () => query.data?.courses ?? [],
+    [query.data?.courses],
+  );
 
   const filtered = useMemo(() => {
     if (filter === "all") return courses;

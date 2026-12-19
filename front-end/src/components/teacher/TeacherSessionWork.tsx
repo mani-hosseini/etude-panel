@@ -36,6 +36,7 @@ import {
 import { announceSaved } from "@/lib/save-feedback";
 import { cn } from "@/lib/utils";
 import { SessionExerciseForm } from "@/components/teacher/SessionExerciseForm";
+import { useHydrated } from "@/hooks/useHydrated";
 import {
   AXES,
   CLASS_MARKS,
@@ -119,8 +120,6 @@ export function TeacherSessionWork({
   const session =
     sessions.find((item) => item.id === sessionId) ??
     (sessionId ? null : sessions[0] ?? null);
-  const homeworkSession = session;
-
   const [drafts, setDrafts] = useState<Drafts>(initialDrafts);
   const [customTitles, setCustomTitles] = useState(readCustomTitles);
   const [addingBook, setAddingBook] = useState<{
@@ -131,18 +130,38 @@ export function TeacherSessionWork({
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const [heldOn, setHeldOn] = useState("");
+  const sessionKey = session?.id ?? "";
+  const sessionHeldOn = session?.heldOn ?? "";
+  const [heldOn, setHeldOn] = useState(sessionHeldOn);
   const [absenceDates, setAbsenceDates] = useState<Record<string, string>>({});
+  const hydrated = useHydrated();
+  const [storageReady, setStorageReady] = useState(false);
+  const [prevSessionKey, setPrevSessionKey] = useState(sessionKey);
+  const [prevSessionHeldOn, setPrevSessionHeldOn] = useState(sessionHeldOn);
 
-  useEffect(() => {
+  if (hydrated && !storageReady) {
+    setStorageReady(true);
+    setCustomTitles(readCustomTitles());
     setAbsenceDates(readAbsenceDates());
-  }, []);
+    setDrafts(initialDrafts());
+  }
+
+  if (sessionKey !== prevSessionKey) {
+    setPrevSessionKey(sessionKey);
+    setPrevSessionHeldOn(sessionHeldOn);
+    setHeldOn(sessionHeldOn);
+    setDrafts(initialDrafts());
+    setAddingBook(null);
+    setNewTitle("");
+    setMessage(null);
+    setError(null);
+  } else if (sessionHeldOn !== prevSessionHeldOn) {
+    setPrevSessionHeldOn(sessionHeldOn);
+    if (sessionHeldOn) setHeldOn(sessionHeldOn);
+  }
 
   useEffect(() => {
-    if (session?.heldOn) {
-      setHeldOn(session.heldOn);
-      return;
-    }
+    if (session?.heldOn) return;
     let cancelled = false;
     void calendarApi
       .now("panel")
@@ -410,7 +429,7 @@ export function TeacherSessionWork({
         })),
       };
       const sourceOnlyItems = payload.items.map(
-        ({ sources: _sources, ...item }) => item,
+        ({ category, title, source }) => ({ category, title, source }),
       );
       let created: { saved: number; assignments: unknown[] };
       try {

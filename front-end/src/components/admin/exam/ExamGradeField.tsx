@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2 } from "lucide-react";
 
@@ -44,10 +44,12 @@ export function ExamGradeField({
   const [draft, setDraft] = useState(() => scoreToInput(score));
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [prevScore, setPrevScore] = useState(score);
 
-  useEffect(() => {
+  if (score !== prevScore) {
+    setPrevScore(score);
     setDraft(scoreToInput(score));
-  }, [score]);
+  }
 
   const save = useMutation({
     mutationFn: (next: number | null) =>

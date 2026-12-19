@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -64,13 +64,12 @@ export function AdminExamEditorPage({ examId }: AdminExamEditorPageProps) {
     "exam" | "answer" | null
   >(null);
 
-  useEffect(() => {
-    if (!query.data || hydrated) return;
+  if (query.data && !hydrated) {
     setTitle(query.data.title);
     setDescription(query.data.description);
     setStatus(query.data.status);
     setHydrated(true);
-  }, [query.data, hydrated]);
+  }
 
   const save = useMutation({
     mutationFn: async () => {
@@ -146,7 +145,7 @@ export function AdminExamEditorPage({ examId }: AdminExamEditorPageProps) {
   });
 
   const detail = query.data as AdminExamDetail | undefined;
-  const roster = detail?.roster ?? [];
+  const roster = useMemo(() => detail?.roster ?? [], [detail?.roster]);
   const filteredRoster = useMemo(() => {
     const q = search.trim();
     if (!q) return roster;

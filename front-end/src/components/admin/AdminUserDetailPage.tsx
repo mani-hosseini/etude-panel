@@ -106,7 +106,7 @@ function AdminUserEditForm({
         phone: phone.trim(),
         ...(password.trim() ? { password: password.trim() } : {}),
       }),
-    onSuccess: async (updated) => {
+    onSuccess: async () => {
       setActionError(null);
       setActionSuccess("اطلاعات کاربر ذخیره شد.");
       announceSaved("اطلاعات کاربر ذخیره شد.");

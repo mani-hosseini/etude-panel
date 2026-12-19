@@ -71,26 +71,36 @@ export function useSlideProgressSync({
   const queryClientRef = useRef(queryClient);
   const onRestoreRef = useRef(onRestore);
   const [farthestIndex, setFarthestIndex] = useState(0);
-
-  indexRef.current = index;
-  sessionIdRef.current = sessionId;
-  courseIdRef.current = courseId;
-  enabledRef.current = enabled;
-  queryClientRef.current = queryClient;
-  onRestoreRef.current = onRestore;
+  const [restoreReady, setRestoreReady] = useState(false);
+  const [restoreSessionId, setRestoreSessionId] = useState(sessionId);
+  const visibleFarthest = Math.max(farthestIndex, index);
 
   useEffect(() => {
-    setFarthestIndex((prev) => Math.max(prev, index));
-  }, [index]);
+    indexRef.current = index;
+    sessionIdRef.current = sessionId;
+    courseIdRef.current = courseId;
+    enabledRef.current = enabled;
+    queryClientRef.current = queryClient;
+    onRestoreRef.current = onRestore;
+  });
+
+  if (sessionId !== restoreSessionId) {
+    setRestoreSessionId(sessionId);
+    setRestoreReady(false);
+    setFarthestIndex(index);
+  } else if (index > farthestIndex) {
+    setFarthestIndex(index);
+  }
 
   useEffect(() => {
-    if (!enabled || !sessionId || totalSlides <= 0 || restored.current) return;
+    restored.current = false;
+    farthestSent.current = null;
+    if (!enabled || !sessionId || totalSlides <= 0) return;
     let cancelled = false;
     void api
       .sessionProgress(sessionId, courseId)
       .then((result) => {
         if (cancelled) return;
-        restored.current = true;
         const completedFar =
           result.progressPercent >= 100 && totalSlides > 0
             ? totalSlides - 1
@@ -102,8 +112,11 @@ export function useSlideProgressSync({
           onRestoreRef.current?.(result.lastSlideIndex);
         }
       })
-      .catch(() => {
+      .catch(() => undefined)
+      .finally(() => {
+        if (cancelled) return;
         restored.current = true;
+        setRestoreReady(true);
       });
     return () => {
       cancelled = true;
@@ -111,7 +124,7 @@ export function useSlideProgressSync({
   }, [enabled, sessionId, courseId, totalSlides]);
 
   useEffect(() => {
-    if (!enabled || !sessionId || totalSlides <= 0 || !restored.current) return;
+    if (!enabled || !sessionId || totalSlides <= 0 || !restoreReady) return;
     const known = farthestSent.current;
     if (known !== null && index <= known) return;
 
@@ -122,17 +135,19 @@ export function useSlideProgressSync({
     }, 400);
 
     return () => window.clearTimeout(timer);
-  }, [enabled, sessionId, courseId, totalSlides, index, queryClient]);
+  }, [enabled, sessionId, courseId, totalSlides, index, queryClient, restoreReady]);
 
   // Flush any pending farther slide when leaving the deck.
+  // The API keeps the farthest index, so a flush before restore is safe.
   useEffect(() => {
     return () => {
-      if (!enabledRef.current || !restored.current) return;
+      if (!enabledRef.current) return;
       const id = sessionIdRef.current;
       if (!id) return;
       const slideIndex = indexRef.current;
       const known = farthestSent.current;
       if (known !== null && slideIndex <= known) return;
+      if (!restored.current && slideIndex <= 0) return;
 
       farthestSent.current = slideIndex;
       void persistFarthest(
@@ -144,5 +159,5 @@ export function useSlideProgressSync({
     };
   }, []);
 
-  return { farthestIndex };
+  return { farthestIndex: visibleFarthest };
 }

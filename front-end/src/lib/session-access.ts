@@ -57,7 +57,6 @@ function toHomeworkItem(
 /** Homework saved on this class session only. */
 export function homeworkForStudentSession(
   session: Pick<CourseSession, "id" | "uuid" | "number" | "homework">,
-  _sessions: CourseSession[] = [],
   assignments: StudentAssignment[] = [],
   term?: number,
 ): SessionHomeworkItem[] {

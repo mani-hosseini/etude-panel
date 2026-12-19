@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Download, Share, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useI18n } from "@/i18n/I18nProvider";
 import {
   isIosBrowser,
@@ -26,10 +28,18 @@ function dismissedRecently() {
 export function InstallPrompt() {
   const { tx } = useI18n();
   const pathname = usePathname();
+  const hydrated = useHydrated();
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(
     null,
   );
-  const [showIosHelp, setShowIosHelp] = useState(false);
+  const [iosDismissed, setIosDismissed] = useState(false);
+  const showIosHelp =
+    hydrated &&
+    isIosBrowser() &&
+    !iosDismissed &&
+    !isLoginPath(pathname) &&
+    !isStandaloneApp() &&
+    !dismissedRecently();
 
   useEffect(() => {
     if (isLoginPath(pathname) || isStandaloneApp() || dismissedRecently()) return;
@@ -40,12 +50,11 @@ export function InstallPrompt() {
     };
     const onInstalled = () => {
       setInstallEvent(null);
-      setShowIosHelp(false);
+      setIosDismissed(true);
     };
 
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
-    if (isIosBrowser()) setShowIosHelp(true);
 
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
@@ -60,7 +69,7 @@ export function InstallPrompt() {
   const dismiss = () => {
     window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
     setInstallEvent(null);
-    setShowIosHelp(false);
+    setIosDismissed(true);
   };
 
   const install = async () => {
@@ -75,7 +84,7 @@ export function InstallPrompt() {
     <div className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 lg:bottom-4 lg:left-auto lg:right-4 lg:max-w-sm">
       <div className="rounded-2xl border border-brand/20 bg-white p-4 shadow-lift">
         <div className="flex items-start gap-3">
-          <img
+          <Image
             src="/icons/icon-192.png"
             alt=""
             width={44}

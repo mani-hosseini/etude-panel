@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
@@ -17,23 +17,20 @@ import {
 } from "@/lib/auth";
 import { localizedPersonName } from "@/lib/teacher-studio";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useHydrated } from "@/hooks/useHydrated";
 import { routes } from "@/lib/routes";
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const { tx, locale } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
-  const [hydrated, setHydrated] = useState(false);
+  const hydrated = useHydrated();
   const session = useSyncExternalStore(
     subscribeSession,
     getSession,
     getServerSession,
   );
   const isSlidePlay = pathname.includes("/play");
-
-  useEffect(() => {
-    setHydrated(true);
-  }, []);
 
   useEffect(() => {
     if (!hydrated) return;

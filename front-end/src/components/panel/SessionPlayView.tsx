@@ -117,7 +117,6 @@ export function SessionPlayView({
     sessionsQuery.data?.currentTerm;
   const sessionWork = homeworkForStudentSession(
     sessionQuery.data,
-    sessionsQuery.data?.sessions ?? [],
     assignmentsQuery.data ?? [],
     term,
   );

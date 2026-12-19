@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -76,10 +76,11 @@ export function AdminCourseFormPage({ courseId }: Props) {
   const teachers = teachersQuery.data?.users ?? [];
   const [form, setForm] = useState<UpsertCourseBody>(emptyForm);
   const [error, setError] = useState<string | null>(null);
+  const [hydratedCourseId, setHydratedCourseId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!courseQuery.data) return;
+  if (courseQuery.data && courseQuery.data.id !== hydratedCourseId) {
     const c = courseQuery.data;
+    setHydratedCourseId(c.id);
     setForm({
       slug: c.slug,
       title: c.title,
@@ -104,7 +105,7 @@ export function AdminCourseFormPage({ courseId }: Props) {
       sortOrder: c.sortOrder,
       teacherId: c.teacherId ?? "",
     });
-  }, [courseQuery.data]);
+  }
 
   const save = useMutation({
     mutationFn: async () => {
@@ -112,14 +113,14 @@ export function AdminCourseFormPage({ courseId }: Props) {
       if (days.length === 0) {
         throw new Error("حداقل یک روز برگزاری انتخاب کنید.");
       }
-      const { slug: _slug, ...fields } = form;
       const body: UpsertCourseBody = {
-        ...fields,
+        ...form,
         days,
         day: days[0] ?? "شنبه",
         accessNote: form.accessNote || undefined,
         teacherId: form.teacherId || undefined,
       };
+      delete body.slug;
       if (isEdit) {
         const id = courseQuery.data?.id;
         if (!id) throw new Error("شناسه دوره یافت نشد.");

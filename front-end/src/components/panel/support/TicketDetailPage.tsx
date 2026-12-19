@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Headset, Send } from "lucide-react";
@@ -39,20 +39,23 @@ export function TicketDetailPage({ ticketId }: TicketDetailPageProps) {
   const [error, setError] = useState<string | null>(null);
   const seenRef = useRef<string | null>(null);
 
-  const invalidate = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.supportTickets }),
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.supportTicket(ticketId),
-      }),
-    ]);
+  const invalidate = useCallback(
+    () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.supportTickets }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.supportTicket(ticketId),
+        }),
+      ]),
+    [queryClient, ticketId],
+  );
 
   useEffect(() => {
     if (!ticket?.unreadForStudent) return;
     if (seenRef.current === ticket.id) return;
     seenRef.current = ticket.id;
     void api.markSupportTicketSeen(ticket.id).then(() => invalidate());
-  }, [ticket?.id, ticket?.unreadForStudent]);
+  }, [ticket?.id, ticket?.unreadForStudent, invalidate]);
 
   const reply = useMutation({
     mutationFn: (text: string) => api.replySupportTicket(ticketId, text),
