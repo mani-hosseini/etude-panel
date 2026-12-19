@@ -56,6 +56,7 @@ export const faMessages = {
     crm: "CRM",
     tasks: "تسک‌ها",
     sales: "فروش",
+    notifications: "اعلان‌ها",
   },
   adminNav: {
     home: "نمای کلی سیستم",
@@ -68,6 +69,7 @@ export const faMessages = {
     tasks: "کارهای CRM و ثبت در سایت",
     support: "تیکت هنرجو بر اساس واحد",
     sales: "پیانوهای فروخته‌شده",
+    notifications: "مدیریت اعلان‌ها",
   },
   adminTitle: {
     sessionContent: "محتوای جلسه",
@@ -191,6 +193,7 @@ export const enMessages = {
     crm: "CRM",
     tasks: "Tasks",
     sales: "Sales",
+    notifications: "Notifications",
   },
   adminNav: {
     home: "System overview",
@@ -203,6 +206,7 @@ export const enMessages = {
     tasks: "CRM work and site follow-up",
     support: "Student tickets by department",
     sales: "Pianos sold",
+    notifications: "Notification management",
   },
   adminTitle: {
     sessionContent: "Session content",

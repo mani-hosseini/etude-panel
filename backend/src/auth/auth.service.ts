@@ -12,11 +12,11 @@ import * as argon2 from 'argon2';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  normalizeEnglishName,
   normalizeName,
   normalizeNationalId,
   normalizeStudentLevel,
 } from '../common/utils/mappers';
+import { resolveEnglishName } from '../common/utils/persian-name';
 import type { AuthUser } from '../common/decorators/auth.decorators';
 import {
   AdminLoginDto,
@@ -146,8 +146,13 @@ export class AuthService {
   async registerStudent(dto: RegisterStudentDto) {
     const firstName = normalizeName(dto.firstName);
     const lastName = normalizeName(dto.lastName);
-    const firstNameEn = normalizeEnglishName(dto.firstNameEn);
-    const lastNameEn = normalizeEnglishName(dto.lastNameEn);
+    const firstNameEn = resolveEnglishName(dto.firstNameEn, firstName);
+    const lastNameEn = resolveEnglishName(dto.lastNameEn, lastName);
+    if (!firstNameEn || !lastNameEn) {
+      throw new BadRequestException(
+        'نام انگلیسی از روی نام فارسی ساخته نشد. املای انگلیسی را وارد کنید.',
+      );
+    }
     const nationalId = normalizeNationalId(dto.nationalId);
     const password = dto.password?.trim() || nationalId;
     const studentCode =
@@ -184,8 +189,13 @@ export class AuthService {
   async registerTeacher(dto: RegisterTeacherDto) {
     const firstName = normalizeName(dto.firstName);
     const lastName = normalizeName(dto.lastName);
-    const firstNameEn = normalizeEnglishName(dto.firstNameEn);
-    const lastNameEn = normalizeEnglishName(dto.lastNameEn);
+    const firstNameEn = resolveEnglishName(dto.firstNameEn, firstName);
+    const lastNameEn = resolveEnglishName(dto.lastNameEn, lastName);
+    if (!firstNameEn || !lastNameEn) {
+      throw new BadRequestException(
+        'نام انگلیسی از روی نام فارسی ساخته نشد. املای انگلیسی را وارد کنید.',
+      );
+    }
     const nationalId = normalizeNationalId(dto.nationalId);
     const password = dto.password?.trim() || nationalId;
 

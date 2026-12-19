@@ -22,6 +22,7 @@ import {
 import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
 import { announceSaved } from "@/lib/save-feedback";
+import { useSyncedEnglishName } from "@/lib/use-synced-english-name";
 import { cn } from "@/lib/utils";
 
 type AdminCreateUserFormProps = {
@@ -34,8 +35,10 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
   const coursesQuery = useAdminCoursesQuery({ limit: 100 });
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [firstNameEn, setFirstNameEn] = useState("");
-  const [lastNameEn, setLastNameEn] = useState("");
+  const firstNameEnField = useSyncedEnglishName();
+  const lastNameEnField = useSyncedEnglishName();
+  const firstNameEn = firstNameEnField.english;
+  const lastNameEn = lastNameEnField.english;
   const [nationalId, setNationalId] = useState("");
   const [level, setLevel] = useState("1");
   const [courseSlugs, setCourseSlugs] = useState<string[]>([]);
@@ -144,7 +147,11 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
           <Input
             id="create-firstName"
             value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value;
+              setFirstName(value);
+              firstNameEnField.onPersianChange(value);
+            }}
             className="rounded-xl bg-white"
             required
             minLength={2}
@@ -157,7 +164,11 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
           <Input
             id="create-lastName"
             value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value;
+              setLastName(value);
+              lastNameEnField.onPersianChange(value);
+            }}
             className="rounded-xl bg-white"
             required
             minLength={2}
@@ -171,7 +182,9 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
             id="create-firstNameEn"
             dir="ltr"
             value={firstNameEn}
-            onChange={(e) => setFirstNameEn(e.target.value)}
+            onChange={(e) =>
+              firstNameEnField.onEnglishChange(e.target.value, firstName)
+            }
             className="rounded-xl bg-white text-left"
             placeholder="Ava"
             autoCapitalize="words"
@@ -189,7 +202,9 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
             id="create-lastNameEn"
             dir="ltr"
             value={lastNameEn}
-            onChange={(e) => setLastNameEn(e.target.value)}
+            onChange={(e) =>
+              lastNameEnField.onEnglishChange(e.target.value, lastName)
+            }
             className="rounded-xl bg-white text-left"
             placeholder="Mohammadi"
             autoCapitalize="words"
@@ -199,6 +214,12 @@ export function AdminCreateUserForm({ onClose }: AdminCreateUserFormProps) {
             minLength={2}
           />
         </div>
+        <p className="text-xs text-slate-500 sm:col-span-2">
+          {tx(
+            "با نوشتن نام فارسی، املای انگلیسی همان لحظه پر می‌شود. اگر لازم بود می‌توانید اصلاحش کنید.",
+            "The English spelling fills in as you type the Persian name. You can correct it if needed.",
+          )}
+        </p>
         <div className="space-y-1.5">
           <Label htmlFor="create-nationalId">{tx("کد ملی", "National ID")}</Label>
           <Input

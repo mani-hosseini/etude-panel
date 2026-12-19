@@ -132,6 +132,12 @@ export async function adminLoginWithApi(email: string, password: string) {
 export async function adminLogoutWithApi() {
   const refreshToken = getAdminRefreshToken();
   try {
+    const { unsubscribeCurrentDevice } = await import("@/lib/pwa/push");
+    await unsubscribeCurrentDevice();
+  } catch {
+    // Keep logout going even if the device subscription cannot be cleared.
+  }
+  try {
     if (refreshToken) {
       await adminApi.logout(refreshToken);
     }

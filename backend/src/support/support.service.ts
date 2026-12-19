@@ -2,7 +2,9 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { NotificationsService } from '../notifications/notifications.service';
 import {
   Prisma,
   SupportMessageAuthor,
@@ -84,7 +86,10 @@ function mapTicket(ticket: TicketRecord) {
 
 @Injectable()
 export class SupportService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly notifications?: NotificationsService,
+  ) {}
 
   async listStudent(studentId: string) {
     const rows = await this.prisma.supportTicket.findMany({
@@ -235,13 +240,23 @@ export class SupportService {
     if (ticket.status === SupportTicketStatus.CLOSED) {
       throw new BadRequestException('این تیکت بسته است. اول بازگشایی کنید.');
     }
-    await this.prisma.supportMessage.create({
+    const message = await this.prisma.supportMessage.create({
       data: {
         ticketId: id,
         author: SupportMessageAuthor.STAFF,
         body: dto.body.trim(),
       },
     });
+    void this.notifications
+      ?.notifyUsers({
+        userIds: [ticket.studentId],
+        kind: 'SUPPORT',
+        title: 'پاسخ پشتیبانی',
+        body: dto.body.trim(),
+        url: `/dashboard/support/${id}`,
+        dedupePrefix: `support:${message.id}`,
+      })
+      .catch(() => undefined);
     return this.updateTicket(id, {
       status: SupportTicketStatus.REPLIED,
       unreadForStudent: true,

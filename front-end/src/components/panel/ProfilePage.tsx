@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Award, BadgeCheck, Music2, Save } from "lucide-react";
 
 import { AvatarUpload } from "@/components/panel/AvatarUpload";
+import { NotificationSettings } from "@/components/notifications/NotificationSettings";
 import { PageHeader } from "@/components/panel/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -342,6 +343,8 @@ export function ProfilePage() {
         student={student}
         loggedInAt={session.loggedInAt}
       />
+
+      <NotificationSettings />
 
       <section className="surface-panel overflow-hidden">
         <div className="border-b border-border px-5 py-4 sm:px-6">

@@ -16,6 +16,11 @@ enum NodeEnv {
   Test = 'test',
 }
 
+function envFlag(value: string | undefined, fallback: boolean) {
+  if (value == null || value.trim() === '') return fallback;
+  return !['0', 'false', 'off', 'no'].includes(value.trim().toLowerCase());
+}
+
 function toInt(value: unknown, fallback: number): number {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (typeof value === 'string' && value.trim() !== '') {
@@ -66,7 +71,7 @@ export class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   CORS_ORIGIN =
-    'http://localhost:3000,http://127.0.0.1:3000,https://panel.etudepianoacademy.com';
+    'http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001,https://panel.etudepianoacademy.com';
 
   @Transform(({ value }) => toInt(value, 60_000))
   @Type(() => Number)
@@ -119,6 +124,18 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsString()
   AUTH_INTROSPECT_URL?: string;
+
+  @IsOptional()
+  @IsString()
+  VAPID_PUBLIC_KEY?: string;
+
+  @IsOptional()
+  @IsString()
+  VAPID_PRIVATE_KEY?: string;
+
+  @IsOptional()
+  @IsString()
+  VAPID_SUBJECT?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>) {
@@ -154,7 +171,7 @@ export default () => ({
   },
   corsOrigin: (
     process.env.CORS_ORIGIN ??
-    'http://localhost:3000,http://127.0.0.1:3000,https://panel.etudepianoacademy.com'
+    'http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001,https://panel.etudepianoacademy.com'
   )
     .split(',')
     .map((origin) => origin.trim())
@@ -169,6 +186,18 @@ export default () => ({
     model: process.env.GEMINI_MODEL?.trim() || 'gemini-3.6-flash',
   },
   authIntrospectUrl: process.env.AUTH_INTROSPECT_URL?.trim() || '',
+  vapid: {
+    publicKey: process.env.VAPID_PUBLIC_KEY?.trim() || '',
+    privateKey: process.env.VAPID_PRIVATE_KEY?.trim() || '',
+    subject:
+      process.env.VAPID_SUBJECT?.trim() || 'mailto:admin@etude.academy',
+  },
+  notifications: {
+    pushEnabled: envFlag(process.env.PUSH_ENABLED, true),
+    schedulerEnabled: envFlag(process.env.NOTIFICATION_SCHEDULER_ENABLED, true),
+    publicSendEnabled: envFlag(process.env.PUBLIC_SEND_ENABLED, true),
+    testMode: envFlag(process.env.NOTIFICATION_TEST_MODE, false),
+  },
   gapgpt: {
     apiKey: process.env.GAPGPT_API_KEY?.trim() || '',
     model: process.env.GAPGPT_MODEL?.trim() || 'gapgpt-qwen-3.5',

@@ -34,6 +34,7 @@ import {
   useAdminUserQuery,
 } from "@/lib/api/admin-queries";
 import { audienceError } from "@/lib/api/errors";
+import { useSyncedEnglishName } from "@/lib/use-synced-english-name";
 import { parseStudentLevel } from "@/lib/student-level";
 import { toFa } from "@/lib/format";
 import { adminRoutes } from "@/lib/routes";
@@ -53,8 +54,16 @@ function AdminUserEditForm({
 }) {
   const [firstName, setFirstName] = useState(user.firstName);
   const [lastName, setLastName] = useState(user.lastName);
-  const [firstNameEn, setFirstNameEn] = useState(user.firstNameEn ?? "");
-  const [lastNameEn, setLastNameEn] = useState(user.lastNameEn ?? "");
+  const firstNameEnField = useSyncedEnglishName(
+    user.firstName,
+    user.firstNameEn ?? "",
+  );
+  const lastNameEnField = useSyncedEnglishName(
+    user.lastName,
+    user.lastNameEn ?? "",
+  );
+  const firstNameEn = firstNameEnField.english;
+  const lastNameEn = lastNameEnField.english;
   const [level, setLevel] = useState(() => String(parseStudentLevel(user.level)));
   const [phone, setPhone] = useState(user.phone ?? "");
   const [nationalId, setNationalId] = useState(user.nationalId ?? "");
@@ -135,7 +144,11 @@ function AdminUserEditForm({
             <Input
               id="admin-firstName"
               value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
+              onChange={(e) => {
+                const value = e.target.value;
+                setFirstName(value);
+                firstNameEnField.onPersianChange(value);
+              }}
               className="rounded-xl"
               required
             />
@@ -145,7 +158,11 @@ function AdminUserEditForm({
             <Input
               id="admin-lastName"
               value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
+              onChange={(e) => {
+                const value = e.target.value;
+                setLastName(value);
+                lastNameEnField.onPersianChange(value);
+              }}
               className="rounded-xl"
               required
             />
@@ -156,7 +173,9 @@ function AdminUserEditForm({
               id="admin-firstNameEn"
               dir="ltr"
               value={firstNameEn}
-              onChange={(e) => setFirstNameEn(e.target.value)}
+              onChange={(e) =>
+                firstNameEnField.onEnglishChange(e.target.value, firstName)
+              }
               className="rounded-xl text-left"
               placeholder="Ava"
               autoCapitalize="words"
@@ -171,7 +190,9 @@ function AdminUserEditForm({
               id="admin-lastNameEn"
               dir="ltr"
               value={lastNameEn}
-              onChange={(e) => setLastNameEn(e.target.value)}
+              onChange={(e) =>
+                lastNameEnField.onEnglishChange(e.target.value, lastName)
+              }
               className="rounded-xl text-left"
               placeholder="Mohammadi"
               autoCapitalize="words"
@@ -180,6 +201,9 @@ function AdminUserEditForm({
               minLength={2}
             />
           </div>
+          <p className="text-xs text-slate-500 sm:col-span-2">
+            با نوشتن نام فارسی، املای انگلیسی همان لحظه پر می‌شود. اگر لازم بود می‌توانید اصلاحش کنید.
+          </p>
           {isStudent || isTeacher ? (
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="admin-nationalId">کد ملی / نام کاربری</Label>

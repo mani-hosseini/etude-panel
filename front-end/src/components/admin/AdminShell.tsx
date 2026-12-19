@@ -18,6 +18,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { IranClock } from "@/components/calendar/IranClock";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { Messages } from "@/i18n/messages";
@@ -59,6 +60,7 @@ function resolveAdminTitle(pathname: string, m: Messages) {
   if (pathname.startsWith(adminRoutes.logs)) return m.nav.logs;
   if (pathname.startsWith(adminRoutes.calendar)) return m.nav.calendar;
   if (pathname.startsWith(adminRoutes.sales)) return m.nav.sales;
+  if (pathname.startsWith(adminRoutes.notifications)) return m.nav.notifications;
   const active = mobileNav.find((item) => isNavActive(pathname, item.href));
   return active ? m.nav[active.labelKey] : m.nav.home;
 }
@@ -142,6 +144,7 @@ export function AdminShell({ adminName, children }: AdminShellProps) {
               <div className="flex items-center gap-2">
                 <LanguageSwitcher />
                 <IranClock audience="admin" />
+                <NotificationBell />
                 {pendingSupport > 0 ? (
                   <Link
                     href={adminRoutes.support}

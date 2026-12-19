@@ -9,12 +9,13 @@ import { EtudeLogo } from "@/components/brand/EtudeLogo";
 import { IranClock } from "@/components/calendar/IranClock";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { PanelSidebar } from "@/components/panel/PanelSidebar";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { SupportBell } from "@/components/panel/support/SupportBell";
 import { mobileNavItems, panelNavItems } from "@/constants/panel-nav";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useDashboardQuery } from "@/lib/api/queries";
 import { presentText } from "@/lib/format";
-import { isNavActive } from "@/lib/routes";
+import { isNavActive, routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 type PanelShellProps = {
@@ -52,7 +53,11 @@ export function PanelShell({ studentName, children }: PanelShellProps) {
   const activeNav = panelNavItems.find((item) =>
     isNavActive(pathname, item.href),
   );
-  const title = activeNav ? m.nav[activeNav.labelKey] : m.nav.home;
+  const title = pathname.startsWith(routes.notifications)
+    ? m.nav.notifications
+    : activeNav
+      ? m.nav[activeNav.labelKey]
+      : m.nav.home;
 
   return (
     <div className="h-dvh overflow-hidden bg-background">
@@ -107,6 +112,7 @@ export function PanelShell({ studentName, children }: PanelShellProps) {
                     </span>
                   </div>
                 ) : null}
+                <NotificationBell />
                 <SupportBell />
               </div>
             </div>

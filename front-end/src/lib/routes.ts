@@ -69,6 +69,7 @@ export const routes = {
   exams: "/dashboard/exams",
   exam: (id: string) => `/dashboard/exams/${id}`,
   profile: "/dashboard/profile",
+  notifications: "/dashboard/notifications",
   calendar: "/dashboard/calendar",
   support: "/dashboard/support",
   supportNew: (unit?: string) =>
@@ -118,6 +119,7 @@ export const adminRoutes = {
   logs: "/admin/logs",
   calendar: "/admin/calendar",
   sales: "/admin/sales",
+  notifications: "/admin/notifications",
 } as const;
 
 export function isNavActive(pathname: string, href: string): boolean {

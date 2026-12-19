@@ -9,6 +9,7 @@ import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { LoginInstallAlert } from "@/components/pwa/LoginInstallAlert";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { Messages } from "@/i18n/messages";
@@ -58,6 +59,7 @@ export function AdminLoginForm() {
 
   return (
     <div className="relative flex min-h-dvh items-center justify-center bg-[#eef1f8] px-4 py-10">
+      <LoginInstallAlert />
       <div className="absolute end-4 top-4">
         <LanguageSwitcher />
       </div>

@@ -22,6 +22,7 @@ import { SupportModule } from './support/support.module';
 import { LessonLogModule } from './lesson-log/lesson-log.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { PianoSalesModule } from './piano-sales/piano-sales.module';
+import { NotificationsModule } from './notifications/notifications.module';
 
 @Module({
   imports: [
@@ -74,6 +75,7 @@ import { PianoSalesModule } from './piano-sales/piano-sales.module';
     LessonLogModule,
     CalendarModule,
     PianoSalesModule,
+    NotificationsModule,
     HealthModule,
   ],
   providers: [

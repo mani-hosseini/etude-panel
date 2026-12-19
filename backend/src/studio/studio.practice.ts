@@ -184,6 +184,19 @@ export async function updateTargetProgress(this: StudioService,
         ...(dto.score != null ? { score: dto.score, progress: dto.score } : {}),
       },
     });
+    if (asTeacher && dto.score != null) {
+      void this.notifications
+        ?.notifyUsers({
+          senderId: userId,
+          userIds: [target.studentId],
+          kind: 'FEEDBACK',
+          title: 'بازخورد استاد',
+          body: `استاد برای «${target.assignment.title}» نمره ${dto.score} ثبت کرد.`,
+          url: '/dashboard',
+          dedupePrefix: `feedback-score:${target.id}:${dto.score}`,
+        })
+        .catch(() => undefined);
+    }
     return {
       id: updated.id,
       progress: updated.progress,
@@ -196,7 +209,7 @@ export async function saveScores(this: StudioService, teacherId: string, dto: Sa
     const ids = dto.scores.map((item) => item.targetId);
     const targets = await this.prisma.practiceAssignmentTarget.findMany({
       where: { id: { in: ids } },
-      include: { assignment: { select: { teacherId: true } } },
+      include: { assignment: { select: { teacherId: true, title: true } } },
     });
     if (targets.length !== ids.length) {
       throw new NotFoundException('یکی از تمرین‌ها یافت نشد.');
@@ -216,6 +229,19 @@ export async function saveScores(this: StudioService, teacherId: string, dto: Sa
         });
       }),
     );
+    void Promise.all(
+      targets.map((target) =>
+        this.notifications?.notifyUsers({
+          senderId: teacherId,
+          userIds: [target.studentId],
+          kind: 'FEEDBACK',
+          title: 'بازخورد استاد',
+          body: `استاد نمره تمرین شما را ثبت کرد.`,
+          url: '/dashboard',
+          dedupePrefix: `feedback-score:${target.id}:${scoreById.get(target.id) ?? 0}`,
+        }),
+      ),
+    ).catch(() => undefined);
     return {
       saved: targets.length,
       scores: dto.scores,

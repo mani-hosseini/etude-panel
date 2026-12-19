@@ -12,12 +12,12 @@ import {
   buildPaginationMeta,
 } from '../common/dto/pagination-query.dto';
 import {
-  normalizeEnglishName,
   normalizeName,
   normalizeNationalId,
   normalizeStudentLevel,
   slideProgressPercent,
 } from '../common/utils/mappers';
+import { nextStoredEnglishName } from '../common/utils/persian-name';
 import {
   EnrollCourseDto,
   ListUsersQueryDto,
@@ -334,6 +334,21 @@ export class UsersService {
       }
     }
 
+    const firstNameEn = nextStoredEnglishName({
+      provided: dto.firstNameEn,
+      existingEnglish: existing.firstNameEn,
+      existingPersian: existing.firstName,
+      nextPersian: firstName,
+      persianChanged: Boolean(dto.firstName),
+    });
+    const lastNameEn = nextStoredEnglishName({
+      provided: dto.lastNameEn,
+      existingEnglish: existing.lastNameEn,
+      existingPersian: existing.lastName,
+      nextPersian: lastName,
+      persianChanged: Boolean(dto.lastName),
+    });
+
     const updated = await this.prisma.user.update({
       where: { id },
       data: {
@@ -344,20 +359,8 @@ export class UsersService {
               displayName: `${firstName} ${lastName}`,
             }
           : {}),
-        ...(dto.firstNameEn !== undefined
-          ? {
-              firstNameEn: dto.firstNameEn
-                ? normalizeEnglishName(dto.firstNameEn)
-                : null,
-            }
-          : {}),
-        ...(dto.lastNameEn !== undefined
-          ? {
-              lastNameEn: dto.lastNameEn
-                ? normalizeEnglishName(dto.lastNameEn)
-                : null,
-            }
-          : {}),
+        ...(firstNameEn !== undefined ? { firstNameEn } : {}),
+        ...(lastNameEn !== undefined ? { lastNameEn } : {}),
         ...(dto.email !== undefined
           ? { email: dto.email.trim().toLowerCase() || null }
           : {}),

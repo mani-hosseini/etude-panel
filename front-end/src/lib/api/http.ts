@@ -147,7 +147,7 @@ export function createApiRequester(store: TokenStore) {
     if (token) headers.set("Authorization", `Bearer ${token}`);
 
     const url = `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
-    let response = await fetch(url, { ...init, headers });
+    let response = await fetch(url, { ...init, headers, cache: "no-store" });
 
     if (response.status === 401 && useAuth) {
       if (store.getRefresh()) {
@@ -159,7 +159,7 @@ export function createApiRequester(store: TokenStore) {
         }
         if (nextToken) {
           headers.set("Authorization", `Bearer ${nextToken}`);
-          response = await fetch(url, { ...init, headers });
+          response = await fetch(url, { ...init, headers, cache: "no-store" });
           if (response.status !== 401) return response;
         }
       }

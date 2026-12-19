@@ -230,6 +230,21 @@ export async function createAssignment(this: StudioService, teacherId: string, d
         ),
       );
     }
+    void this.notifications
+      ?.notifyUsers({
+        senderId: teacherId,
+        userIds: studentIds,
+        kind: 'ASSIGNMENT',
+        title: 'تکلیف جدید',
+        body: created.note?.trim()
+          ? created.note
+          : `استاد شما تمرین «${created.title}» را ثبت کرده است.`,
+        url: created.course?.slug
+          ? `/dashboard/courses/${created.course.slug}/sessions`
+          : '/dashboard',
+        dedupePrefix: `assignment:${created.id}`,
+      })
+      .catch(() => undefined);
     return this.mapAssignment(created);
   }
 
@@ -505,6 +520,19 @@ export async function upsertSessionAssignment(this: StudioService,
         targets: { create: { studentId: input.studentId } },
       },
     });
+    void this.notifications
+      ?.notifyUsers({
+        senderId: teacherId,
+        userIds: [input.studentId],
+        kind: 'ASSIGNMENT',
+        title: 'تکلیف جدید',
+        body: input.note?.trim()
+          ? input.note
+          : `استاد شما تمرین «${input.title}» را ثبت کرده است.`,
+        url: '/dashboard',
+        dedupePrefix: `assignment-session:${input.sessionId}:${input.studentId}:${term}`,
+      })
+      .catch(() => undefined);
   }
 
 

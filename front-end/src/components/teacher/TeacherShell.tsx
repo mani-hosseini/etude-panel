@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
 import { IranClock } from "@/components/calendar/IranClock";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { TeacherSidebar } from "@/components/teacher/TeacherSidebar";
 import { teacherNavItems, teacherSidebarItems } from "@/constants/teacher-nav";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -102,19 +103,22 @@ export function TeacherShell({ teacherName, children }: TeacherShellProps) {
                   </h1>
                 </div>
               </div>
-              <LanguageSwitcher />
-              <IranClock audience="panel" />
-              <div className="hidden max-w-[min(100%,22rem)] items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 ring-1 ring-brand-100 lg:flex">
-                <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-brand" />
-                <span className="truncate">
-                  {nextClass
-                    ? fill(m.nextTeacherClass, {
-                        day: displayWeekday(nextClass.day, locale),
-                        time: digits(nextClass.start),
-                        count: digits(nextCount),
-                      })
-                    : m.noCourseAssigned}
-                </span>
+              <div className="flex items-center gap-2">
+                <LanguageSwitcher />
+                <IranClock audience="panel" />
+                <NotificationBell />
+                <div className="hidden max-w-[min(100%,22rem)] items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 ring-1 ring-brand-100 lg:flex">
+                  <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-brand" />
+                  <span className="truncate">
+                    {nextClass
+                      ? fill(m.nextTeacherClass, {
+                          day: displayWeekday(nextClass.day, locale),
+                          time: digits(nextClass.start),
+                          count: digits(nextCount),
+                        })
+                      : m.noCourseAssigned}
+                  </span>
+                </div>
               </div>
             </div>
           </header>

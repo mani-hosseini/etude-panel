@@ -13,6 +13,7 @@ import { adminQueryKeys } from "@/lib/api/admin-queries";
 import { useI18n } from "@/i18n/I18nProvider";
 import { audienceError } from "@/lib/api/errors";
 import { announceSaved } from "@/lib/save-feedback";
+import { useSyncedEnglishName } from "@/lib/use-synced-english-name";
 
 type AdminCreateTeacherFormProps = {
   onClose: () => void;
@@ -25,8 +26,10 @@ export function AdminCreateTeacherForm({
   const queryClient = useQueryClient();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [firstNameEn, setFirstNameEn] = useState("");
-  const [lastNameEn, setLastNameEn] = useState("");
+  const firstNameEnField = useSyncedEnglishName();
+  const lastNameEnField = useSyncedEnglishName();
+  const firstNameEn = firstNameEnField.english;
+  const lastNameEn = lastNameEnField.english;
   const [nationalId, setNationalId] = useState("");
   const [title, setTitle] = useState(() => tx("استاد پیانو", "Piano teacher"));
   const [instrument, setInstrument] = useState(() => tx("پیانو", "Piano"));
@@ -92,7 +95,11 @@ export function AdminCreateTeacherForm({
           <Input
             id="teacher-firstName"
             value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value;
+              setFirstName(value);
+              firstNameEnField.onPersianChange(value);
+            }}
             className="rounded-xl bg-white"
             required
             minLength={2}
@@ -105,7 +112,11 @@ export function AdminCreateTeacherForm({
           <Input
             id="teacher-lastName"
             value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
+            onChange={(e) => {
+              const value = e.target.value;
+              setLastName(value);
+              lastNameEnField.onPersianChange(value);
+            }}
             className="rounded-xl bg-white"
             required
             minLength={2}
@@ -119,7 +130,9 @@ export function AdminCreateTeacherForm({
             id="teacher-firstNameEn"
             dir="ltr"
             value={firstNameEn}
-            onChange={(e) => setFirstNameEn(e.target.value)}
+            onChange={(e) =>
+              firstNameEnField.onEnglishChange(e.target.value, firstName)
+            }
             className="rounded-xl bg-white text-left"
             placeholder="Babak"
             autoCapitalize="words"
@@ -137,7 +150,9 @@ export function AdminCreateTeacherForm({
             id="teacher-lastNameEn"
             dir="ltr"
             value={lastNameEn}
-            onChange={(e) => setLastNameEn(e.target.value)}
+            onChange={(e) =>
+              lastNameEnField.onEnglishChange(e.target.value, lastName)
+            }
             className="rounded-xl bg-white text-left"
             placeholder="Rashidian"
             autoCapitalize="words"
@@ -147,6 +162,12 @@ export function AdminCreateTeacherForm({
             minLength={2}
           />
         </div>
+        <p className="text-xs text-slate-500 sm:col-span-2">
+          {tx(
+            "با نوشتن نام فارسی، املای انگلیسی همان لحظه پر می‌شود. اگر لازم بود می‌توانید اصلاحش کنید.",
+            "The English spelling fills in as you type the Persian name. You can correct it if needed.",
+          )}
+        </p>
         <div className="space-y-1.5">
           <Label htmlFor="teacher-nationalId">{tx("کد ملی", "National ID")}</Label>
           <Input

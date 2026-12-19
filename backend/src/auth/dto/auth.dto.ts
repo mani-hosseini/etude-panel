@@ -127,31 +127,33 @@ export class RegisterStudentDto {
   })
   lastName!: string;
 
-  @ApiProperty({ example: 'Ava' })
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
-  )
+  @ApiPropertyOptional({
+    example: 'Ava',
+    description: 'اگر خالی باشد از نام فارسی ساخته می‌شود',
+  })
+  @Transform(({ value }) => emptyToUndefined(value))
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MinLength(2)
   @MaxLength(40)
   @Matches(ENGLISH_NAME, {
     message: 'نام انگلیسی باید با حروف لاتین باشد.',
   })
-  firstNameEn!: string;
+  firstNameEn?: string;
 
-  @ApiProperty({ example: 'Mohammadi' })
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
-  )
+  @ApiPropertyOptional({
+    example: 'Mohammadi',
+    description: 'اگر خالی باشد از نام خانوادگی فارسی ساخته می‌شود',
+  })
+  @Transform(({ value }) => emptyToUndefined(value))
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MinLength(2)
   @MaxLength(40)
   @Matches(ENGLISH_NAME, {
     message: 'نام خانوادگی انگلیسی باید با حروف لاتین باشد.',
   })
-  lastNameEn!: string;
+  lastNameEn?: string;
 
   @ApiProperty({ example: '0203599748', description: 'کد ملی = نام کاربری و رمز عبور' })
   @Transform(({ value }) =>
@@ -206,31 +208,33 @@ export class RegisterTeacherDto {
   })
   lastName!: string;
 
-  @ApiProperty({ example: 'Mani' })
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
-  )
+  @ApiPropertyOptional({
+    example: 'Mani',
+    description: 'اگر خالی باشد از نام فارسی ساخته می‌شود',
+  })
+  @Transform(({ value }) => emptyToUndefined(value))
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MinLength(2)
   @MaxLength(40)
   @Matches(ENGLISH_NAME, {
     message: 'نام انگلیسی باید با حروف لاتین باشد.',
   })
-  firstNameEn!: string;
+  firstNameEn?: string;
 
-  @ApiProperty({ example: 'Nima' })
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
-  )
+  @ApiPropertyOptional({
+    example: 'Nima',
+    description: 'اگر خالی باشد از نام خانوادگی فارسی ساخته می‌شود',
+  })
+  @Transform(({ value }) => emptyToUndefined(value))
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MinLength(2)
   @MaxLength(40)
   @Matches(ENGLISH_NAME, {
     message: 'نام خانوادگی انگلیسی باید با حروف لاتین باشد.',
   })
-  lastNameEn!: string;
+  lastNameEn?: string;
 
   @ApiProperty({ example: '0441313620', description: 'کد ملی = نام کاربری و رمز عبور' })
   @Transform(({ value }) =>

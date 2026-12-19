@@ -1,0 +1,46 @@
+"use client";
+
+import { Suspense, useEffect, type ReactNode } from "react";
+
+import { NotificationClickTracker } from "@/components/notifications/NotificationClickTracker";
+import { InstallPrompt } from "@/components/pwa/InstallPrompt";
+
+export function PWAProvider({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    const local =
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1";
+    if (process.env.NODE_ENV !== "production" && !local) return;
+    if (!("serviceWorker" in navigator)) return;
+
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker
+      .register("/sw.js", { scope: "/", updateViaCache: "none" })
+      .then((registration) => {
+        void registration.update();
+      })
+      .catch(() => {
+        // A failed registration leaves the site as a normal website.
+      });
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type === "SW_UPDATED" && hadController) {
+        window.location.reload();
+      }
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => {
+      navigator.serviceWorker.removeEventListener("message", onMessage);
+    };
+  }, []);
+
+  return (
+    <>
+      {children}
+      <InstallPrompt />
+      <Suspense fallback={null}>
+        <NotificationClickTracker />
+      </Suspense>
+    </>
+  );
+}

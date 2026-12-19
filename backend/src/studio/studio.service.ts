@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import {
   overview,
   profile,
@@ -74,7 +75,10 @@ import {
 
 @Injectable()
 export class StudioService {
-  constructor(readonly prisma: PrismaService) {}
+  constructor(
+    readonly prisma: PrismaService,
+    @Optional() readonly notifications?: NotificationsService,
+  ) {}
   declare overview: typeof overview;
   declare profile: typeof profile;
   declare updateProfile: typeof updateProfile;

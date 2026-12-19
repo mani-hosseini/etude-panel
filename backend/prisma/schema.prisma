@@ -58,6 +58,32 @@ enum AttendanceStatus {
   OFFLINE
 }
 
+enum NotificationKind {
+  ASSIGNMENT
+  FEEDBACK
+  CLASS_REMINDER
+  PRACTICE
+  ANNOUNCEMENT
+  SUPPORT
+  TEST
+  OTHER
+}
+
+enum NotificationPushStatus {
+  NONE
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum NotificationCampaignStatus {
+  SCHEDULED
+  SENT
+  PARTIAL
+  FAILED
+}
+
 model User {
   id           String   @id @default(uuid()) @db.Uuid
   firstName    String   @db.VarChar(40)
@@ -79,6 +105,7 @@ model User {
   room         String?  @db.VarChar(120)
   bio          String?  @db.VarChar(1000)
   isActive     Boolean  @default(true)
+  isNotificationTester Boolean @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -99,10 +126,16 @@ model User {
   receivedStars      StudentStarRating[]         @relation("StudentStarStudent")
   practiceLogs       PracticeLog[]
   supportTickets     SupportTicket[]
+  pushSubscriptions  PushSubscription[]
+  notifications      AppNotification[]           @relation("NotificationRecipient")
+  sentNotifications  AppNotification[]           @relation("NotificationSender")
+  notificationPreference NotificationPreference?
+  sentCampaigns      NotificationCampaign[]      @relation("CampaignSender")
 
   @@unique([firstName, lastName])
   @@index([role])
   @@index([isActive])
+  @@index([isNotificationTester])
 }
 
 model RefreshToken {
@@ -725,4 +758,94 @@ model SupportMessage {
   ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
 
   @@index([ticketId, createdAt])
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  endpoint  String   @unique @db.VarChar(2048)
+  p256dh    String   @db.VarChar(255)
+  auth      String   @db.VarChar(255)
+  userAgent String?  @db.VarChar(512)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model NotificationPreference {
+  id                    String   @id @default(uuid()) @db.Uuid
+  userId                String   @unique @db.Uuid
+  assignments           Boolean  @default(true)
+  teacherFeedback       Boolean  @default(true)
+  classReminders        Boolean  @default(true)
+  dailyPractice         Boolean  @default(true)
+  academyAnnouncements  Boolean  @default(true)
+  practiceHour          Int      @default(20)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model NotificationCampaign {
+  id             String                      @id @default(uuid()) @db.Uuid
+  senderId       String                      @db.Uuid
+  title          String                      @db.VarChar(160)
+  body           String                      @db.VarChar(1000)
+  url            String?                     @db.VarChar(512)
+  kind           NotificationKind            @default(ANNOUNCEMENT)
+  audience       String                      @db.VarChar(32)
+  audienceId     String?                     @db.Uuid
+  scheduledAt    DateTime?
+  sentAt         DateTime?
+  status         NotificationCampaignStatus  @default(SENT)
+  recipientCount Int                         @default(0)
+  pushedCount    Int                         @default(0)
+  failedCount    Int                         @default(0)
+  error          String?                     @db.VarChar(1000)
+  createdAt      DateTime                    @default(now())
+
+  sender        User              @relation("CampaignSender", fields: [senderId], references: [id], onDelete: Cascade)
+  notifications AppNotification[]
+
+  @@index([status, scheduledAt])
+  @@index([createdAt])
+}
+
+model AppNotification {
+  id         String                  @id @default(uuid()) @db.Uuid
+  userId     String                  @db.Uuid
+  senderId   String?                 @db.Uuid
+  campaignId String?                 @db.Uuid
+  kind       NotificationKind        @default(OTHER)
+  title      String                  @db.VarChar(160)
+  body       String                  @db.VarChar(1000)
+  url        String?                 @db.VarChar(512)
+  dedupeKey  String?                 @unique @db.VarChar(191)
+  readAt     DateTime?
+  clickedAt  DateTime?
+  pushStatus NotificationPushStatus  @default(NONE)
+  pushError  String?                 @db.VarChar(500)
+  createdAt  DateTime                @default(now())
+
+  user     User                   @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  sender   User?                  @relation("NotificationSender", fields: [senderId], references: [id], onDelete: SetNull)
+  campaign NotificationCampaign?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@index([campaignId])
+  @@index([pushStatus])
+}
+
+model NotificationControl {
+  id                String   @id @default("default") @db.VarChar(32)
+  pushEnabled       Boolean  @default(true)
+  schedulerEnabled  Boolean  @default(true)
+  publicSendEnabled Boolean  @default(true)
+  testMode          Boolean  @default(false)
+  updatedAt         DateTime @updatedAt
 }

@@ -233,6 +233,12 @@ export async function registerWithApi(
 export async function logoutWithApi() {
   const refreshToken = getStoredRefreshToken();
   try {
+    const { unsubscribeCurrentDevice } = await import("@/lib/pwa/push");
+    await unsubscribeCurrentDevice();
+  } catch {
+    // Keep logout going even if the device subscription cannot be cleared.
+  }
+  try {
     if (refreshToken && getStoredAccessToken()) {
       await api.logout(refreshToken);
     }

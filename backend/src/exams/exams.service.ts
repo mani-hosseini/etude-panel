@@ -3,8 +3,10 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
   StreamableFile,
 } from '@nestjs/common';
+import { NotificationsService } from '../notifications/notifications.service';
 import { ExamStatus, Prisma } from '@prisma/client';
 import {
   buildPaginationMeta,
@@ -51,6 +53,7 @@ export class ExamsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly uploads: UploadsService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   async listForStudent(userId: string) {
@@ -428,6 +431,17 @@ export class ExamsService {
         gradedAt: new Date(),
       },
     });
+
+    void this.notifications
+      ?.notifyUsers({
+        userIds: [dto.userId],
+        kind: 'FEEDBACK',
+        title: 'نمره آزمون',
+        body: `نمره آزمون شما ثبت شد: ${dto.score}`,
+        url: `/dashboard/exams/${examId}`,
+        dedupePrefix: `exam-grade:${examId}:${dto.userId}:${dto.score}`,
+      })
+      .catch(() => undefined);
 
     return {
       examId,

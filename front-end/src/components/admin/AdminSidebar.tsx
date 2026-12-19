@@ -16,6 +16,7 @@ import {
   ScrollText,
   Sparkles,
   Users,
+  BellRing,
 } from "lucide-react";
 
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
@@ -39,6 +40,7 @@ const navItems = [
   { href: adminRoutes.tasks, key: "tasks", icon: ListTodo },
   { href: adminRoutes.support, key: "support", icon: Headset },
   { href: adminRoutes.sales, key: "sales", icon: Piano },
+  { href: adminRoutes.notifications, key: "notifications", icon: BellRing },
 ] as const;
 
 type AdminSidebarProps = {

@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import { StaffBackdrop } from "@/components/auth/StaffBackdrop";
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
+import { LoginInstallAlert } from "@/components/pwa/LoginInstallAlert";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -120,6 +121,7 @@ export function LoginForm() {
   return (
     <div className="relative min-h-dvh overflow-hidden">
       <StaffBackdrop />
+      <LoginInstallAlert />
       <div className="absolute end-4 top-4 z-20 sm:end-6 sm:top-6">
         <LanguageSwitcher />
       </div>
