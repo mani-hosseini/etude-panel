@@ -27,14 +27,14 @@ jobs:
           docker build \
             --platform linux/amd64 \
             -f .github/docker/backend.Dockerfile \
-            -t "$IMAGE/backend:$RELEASE" \
+            -t "${IMAGE}-backend:$RELEASE" \
             backend
 
           docker build \
             --platform linux/amd64 \
             --build-arg NEXT_PUBLIC_API_URL=https://api.etudepianoacademy.com/api/v1 \
             -f .github/docker/frontend.Dockerfile \
-            -t "$IMAGE/frontend:$RELEASE" \
+            -t "${IMAGE}-frontend:$RELEASE" \
             front-end
 
       - name: Publish images to GHCR
@@ -49,7 +49,7 @@ jobs:
           printf '%s' "$GH_TOKEN" | docker login ghcr.io \
             -u "$GITHUB_ACTOR" --password-stdin
 
-          docker push "$IMAGE/backend:$RELEASE"
-          docker push "$IMAGE/frontend:$RELEASE"
+          docker push "${IMAGE}-backend:$RELEASE"
+          docker push "${IMAGE}-frontend:$RELEASE"
 
           docker logout ghcr.io

@@ -1,5 +1,6 @@
 FROM node:24-bookworm
 
+LABEL org.opencontainers.image.source="https://github.com/mani-hosseini/etude-panel"
 WORKDIR /app
 
 COPY package*.json ./
