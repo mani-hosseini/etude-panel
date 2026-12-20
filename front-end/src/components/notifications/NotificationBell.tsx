@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import {
   Bell,
   Clock3,
@@ -12,14 +13,18 @@ import {
   Megaphone,
 } from "lucide-react";
 
+import { UNIT_TONE, UnitIcon } from "@/components/panel/support/support-ui";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/I18nProvider";
+import { api } from "@/lib/api/client";
+import { queryKeys } from "@/lib/api/queries";
 import { formatRelativeFa } from "@/lib/format";
 import {
   currentPushSubscription,
   listNotifications,
   markAllNotificationsRead,
   markNotificationClicked,
+  PUSH_CHANGED_EVENT,
   pushSupported,
   sendTestNotification,
   showLocalNotification,
@@ -30,6 +35,11 @@ import {
   type NotificationKind,
 } from "@/lib/pwa/push";
 import { routes } from "@/lib/routes";
+import {
+  getSupportUnit,
+  lastMessage,
+  unreadStudentTickets,
+} from "@/lib/support-tickets";
 import { cn } from "@/lib/utils";
 
 function kindIcon(kind?: NotificationKind) {
@@ -41,7 +51,11 @@ function kindIcon(kind?: NotificationKind) {
   return Bell;
 }
 
-export function NotificationBell() {
+export function NotificationBell({
+  includeSupport = false,
+}: {
+  includeSupport?: boolean;
+}) {
   const { tx, digits, locale, fill } = useI18n();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -50,9 +64,24 @@ export function NotificationBell() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [pushOn, setPushOn] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
   const isStudentPanel = pathname.startsWith("/dashboard");
   const historyHref = isStudentPanel ? routes.notifications : null;
+  const ticketsQuery = useQuery({
+    queryKey: queryKeys.supportTickets,
+    enabled: includeSupport,
+    queryFn: async () => {
+      const { tickets } = await api.supportTickets();
+      return tickets;
+    },
+    refetchInterval: includeSupport ? 15_000 : false,
+    refetchOnWindowFocus: includeSupport,
+  });
+  const unreadTickets = includeSupport
+    ? unreadStudentTickets(ticketsQuery.data ?? [])
+    : [];
+  const badgeCount = unread + unreadTickets.length;
 
   const refresh = async () => {
     try {
@@ -62,9 +91,11 @@ export function NotificationBell() {
       ]);
       setItems(list);
       setUnread(count.count ?? 0);
+      setLoadError("");
     } catch {
-      setItems([]);
-      setUnread(0);
+      setLoadError(
+        tx("بارگذاری اعلان‌ها انجام نشد.", "Could not load notifications."),
+      );
     }
   };
 
@@ -76,27 +107,40 @@ export function NotificationBell() {
           if (cancelled) return;
           setItems(list);
           setUnread(count.count ?? 0);
+          setLoadError("");
         })
         .catch(() => {
           if (cancelled) return;
-          setItems([]);
-          setUnread(0);
+          setLoadError(
+            tx("بارگذاری اعلان‌ها انجام نشد.", "Could not load notifications."),
+          );
+        });
+    };
+    const loadPush = () => {
+      void currentPushSubscription()
+        .then((subscription) => {
+          if (!cancelled) setPushOn(Boolean(subscription));
+        })
+        .catch(() => {
+          if (!cancelled) setPushOn(false);
         });
     };
     load();
-    void currentPushSubscription()
-      .then((subscription) => {
-        if (!cancelled) setPushOn(Boolean(subscription));
-      })
-      .catch(() => {
-        if (!cancelled) setPushOn(false);
-      });
+    loadPush();
     const timer = window.setInterval(load, 30_000);
+    const onPushChanged = () => {
+      load();
+      loadPush();
+    };
+    window.addEventListener(PUSH_CHANGED_EVENT, onPushChanged);
+    window.addEventListener("focus", load);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      window.removeEventListener(PUSH_CHANGED_EVENT, onPushChanged);
+      window.removeEventListener("focus", load);
     };
-  }, []);
+  }, [tx]);
 
   useEffect(() => {
     if (!open) return;
@@ -129,13 +173,13 @@ export function NotificationBell() {
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="relative inline-flex size-10 items-center justify-center rounded-xl border border-border bg-white text-navy shadow-sm"
+        className="relative inline-flex size-9 items-center justify-center rounded-xl border border-border bg-white text-navy shadow-sm sm:size-10"
         aria-label={tx("اعلان‌های من", "My notifications")}
       >
         <Bell className="size-4" strokeWidth={1.75} />
-        {unread > 0 ? (
+        {badgeCount > 0 ? (
           <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
-            {digits(unread)}
+            {digits(badgeCount)}
           </span>
         ) : null}
       </button>
@@ -146,10 +190,10 @@ export function NotificationBell() {
             <div className="flex min-w-0 items-center gap-2">
               <Bell className="size-4 shrink-0 text-brand" />
               <p className="truncate text-sm font-bold text-navy">{tx("اعلان‌های من", "My notifications")}</p>
-              {unread > 0 ? (
+              {badgeCount > 0 ? (
                 <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-semibold text-white">
                   {fill(tx("{count} جدید", "{count} new"), {
-                    count: digits(unread),
+                    count: digits(badgeCount),
                   })}
                 </span>
               ) : null}
@@ -168,11 +212,55 @@ export function NotificationBell() {
             </button>
           </div>
 
-          {items.length === 0 ? (
+          {unreadTickets.length > 0 ? (
+            <ul className="space-y-2 px-3 pb-2">
+              {unreadTickets.slice(0, 4).map((ticket) => {
+                const unit = getSupportUnit(ticket.unitId, locale);
+                const preview = lastMessage(ticket);
+                return (
+                  <li key={ticket.id}>
+                    <Link
+                      href={routes.supportTicket(ticket.id)}
+                      onClick={() => setOpen(false)}
+                      className="flex items-start gap-3 rounded-2xl bg-rose-50 px-3 py-3"
+                    >
+                      <span
+                        className={cn(
+                          "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg",
+                          UNIT_TONE[ticket.unitId].icon,
+                        )}
+                      >
+                        <UnitIcon unitId={ticket.unitId} className="size-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-bold text-navy">
+                          {unit
+                            ? fill(tx("{team} پاسخ داد", "{team} replied"), {
+                                team: unit.staffLabel,
+                              })
+                            : tx("پاسخ تیکت", "Ticket reply")}
+                        </span>
+                        <span className="mt-0.5 block truncate text-xs text-slate-500">
+                          {ticket.title}
+                          {preview?.body ? ` · ${preview.body}` : ""}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+
+          {loadError && items.length === 0 && unreadTickets.length === 0 ? (
+            <p className="px-4 py-8 text-center text-sm text-rose-500">
+              {loadError}
+            </p>
+          ) : items.length === 0 && unreadTickets.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-slate-400">
               {tx("اعلانی نیست.", "No notifications yet.")}
             </p>
-          ) : (
+          ) : items.length === 0 ? null : (
             <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pb-3">
               {items.map((item) => {
                 const Icon = kindIcon(item.kind);
@@ -222,6 +310,18 @@ export function NotificationBell() {
               >
                 <Link href={historyHref} onClick={() => setOpen(false)}>
                   {tx("مشاهده همه اعلان‌ها", "See all notifications")}
+                </Link>
+              </Button>
+            ) : null}
+            {includeSupport ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-9 w-full rounded-xl text-xs"
+                asChild
+              >
+                <Link href={routes.support} onClick={() => setOpen(false)}>
+                  {tx("همه تیکت‌ها", "All tickets")}
                 </Link>
               </Button>
             ) : null}

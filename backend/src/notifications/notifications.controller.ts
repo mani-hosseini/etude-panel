@@ -19,6 +19,7 @@ import {
 import { NoStoreInterceptor } from './no-store.interceptor';
 import {
   ListNotificationsQueryDto,
+  NotificationStatusQueryDto,
   SubscribePushDto,
   UnsubscribePushDto,
   UpdateNotificationPreferenceDto,
@@ -68,6 +69,17 @@ export class NotificationsController {
   @ApiOperation({ summary: 'تعداد اعلان‌های نخوانده' })
   unreadCount(@CurrentUser() user: AuthUser) {
     return this.notifications.unreadCount(user.id);
+  }
+
+  @Get('status')
+  @ApiOperation({
+    summary: 'وضعیت دستگاه و تاریخچه اعلان کاربر، مستقل از اشتراک پوش',
+  })
+  status(
+    @CurrentUser() user: AuthUser,
+    @Query() query: NotificationStatusQueryDto,
+  ) {
+    return this.notifications.status(user.id, query.endpoint);
   }
 
   @Get('preferences')

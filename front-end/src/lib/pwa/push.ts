@@ -1,4 +1,4 @@
-import { adminHttp, getAdminAccessToken } from "@/lib/api/admin-tokens";
+import { adminHttp } from "@/lib/api/admin-tokens";
 import { studentHttp } from "@/lib/api/student-tokens";
 
 export type NotificationKind =
@@ -39,6 +39,15 @@ export type NotificationListPage = {
   totalPages: number;
 };
 
+export type NotificationDeviceStatus = {
+  deviceCount: number;
+  inboxCount: number;
+  unreadCount: number;
+  currentDeviceSubscribed: boolean;
+};
+
+export const PUSH_CHANGED_EVENT = "etude-push-changed";
+
 export type AdminNotificationOverview = {
   activeDevices: number;
   activeUsers?: number;
@@ -71,8 +80,20 @@ export type AdminNotificationCampaign = {
   senderName: string;
 };
 
+function isAdminPanel() {
+  return (
+    typeof window !== "undefined" &&
+    window.location.pathname.startsWith("/admin")
+  );
+}
+
 function http() {
-  return getAdminAccessToken() ? adminHttp : studentHttp;
+  return isAdminPanel() ? adminHttp : studentHttp;
+}
+
+function emitPushChanged() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(PUSH_CHANGED_EVENT));
 }
 
 function urlBase64ToUint8Array(base64String: string) {
@@ -130,12 +151,24 @@ export async function ensureServiceWorker() {
 
 export async function listNotifications() {
   const payload = await listNotificationsPage(1, 20);
-  return payload.notifications ?? [];
+  if (!Array.isArray(payload.notifications)) {
+    throw new Error("فهرست اعلان‌ها نامعتبر است.");
+  }
+  return payload.notifications;
 }
 
 export async function listNotificationsPage(page = 1, limit = 20) {
   return http().requestData<NotificationListPage>(
     `/notifications?page=${page}&limit=${limit}`,
+  );
+}
+
+export async function getNotificationStatus(endpoint?: string | null) {
+  const query = endpoint
+    ? `?endpoint=${encodeURIComponent(endpoint)}`
+    : "";
+  return http().requestData<NotificationDeviceStatus>(
+    `/notifications/status${query}`,
   );
 }
 
@@ -280,6 +313,23 @@ export async function subscribeCurrentDevice() {
       keys: { p256dh: json.keys.p256dh, auth: json.keys.auth },
     },
   });
+  emitPushChanged();
+  return subscription;
+}
+
+export async function syncCurrentDeviceSubscription() {
+  const subscription = await currentPushSubscription();
+  if (!subscription) return null;
+  const json = subscription.toJSON();
+  if (!json.endpoint || !json.keys?.p256dh || !json.keys.auth) return null;
+  await http().requestData("/notifications/subscribe", {
+    method: "POST",
+    body: {
+      endpoint: json.endpoint,
+      keys: { p256dh: json.keys.p256dh, auth: json.keys.auth },
+    },
+  });
+  emitPushChanged();
   return subscription;
 }
 
@@ -394,5 +444,6 @@ export async function unsubscribeCurrentDevice() {
     });
   } finally {
     await subscription.unsubscribe();
+    emitPushChanged();
   }
 }

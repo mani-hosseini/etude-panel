@@ -91,7 +91,12 @@ export class NotificationsService {
         userAgent: userAgent?.slice(0, 512) || null,
       },
     });
-    return { subscribed: true };
+    await this.ensurePreferences(userId);
+    const [deviceCount, inboxCount] = await Promise.all([
+      this.prisma.pushSubscription.count({ where: { userId } }),
+      this.prisma.appNotification.count({ where: { userId } }),
+    ]);
+    return { subscribed: true, deviceCount, inboxCount };
   }
 
   async unsubscribe(userId: string, endpoint: string) {
@@ -137,6 +142,28 @@ export class NotificationsService {
       where: { userId, readAt: null },
     });
     return { count };
+  }
+
+  async status(userId: string, endpoint?: string) {
+    const [deviceCount, inboxCount, unreadCount, current] = await Promise.all([
+      this.prisma.pushSubscription.count({ where: { userId } }),
+      this.prisma.appNotification.count({ where: { userId } }),
+      this.prisma.appNotification.count({
+        where: { userId, readAt: null },
+      }),
+      endpoint
+        ? this.prisma.pushSubscription.findFirst({
+            where: { userId, endpoint },
+            select: { id: true },
+          })
+        : Promise.resolve(null),
+    ]);
+    return {
+      deviceCount,
+      inboxCount,
+      unreadCount,
+      currentDeviceSubscribed: Boolean(current),
+    };
   }
 
   async markRead(userId: string, id: string) {

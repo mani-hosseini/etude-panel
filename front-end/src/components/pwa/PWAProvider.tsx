@@ -3,7 +3,9 @@
 import { Suspense, useEffect, type ReactNode } from "react";
 
 import { NotificationClickTracker } from "@/components/notifications/NotificationClickTracker";
+import { NotificationPermissionPrompt } from "@/components/notifications/NotificationPermissionPrompt";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
+import { syncCurrentDeviceSubscription } from "@/lib/pwa/push";
 
 export function PWAProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
@@ -27,6 +29,9 @@ export function PWAProvider({ children }: { children: ReactNode }) {
       if (event.data?.type === "SW_UPDATED" && hadController) {
         window.location.reload();
       }
+      if (event.data?.type === "PUSH_SUBSCRIPTION_CHANGE") {
+        void syncCurrentDeviceSubscription().catch(() => undefined);
+      }
     };
     navigator.serviceWorker.addEventListener("message", onMessage);
     return () => {
@@ -38,6 +43,7 @@ export function PWAProvider({ children }: { children: ReactNode }) {
     <>
       {children}
       <InstallPrompt />
+      <NotificationPermissionPrompt />
       <Suspense fallback={null}>
         <NotificationClickTracker />
       </Suspense>

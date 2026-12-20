@@ -1,4 +1,4 @@
-const CACHE = "etude-panel-v4";
+const CACHE = "etude-panel-v5";
 const PRECACHE = [
   "/offline.html",
   "/icons/icon-192.png",
@@ -71,6 +71,16 @@ self.addEventListener("push", (event) => {
         url: payload.url || "/",
         notificationId: payload.notificationId || "",
       },
+    }),
+  );
+});
+
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        client.postMessage({ type: "PUSH_SUBSCRIPTION_CHANGE" });
+      }
     }),
   );
 });

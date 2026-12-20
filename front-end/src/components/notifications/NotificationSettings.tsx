@@ -15,6 +15,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import {
   currentPushSubscription,
   getNotificationPreferences,
+  PUSH_CHANGED_EVENT,
   pushSupported,
   subscribeCurrentDevice,
   unsubscribeCurrentDevice,
@@ -56,9 +57,14 @@ export function NotificationSettings() {
       .catch(() =>
         setError(tx("تنظیمات اعلان بارگذاری نشد.", "Could not load notification settings.")),
       );
-    void currentPushSubscription()
-      .then((subscription) => setPushOn(Boolean(subscription)))
-      .catch(() => setPushOn(false));
+    const loadPush = () => {
+      void currentPushSubscription()
+        .then((subscription) => setPushOn(Boolean(subscription)))
+        .catch(() => setPushOn(false));
+    };
+    loadPush();
+    window.addEventListener(PUSH_CHANGED_EVENT, loadPush);
+    return () => window.removeEventListener(PUSH_CHANGED_EVENT, loadPush);
   }, [tx]);
 
   const toggle = async (key: keyof Omit<NotificationPreferences, "practiceHour">) => {

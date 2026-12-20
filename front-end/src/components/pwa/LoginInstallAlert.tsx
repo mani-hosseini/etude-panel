@@ -208,9 +208,13 @@ export function LoginInstallAlert() {
           <p className="mt-2 text-center text-[11px] font-medium text-slate-400">
             {tx("رایگان · چند ثانیه · گوشی و کامپیوتر", "Free · seconds · phone and desktop")}
           </p>
-          <AlertDialogCancel className="mt-1 h-auto w-full rounded-none border-0 bg-transparent p-0 text-sm font-medium text-slate-500 shadow-none hover:bg-transparent hover:text-brand">
+          <button
+            type="button"
+            className="mt-2 w-full border-0 bg-transparent p-0 text-center text-sm font-medium text-slate-500 shadow-none outline-none ring-0 hover:bg-transparent hover:text-brand focus:outline-none focus-visible:outline-none"
+            onClick={dismiss}
+          >
             {tx("بعداً وارد می‌شوم", "I'll sign in later")}
-          </AlertDialogCancel>
+          </button>
         </div>
       </AlertDialogContent>
     </AlertDialog>

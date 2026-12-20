@@ -110,7 +110,7 @@ export function AdminShell({ adminName, children }: AdminShellProps) {
           className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"
         >
           <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white">
-            <div className="flex items-center justify-between gap-3 px-3 py-3 sm:px-5 lg:px-8">
+            <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-5 sm:py-3 lg:px-8">
               <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                 <button
                   type="button"
@@ -141,9 +141,12 @@ export function AdminShell({ adminName, children }: AdminShellProps) {
                   </h1>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 <LanguageSwitcher />
-                <IranClock audience="admin" />
+                <IranClock
+                  audience="admin"
+                  className="px-2 py-1 sm:px-3 sm:py-1.5"
+                />
                 <NotificationBell />
                 {pendingSupport > 0 ? (
                   <Link

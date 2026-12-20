@@ -73,6 +73,15 @@ export class UnsubscribePushDto {
 
 export class ListNotificationsQueryDto extends PaginationQueryDto {}
 
+export class NotificationStatusQueryDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(({ value }) => trim(value))
+  @IsString()
+  @MaxLength(2048)
+  endpoint?: string;
+}
+
 export class UpdateNotificationPreferenceDto {
   @ApiPropertyOptional()
   @IsOptional()

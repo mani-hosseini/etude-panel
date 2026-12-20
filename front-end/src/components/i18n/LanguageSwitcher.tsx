@@ -24,7 +24,7 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
         aria-pressed={locale === "fa"}
         onClick={() => setLocale("fa")}
         className={cn(
-          "rounded-full px-2.5 py-1 transition-colors",
+          "rounded-full px-2 py-1 transition-colors sm:px-2.5",
           locale === "fa"
             ? "bg-white text-navy shadow-sm"
             : "text-slate-500 hover:text-slate-800",
@@ -37,7 +37,7 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
         aria-pressed={locale === "en"}
         onClick={() => setLocale("en")}
         className={cn(
-          "rounded-full px-2.5 py-1 font-display tracking-wide transition-colors",
+          "rounded-full px-2 py-1 font-display tracking-wide transition-colors sm:px-2.5",
           locale === "en"
             ? "bg-white text-navy shadow-sm"
             : "text-slate-500 hover:text-slate-800",

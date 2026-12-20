@@ -15,6 +15,7 @@ import {
   markAllNotificationsRead,
   markNotificationClicked,
   markNotificationRead,
+  PUSH_CHANGED_EVENT,
   type AppNotification,
 } from "@/lib/pwa/push";
 
@@ -67,8 +68,20 @@ export function NotificationHistoryPage() {
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
+    const onPushChanged = () => {
+      void listNotificationsPage(page, 20)
+        .then((payload) => {
+          if (cancelled) return;
+          setItems(payload.notifications ?? []);
+          setTotalPages(payload.totalPages ?? 1);
+          setError("");
+        })
+        .catch(() => undefined);
+    };
+    window.addEventListener(PUSH_CHANGED_EVENT, onPushChanged);
     return () => {
       cancelled = true;
+      window.removeEventListener(PUSH_CHANGED_EVENT, onPushChanged);
     };
   }, [page, tx]);
 

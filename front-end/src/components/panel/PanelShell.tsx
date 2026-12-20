@@ -10,7 +10,6 @@ import { IranClock } from "@/components/calendar/IranClock";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { PanelSidebar } from "@/components/panel/PanelSidebar";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
-import { SupportBell } from "@/components/panel/support/SupportBell";
 import { mobileNavItems, panelNavItems } from "@/constants/panel-nav";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useDashboardQuery } from "@/lib/api/queries";
@@ -71,23 +70,23 @@ export function PanelShell({ studentName, children }: PanelShellProps) {
           className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"
         >
           <header className="sticky top-0 z-30 border-b border-border/80 bg-white">
-            <div className="flex items-center justify-between gap-3 px-3 py-2.5 sm:px-5 sm:py-3 lg:px-8">
-              <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-5 sm:py-3 lg:px-8">
+              <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                 <button
                   type="button"
-                  className="inline-flex size-10 items-center justify-center rounded-xl border border-border bg-white text-navy shadow-sm lg:hidden"
+                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-white text-navy shadow-sm sm:size-10 lg:hidden"
                   onClick={() => setOpen(true)}
                   aria-label={m.openMenu}
                 >
                   <Menu className="size-5" strokeWidth={1.75} />
                 </button>
                 <div className="flex min-w-0 items-center gap-2 lg:hidden">
-                  <EtudeLogo size={34} priority />
+                  <EtudeLogo size={32} priority />
                   <div className="min-w-0">
-                    <p className="font-display text-xs font-bold tracking-[0.18em] text-brand">
+                    <p className="whitespace-nowrap font-display text-xs font-bold tracking-[0.16em] text-brand">
                       {m.brand}
                     </p>
-                    <p className="truncate text-[11px] text-muted-foreground">
+                    <p className="hidden truncate text-[11px] text-muted-foreground min-[400px]:block">
                       {title}
                     </p>
                   </div>
@@ -99,9 +98,12 @@ export function PanelShell({ studentName, children }: PanelShellProps) {
                   </h1>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <LanguageSwitcher />
-                <IranClock audience="panel" />
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                <LanguageSwitcher className="max-sm:text-[10px]" />
+                <IranClock
+                  audience="panel"
+                  className="px-2 py-1 sm:px-3 sm:py-1.5"
+                />
                 {nextLesson ? (
                   <div className="hidden max-w-[min(100%,18rem)] items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 ring-1 ring-brand-100 sm:flex">
                     <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-brand" />
@@ -112,8 +114,7 @@ export function PanelShell({ studentName, children }: PanelShellProps) {
                     </span>
                   </div>
                 ) : null}
-                <NotificationBell />
-                <SupportBell />
+                <NotificationBell includeSupport />
               </div>
             </div>
           </header>
