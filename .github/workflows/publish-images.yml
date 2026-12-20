@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   publish:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout
@@ -49,7 +49,7 @@ jobs:
           printf '%s' "$GH_TOKEN" | docker login ghcr.io \
             -u "$GITHUB_ACTOR" --password-stdin
 
-          docker push "${IMAGE}-backend:$RELEASE"
-          docker push "${IMAGE}-frontend:$RELEASE"
+          docker push --platform linux/amd64 "${IMAGE}-backend:$RELEASE"
+          docker push --platform linux/amd64 "${IMAGE}-frontend:$RELEASE"
 
           docker logout ghcr.io
