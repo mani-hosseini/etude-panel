@@ -105,7 +105,7 @@ export function NotificationSettings() {
       setError(
         caught instanceof Error
           ? caught.message
-          : tx("تغییر وضعیت پوش انجام نشد.", "Could not update push."),
+          : tx("تغییر وضعیت اعلان‌های گوشی انجام نشد.", "Could not update phone alerts."),
       );
     } finally {
       setBusy(false);
@@ -128,11 +128,11 @@ export function NotificationSettings() {
         <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-border px-3 py-2.5">
           <div>
             <p className="text-sm font-medium text-navy">
-              {tx("دریافت پوش", "Push notifications")}
+              {tx("اعلان‌های گوشی", "Phone alerts")}
             </p>
             <p className="text-xs text-muted-foreground">
               {pushOn
-                ? tx("روی این دستگاه فعال است.", "Enabled on this device.")
+                ? tx("اعلان‌های دستگاه فعال است.", "Device alerts are on.")
                 : tx("روی این دستگاه خاموش است.", "Off on this device.")}
             </p>
           </div>
@@ -144,8 +144,8 @@ export function NotificationSettings() {
             onClick={() => void togglePush()}
           >
             {pushOn
-              ? tx("غیرفعال کردن", "Turn off")
-              : tx("فعال کردن", "Turn on")}
+              ? tx("غیرفعال کردن اعلان‌های گوشی", "Turn off phone alerts")
+              : tx("فعال‌سازی اعلان‌های گوشی", "Enable phone alerts")}
           </Button>
         </div>
       ) : null}

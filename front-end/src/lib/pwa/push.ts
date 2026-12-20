@@ -249,7 +249,7 @@ export async function showLocalNotification(title: string, body: string) {
 
 export async function subscribeCurrentDevice() {
   if (!pushSupported()) {
-    throw new Error("این مرورگر اعلان پوش را پشتیبانی نمی‌کند.");
+    throw new Error("این مرورگر اعلان‌های گوشی را پشتیبانی نمی‌کند.");
   }
   const permission = await Notification.requestPermission();
   if (permission !== "granted") {
@@ -267,7 +267,7 @@ export async function subscribeCurrentDevice() {
       applicationServerKey: urlBase64ToUint8Array(publicKey),
     });
   } catch {
-    throw new Error("فعال‌سازی پوش روی این مرورگر انجام نشد.");
+    throw new Error("فعال‌سازی اعلان‌های گوشی روی این مرورگر انجام نشد.");
   }
   const json = subscription.toJSON();
   if (!json.endpoint || !json.keys?.p256dh || !json.keys.auth) {

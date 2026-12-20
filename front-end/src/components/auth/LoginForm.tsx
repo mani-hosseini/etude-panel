@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import { StaffBackdrop } from "@/components/auth/StaffBackdrop";
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
+import { GetAppButton } from "@/components/pwa/GetAppButton";
 import { LoginInstallAlert } from "@/components/pwa/LoginInstallAlert";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { Button } from "@/components/ui/button";
@@ -251,6 +252,7 @@ export function LoginForm() {
               </motion.div>
             </motion.form>
           </div>
+          <GetAppButton />
         </motion.div>
       </div>
     </div>

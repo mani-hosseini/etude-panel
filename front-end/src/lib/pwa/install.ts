@@ -19,3 +19,9 @@ export function isIosBrowser() {
 export function isLoginPath(pathname: string) {
   return pathname === "/login" || pathname === "/admin/login";
 }
+
+export const OPEN_INSTALL_EVENT = "etude-open-install";
+
+export function openInstallPrompt() {
+  window.dispatchEvent(new Event(OPEN_INSTALL_EVENT));
+}

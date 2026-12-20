@@ -51,9 +51,8 @@ export function NotificationBell() {
   const [message, setMessage] = useState("");
   const [pushOn, setPushOn] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const historyHref = pathname.startsWith("/dashboard")
-    ? routes.notifications
-    : null;
+  const isStudentPanel = pathname.startsWith("/dashboard");
+  const historyHref = isStudentPanel ? routes.notifications : null;
 
   const refresh = async () => {
     try {
@@ -142,13 +141,13 @@ export function NotificationBell() {
       </button>
 
       {open ? (
-        <div className="absolute end-0 top-[calc(100%+0.5rem)] z-40 w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-[28px] border border-white/10 bg-[#111111] text-white shadow-lift">
-          <div className="flex items-center justify-between px-4 py-3.5">
-            <div className="flex items-center gap-2">
-              <Bell className="size-4 text-white/80" />
-              <p className="text-sm font-bold">{tx("اعلان‌های من", "My notifications")}</p>
+        <div className="fixed inset-x-3 top-[4.6rem] z-40 flex max-h-[min(32rem,calc(100dvh-6.5rem))] w-auto flex-col overflow-hidden rounded-[1.5rem] border border-slate-200 bg-white text-slate-900 shadow-[0_24px_60px_-28px_rgba(15,23,42,0.45)] sm:absolute sm:inset-x-auto sm:end-0 sm:top-[calc(100%+0.5rem)] sm:w-[min(24rem,calc(100vw-1.5rem))]">
+          <div className="flex items-center justify-between gap-2 px-4 py-3.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <Bell className="size-4 shrink-0 text-brand" />
+              <p className="truncate text-sm font-bold text-navy">{tx("اعلان‌های من", "My notifications")}</p>
               {unread > 0 ? (
-                <span className="rounded-full bg-[#1d4ed8] px-2 py-0.5 text-[11px] font-semibold">
+                <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-semibold text-white">
                   {fill(tx("{count} جدید", "{count} new"), {
                     count: digits(unread),
                   })}
@@ -157,7 +156,7 @@ export function NotificationBell() {
             </div>
             <button
               type="button"
-              className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/80 disabled:opacity-40"
+              className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-600 disabled:opacity-40"
               disabled={busy || unread === 0}
               onClick={() =>
                 void run(async () => {
@@ -170,11 +169,11 @@ export function NotificationBell() {
           </div>
 
           {items.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-white/50">
+            <p className="px-4 py-8 text-center text-sm text-slate-400">
               {tx("اعلانی نیست.", "No notifications yet.")}
             </p>
           ) : (
-            <ul className="max-h-80 space-y-2 overflow-y-auto px-3 pb-3">
+            <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pb-3">
               {items.map((item) => {
                 const Icon = kindIcon(item.kind);
                 const unreadItem = !item.readAt;
@@ -188,22 +187,22 @@ export function NotificationBell() {
                       }}
                       className={cn(
                         "relative flex items-start gap-3 rounded-2xl px-3 py-3",
-                        unreadItem ? "bg-[#1a1a1a]" : "bg-[#2a2a2a]",
+                        unreadItem ? "bg-brand-50" : "bg-slate-50",
                       )}
                     >
                       {unreadItem ? (
-                        <span className="absolute start-2 top-4 size-1.5 rounded-full bg-[#3b82f6]" />
+                        <span className="absolute start-2 top-4 size-1.5 rounded-full bg-brand" />
                       ) : null}
                       <span className="min-w-0 flex-1 ps-2">
-                        <span className="block text-sm font-bold">{item.title}</span>
-                        <span className="mt-1 block text-xs leading-6 text-white/70">
+                        <span className="block text-sm font-bold text-navy">{item.title}</span>
+                        <span className="mt-1 block text-xs leading-6 text-slate-500">
                           {item.body}
                         </span>
-                        <span className="mt-1 block text-[11px] text-white/40">
+                        <span className="mt-1 block text-[11px] text-slate-400">
                           {formatRelativeFa(item.createdAt, locale)}
                         </span>
                       </span>
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#2563eb]">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-brand ring-1 ring-slate-200">
                         <Icon className="size-4" />
                       </span>
                     </Link>
@@ -213,12 +212,12 @@ export function NotificationBell() {
             </ul>
           )}
 
-          <div className="space-y-2 border-t border-white/10 px-3 py-3">
+          <div className="space-y-2 border-t border-slate-100 px-3 py-3">
             {historyHref ? (
               <Button
                 type="button"
                 variant="outline"
-                className="h-9 w-full rounded-xl border-white/15 bg-transparent text-xs text-white hover:bg-white/10"
+                className="h-9 w-full rounded-xl text-xs"
                 asChild
               >
                 <Link href={historyHref} onClick={() => setOpen(false)}>
@@ -230,32 +229,48 @@ export function NotificationBell() {
               <Button
                 type="button"
                 variant="outline"
-                className="h-9 w-full rounded-xl border-white/15 bg-transparent text-xs text-white hover:bg-white/10"
+                className="h-9 w-full rounded-xl text-xs"
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {
                     if (pushOn) {
                       await unsubscribeCurrentDevice();
                       setPushOn(false);
-                      setMessage(tx("اعلان پوش خاموش شد.", "Push is off."));
+                      setMessage(
+                        isStudentPanel
+                          ? tx("اعلان‌های گوشی خاموش شد.", "Phone alerts are off.")
+                          : tx("اعلان پوش خاموش شد.", "Push is off."),
+                      );
                     } else {
                       await subscribeCurrentDevice();
                       setPushOn(true);
-                      setMessage(tx("اعلان پوش فعال شد.", "Push is enabled."));
+                      if (!isStudentPanel) {
+                        setMessage(tx("اعلان پوش فعال شد.", "Push is enabled."));
+                      }
                     }
                   })
                 }
               >
                 {pushOn
-                  ? tx("غیرفعال کردن اعلان پوش", "Turn off push")
-                  : tx("فعال‌سازی اعلان پوش", "Enable push")}
+                  ? isStudentPanel
+                    ? tx("غیرفعال کردن اعلان‌های گوشی", "Turn off phone alerts")
+                    : tx("غیرفعال کردن اعلان پوش", "Turn off push")
+                  : isStudentPanel
+                    ? tx("فعال‌سازی اعلان‌های گوشی", "Enable phone alerts")
+                    : tx("فعال‌سازی اعلان پوش", "Enable push")}
               </Button>
             ) : null}
+            {isStudentPanel && pushOn ? (
+              <p className="rounded-xl bg-brand-50 px-3 py-2 text-center text-xs font-medium text-brand-700">
+                {tx("اعلان‌های دستگاه فعال است.", "Device alerts are on.")}
+              </p>
+            ) : null}
+            {isStudentPanel ? null : (
             <div className="grid grid-cols-2 gap-2">
               <Button
                 type="button"
                 variant="outline"
-                className="h-9 rounded-xl border-white/15 bg-transparent text-xs text-white hover:bg-white/10"
+                className="h-9 rounded-xl text-xs"
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {
@@ -293,8 +308,9 @@ export function NotificationBell() {
                 {tx("ارسال آزمایشی", "Send test")}
               </Button>
             </div>
+            )}
             {message ? (
-              <p className="text-[11px] leading-5 text-white/50">{message}</p>
+              <p className="text-[11px] leading-5 text-slate-500">{message}</p>
             ) : null}
           </div>
         </div>

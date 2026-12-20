@@ -9,6 +9,7 @@ import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { GetAppButton } from "@/components/pwa/GetAppButton";
 import { LoginInstallAlert } from "@/components/pwa/LoginInstallAlert";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -154,6 +155,7 @@ export function AdminLoginForm() {
           </form>
         </div>
       </div>
+      <GetAppButton className="mt-5 max-w-md" />
     </div>
   );
 }
