@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, type ReactNode } from "react";
 
+import { SessionKeeper } from "@/components/auth/SessionKeeper";
 import { NotificationClickTracker } from "@/components/notifications/NotificationClickTracker";
 import { NotificationPermissionPrompt } from "@/components/notifications/NotificationPermissionPrompt";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
@@ -42,6 +43,7 @@ export function PWAProvider({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
+      <SessionKeeper />
       <InstallPrompt />
       <NotificationPermissionPrompt />
       <Suspense fallback={null}>

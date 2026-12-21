@@ -17,6 +17,7 @@ import {
   Sparkles,
   Users,
   BellRing,
+  History,
 } from "lucide-react";
 
 import { EtudeLogo } from "@/components/brand/EtudeLogo";
@@ -35,6 +36,7 @@ const navItems = [
   { href: adminRoutes.exams, key: "exams", icon: ClipboardCheck },
   { href: adminRoutes.users, key: "users", icon: Users },
   { href: adminRoutes.logs, key: "logs", icon: ScrollText },
+  { href: adminRoutes.sessions, key: "authHistory", icon: History },
   { href: adminRoutes.calendar, key: "calendar", icon: CalendarDays },
   { href: adminRoutes.registrations, key: "crm", icon: PhoneCall },
   { href: adminRoutes.tasks, key: "tasks", icon: ListTodo },

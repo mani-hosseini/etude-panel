@@ -84,6 +84,12 @@ enum NotificationCampaignStatus {
   FAILED
 }
 
+enum AuthEventType {
+  LOGIN
+  LOGOUT
+  LOGIN_FAILED
+}
+
 model User {
   id           String   @id @default(uuid()) @db.Uuid
   firstName    String   @db.VarChar(40)
@@ -110,6 +116,7 @@ model User {
   updatedAt    DateTime @updatedAt
 
   refreshTokens      RefreshToken[]
+  authEvents         AuthEvent[]
   enrollments        Enrollment[]
   achievements       UserAchievement[]
   sessionProgress    SessionProgress[]
@@ -139,19 +146,38 @@ model User {
 }
 
 model RefreshToken {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @db.Uuid
-  tokenHash String
-  expiresAt DateTime
-  revokedAt DateTime?
-  createdAt DateTime  @default(now())
-  userAgent String?   @db.VarChar(512)
-  ipAddress String?   @db.VarChar(64)
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @db.Uuid
+  tokenHash      String
+  expiresAt      DateTime
+  lastActivityAt DateTime  @default(now())
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  userAgent      String?   @db.VarChar(512)
+  ipAddress      String?   @db.VarChar(64)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([expiresAt])
+  @@index([lastActivityAt])
+}
+
+model AuthEvent {
+  id         String        @id @default(uuid()) @db.Uuid
+  userId     String?       @db.Uuid
+  role       Role?
+  type       AuthEventType
+  identifier String?       @db.VarChar(255)
+  ipAddress  String?       @db.VarChar(64)
+  userAgent  String?       @db.VarChar(512)
+  createdAt  DateTime      @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@index([type])
 }
 
 model Course {

@@ -58,6 +58,7 @@ function resolveAdminTitle(pathname: string, m: Messages) {
     return m.nav.support;
   }
   if (pathname.startsWith(adminRoutes.logs)) return m.nav.logs;
+  if (pathname.startsWith(adminRoutes.sessions)) return m.nav.authHistory;
   if (pathname.startsWith(adminRoutes.calendar)) return m.nav.calendar;
   if (pathname.startsWith(adminRoutes.sales)) return m.nav.sales;
   if (pathname.startsWith(adminRoutes.notifications)) return m.nav.notifications;

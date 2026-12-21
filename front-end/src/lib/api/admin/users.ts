@@ -174,4 +174,29 @@ export const adminUserApi = {
       `/users/${userId}/taught-courses/${encodeURIComponent(courseId)}`,
       { method: "DELETE" },
     ),
+
+  authHistory: async (params: {
+    page?: number;
+    limit?: number;
+    type?: "LOGIN" | "LOGOUT" | "LOGIN_FAILED";
+    role?: "STUDENT" | "TEACHER" | "ADMIN";
+    userId?: string;
+    search?: string;
+  } = {}) => {
+    const query = qs({
+      page: params.page,
+      limit: params.limit,
+      type: params.type,
+      role: params.role,
+      userId: params.userId,
+      search: params.search,
+    });
+    const { data, meta } = await adminHttp.request<{
+      events: import("@/lib/api/auth-history").AuthHistoryEvent[];
+    }>(`/auth/admin/history${query}`);
+    return {
+      events: data.events,
+      meta: meta as PaginationMeta | undefined,
+    };
+  },
 };

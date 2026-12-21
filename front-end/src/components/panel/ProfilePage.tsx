@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Award, BadgeCheck, Music2, Save } from "lucide-react";
 
 import { AvatarUpload } from "@/components/panel/AvatarUpload";
+import { AuthHistorySection } from "@/components/auth/AuthHistorySection";
 import { NotificationSettings } from "@/components/notifications/NotificationSettings";
 import { PageHeader } from "@/components/panel/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -419,6 +420,13 @@ export function ProfilePage() {
           ))}
         </div>
       </section>
+
+      <AuthHistorySection
+        idleHint={tx(
+          "ورود هنرجو تا ۳۰ روز بدون فعالیت حفظ می‌شود.",
+          "Student sign-in stays active for 30 days without activity.",
+        )}
+      />
     </div>
   );
 }

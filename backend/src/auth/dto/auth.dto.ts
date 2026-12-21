@@ -1,15 +1,19 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
+  IsEnum,
   IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   MaxLength,
   MinLength,
   ValidateIf,
 } from 'class-validator';
+import { AuthEventType, Role } from '@prisma/client';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { Match } from '../../common/decorators/match.decorator';
 import {
   normalizeNationalId,
@@ -293,6 +297,23 @@ export class RefreshTokenDto {
   @IsOptional()
   @IsString()
   refreshToken?: string;
+}
+
+export class AuthHistoryQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ enum: AuthEventType })
+  @IsOptional()
+  @IsEnum(AuthEventType)
+  type?: AuthEventType;
+
+  @ApiPropertyOptional({ enum: Role })
+  @IsOptional()
+  @IsEnum(Role)
+  role?: Role;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  userId?: string;
 }
 
 export class AdminLoginDto {

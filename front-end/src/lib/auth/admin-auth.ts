@@ -1,10 +1,12 @@
 import { adminApi, type AdminPublicUser } from "@/lib/api/admin-client";
 import { ApiError } from "@/lib/api/http";
 import {
+  bumpAdminSessionGeneration,
   clearAdminTokens,
   getAdminRefreshToken,
   setAdminTokens,
 } from "@/lib/api/admin-tokens";
+import { logSessionEnd } from "@/lib/api/session-log";
 
 export type AdminSession = {
   id: string;
@@ -112,6 +114,7 @@ export async function adminLoginWithApi(email: string, password: string) {
         message: "فقط مدیر سیستم می‌تواند وارد این پنل شود.",
       };
     }
+    bumpAdminSessionGeneration();
     setAdminTokens(result.accessToken, result.refreshToken);
     saveAdminSession(sessionFromUser(result.user));
     return { ok: true as const };
@@ -144,6 +147,8 @@ export async function adminLogoutWithApi() {
   } catch {
     // ignore
   } finally {
+    bumpAdminSessionGeneration();
+    logSessionEnd("admin", "user_logout");
     clearAdminSession();
   }
 }

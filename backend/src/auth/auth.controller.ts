@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Query,
   Req,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -24,6 +25,7 @@ import {
 import { AuthService } from './auth.service';
 import {
   AdminLoginDto,
+  AuthHistoryQueryDto,
   LoginDto,
   RefreshTokenDto,
   RegisterStudentDto,
@@ -99,8 +101,15 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'خروج' })
-  logout(@CurrentUser() user: AuthUser, @Body() dto: RefreshTokenDto) {
-    return this.authService.logout(user.id, dto.refreshToken);
+  logout(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: RefreshTokenDto,
+    @Req() req: Request,
+  ) {
+    return this.authService.logout(user.id, dto.refreshToken, {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
   }
 
   @Get('me')
@@ -108,5 +117,20 @@ export class AuthController {
   @ApiOperation({ summary: 'نشست جاری' })
   me(@CurrentUser() user: AuthUser) {
     return this.authService.me(user);
+  }
+
+  @Get('history')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'تاریخچه ورود و خروج کاربر جاری' })
+  history(@CurrentUser() user: AuthUser, @Query() query: AuthHistoryQueryDto) {
+    return this.authService.listHistory(user, query);
+  }
+
+  @Roles(Role.ADMIN)
+  @Get('admin/history')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'تاریخچه ورود و خروج همه کاربران' })
+  adminHistory(@Query() query: AuthHistoryQueryDto) {
+    return this.authService.listAdminHistory(query);
   }
 }

@@ -41,6 +41,14 @@ export const adminQueryKeys = {
   supportStats: ["admin", "support", "stats"] as const,
   lessonLog: (params: LessonLogParams) =>
     ["admin", "lesson-log", params] as const,
+  authHistory: (params: {
+    page?: number;
+    limit?: number;
+    type?: string;
+    role?: string;
+    userId?: string;
+    search?: string;
+  }) => ["admin", "auth-history", params] as const,
 };
 
 export function useAdminUsersStatsQuery() {
@@ -182,6 +190,21 @@ export function useAdminLessonLogQuery(params: LessonLogParams) {
   return useQuery({
     queryKey: adminQueryKeys.lessonLog(params),
     queryFn: () => adminApi.lessonLog(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminAuthHistoryQuery(params: {
+  page?: number;
+  limit?: number;
+  type?: "LOGIN" | "LOGOUT" | "LOGIN_FAILED";
+  role?: "STUDENT" | "TEACHER" | "ADMIN";
+  userId?: string;
+  search?: string;
+}) {
+  return useQuery({
+    queryKey: adminQueryKeys.authHistory(params),
+    queryFn: () => adminApi.authHistory(params),
     placeholderData: keepPreviousData,
   });
 }

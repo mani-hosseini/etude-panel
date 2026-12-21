@@ -6,6 +6,8 @@ import {
   api,
   ApiError,
 } from "@/lib/api/client";
+import { bumpStudentSessionGeneration } from "@/lib/api/student-tokens";
+import { logSessionEnd } from "@/lib/api/session-log";
 import { routes, teacherRoutes } from "@/lib/routes";
 
 export type SessionAudience = "student" | "teacher";
@@ -167,6 +169,7 @@ export async function loginWithApi(payload: LoginPayload) {
             password: payload.password,
           },
     );
+    bumpStudentSessionGeneration();
     setTokens(result.accessToken, result.refreshToken);
     saveSession({
       firstName: result.session.firstName,
@@ -206,6 +209,7 @@ export async function registerWithApi(
       password,
       confirmPassword,
     });
+    bumpStudentSessionGeneration();
     setTokens(result.accessToken, result.refreshToken);
     saveSession({
       firstName: result.session.firstName,
@@ -245,6 +249,8 @@ export async function logoutWithApi() {
   } catch {
     // ignore network errors on logout
   } finally {
+    bumpStudentSessionGeneration();
+    logSessionEnd("student", "user_logout");
     clearSession();
   }
 }

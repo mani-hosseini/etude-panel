@@ -3,14 +3,16 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
-import { Role } from '@prisma/client';
+import { AuthEventType, Prisma, Role } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { buildPaginationMeta } from '../common/dto/pagination-query.dto';
 import {
   normalizeName,
   normalizeNationalId,
@@ -20,10 +22,14 @@ import { resolveEnglishName } from '../common/utils/persian-name';
 import type { AuthUser } from '../common/decorators/auth.decorators';
 import {
   AdminLoginDto,
+  AuthHistoryQueryDto,
   LoginDto,
   RegisterStudentDto,
   RegisterTeacherDto,
 } from './dto/auth.dto';
+import { isIdleExpired, sessionIdleForRole } from './session-idle';
+
+type RequestMeta = { ip?: string; userAgent?: string };
 
 type TokenPair = {
   accessToken: string;
@@ -32,15 +38,19 @@ type TokenPair = {
   expiresIn: string;
 };
 
+type TokenDb = Prisma.TransactionClient | PrismaService;
+
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
   ) {}
 
-  async loginStudent(dto: LoginDto, meta?: { ip?: string; userAgent?: string }) {
+  async loginStudent(dto: LoginDto, meta?: RequestMeta) {
     const nationalId = dto.username ? normalizeNationalId(dto.username) : '';
     const firstName = dto.firstName ? normalizeName(dto.firstName) : '';
     const lastName = dto.lastName ? normalizeName(dto.lastName) : '';
@@ -69,6 +79,11 @@ export class AuthService {
         });
 
     if (!user) {
+      await this.recordAuthEvent({
+        type: AuthEventType.LOGIN_FAILED,
+        identifier: nationalId || `${firstName} ${lastName}`.trim(),
+        meta,
+      });
       throw new UnauthorizedException(
         nationalId
           ? 'نام کاربری یا رمز عبور نادرست است.'
@@ -90,6 +105,13 @@ export class AuthService {
       if (valid) break;
     }
     if (!valid) {
+      await this.recordAuthEvent({
+        userId: user.id,
+        role: user.role,
+        type: AuthEventType.LOGIN_FAILED,
+        identifier: nationalId || user.displayName,
+        meta,
+      });
       throw new UnauthorizedException(
         nationalId
           ? 'نام کاربری یا رمز عبور نادرست است.'
@@ -98,6 +120,13 @@ export class AuthService {
     }
 
     const tokens = await this.issueTokens(user.id, user.role, meta);
+    await this.recordAuthEvent({
+      userId: user.id,
+      role: user.role,
+      type: AuthEventType.LOGIN,
+      identifier: user.nationalId || user.displayName,
+      meta,
+    });
     return {
       ...tokens,
       user: this.toPublicUser(user),
@@ -114,22 +143,42 @@ export class AuthService {
     };
   }
 
-  async loginAdmin(dto: AdminLoginDto, meta?: { ip?: string; userAgent?: string }) {
+  async loginAdmin(dto: AdminLoginDto, meta?: RequestMeta) {
     const email = dto.email.trim().toLowerCase();
     const user = await this.prisma.user.findFirst({
       where: { email, role: Role.ADMIN, isActive: true },
     });
 
     if (!user) {
+      await this.recordAuthEvent({
+        role: Role.ADMIN,
+        type: AuthEventType.LOGIN_FAILED,
+        identifier: email,
+        meta,
+      });
       throw new UnauthorizedException('ایمیل یا رمز عبور نادرست است.');
     }
 
     const valid = await argon2.verify(user.passwordHash, dto.password);
     if (!valid) {
+      await this.recordAuthEvent({
+        userId: user.id,
+        role: user.role,
+        type: AuthEventType.LOGIN_FAILED,
+        identifier: email,
+        meta,
+      });
       throw new UnauthorizedException('ایمیل یا رمز عبور نادرست است.');
     }
 
     const tokens = await this.issueTokens(user.id, user.role, meta);
+    await this.recordAuthEvent({
+      userId: user.id,
+      role: user.role,
+      type: AuthEventType.LOGIN,
+      identifier: email,
+      meta,
+    });
     return {
       ...tokens,
       user: this.toPublicUser(user),
@@ -230,7 +279,7 @@ export class AuthService {
     return this.toPublicUser(user);
   }
 
-  async refresh(refreshToken: string, meta?: { ip?: string; userAgent?: string }) {
+  async refresh(refreshToken: string, meta?: RequestMeta) {
     let payload: { sub: string; type?: string };
     try {
       payload = await this.jwt.verifyAsync(refreshToken, {
@@ -245,41 +294,103 @@ export class AuthService {
     }
 
     const tokenHash = this.hashToken(refreshToken);
-    const stored = await this.prisma.refreshToken.findFirst({
-      where: {
-        userId: payload.sub,
-        tokenHash,
-        revokedAt: null,
-        expiresAt: { gt: new Date() },
-      },
-      include: { user: true },
-    });
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const stored = await tx.refreshToken.findFirst({
+          where: {
+            userId: payload.sub,
+            tokenHash,
+            revokedAt: null,
+            expiresAt: { gt: new Date() },
+          },
+          include: { user: true },
+        });
 
-    if (!stored || !stored.user.isActive) {
-      throw new UnauthorizedException('توکن تازه‌سازی منقضی یا باطل شده است.');
+        if (!stored || !stored.user.isActive) {
+          this.logger.warn({
+            event: 'refresh_rejected',
+            reason: stored ? 'user_inactive' : 'missing_or_revoked',
+          });
+          throw new UnauthorizedException(
+            'توکن تازه‌سازی منقضی یا باطل شده است.',
+          );
+        }
+
+        const lastActivityAt = stored.lastActivityAt ?? stored.createdAt;
+        if (isIdleExpired(lastActivityAt, stored.user.role)) {
+          await tx.refreshToken.updateMany({
+            where: { id: stored.id, revokedAt: null },
+            data: { revokedAt: new Date() },
+          });
+          this.logger.warn({
+            event: 'refresh_rejected',
+            reason: 'idle_timeout',
+            role: stored.user.role,
+          });
+          throw new UnauthorizedException(
+            'نشست به‌خاطر عدم فعالیت منقضی شده است.',
+          );
+        }
+
+        const revoked = await tx.refreshToken.updateMany({
+          where: { id: stored.id, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+        if (revoked.count !== 1) {
+          this.logger.warn({
+            event: 'refresh_rejected',
+            reason: 'concurrent_reuse',
+          });
+          throw new UnauthorizedException(
+            'توکن تازه‌سازی منقضی یا باطل شده است.',
+          );
+        }
+
+        return this.issueTokens(stored.user.id, stored.user.role, meta, tx);
+      });
+    } catch (error) {
+      if (error instanceof UnauthorizedException) throw error;
+      this.logger.error({
+        event: 'refresh_failed',
+        reason: 'transient_error',
+      });
+      throw error;
     }
-
-    await this.prisma.refreshToken.update({
-      where: { id: stored.id },
-      data: { revokedAt: new Date() },
-    });
-
-    return this.issueTokens(stored.user.id, stored.user.role, meta);
   }
 
-  async logout(userId: string, refreshToken?: string) {
+  async logout(userId: string, refreshToken?: string, meta?: RequestMeta) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, role: true, displayName: true, email: true, nationalId: true },
+    });
+
     if (refreshToken) {
       const tokenHash = this.hashToken(refreshToken);
       await this.prisma.refreshToken.updateMany({
         where: { userId, tokenHash, revokedAt: null },
         data: { revokedAt: new Date() },
       });
-      return { loggedOut: true };
+      this.logger.log({
+        event: 'logout',
+        reason: 'user_logout_device',
+      });
+    } else {
+      await this.prisma.refreshToken.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      this.logger.log({
+        event: 'logout',
+        reason: 'user_logout_all_devices',
+      });
     }
 
-    await this.prisma.refreshToken.updateMany({
-      where: { userId, revokedAt: null },
-      data: { revokedAt: new Date() },
+    await this.recordAuthEvent({
+      userId,
+      role: user?.role,
+      type: AuthEventType.LOGOUT,
+      identifier: user?.nationalId || user?.email || user?.displayName,
+      meta,
     });
     return { loggedOut: true };
   }
@@ -302,6 +413,7 @@ export class AuthService {
       },
     });
 
+    const idle = sessionIdleForRole(full.role);
     return {
       ...full,
       session: {
@@ -312,8 +424,21 @@ export class AuthService {
         displayName: full.displayName,
         loggedInAt: new Date().toISOString(),
         studentCode: full.studentCode,
+        idleExpiresIn: idle.expiresIn,
+        idleLabel: idle.idleLabelFa,
       },
     };
+  }
+
+  async listHistory(user: AuthUser, query: AuthHistoryQueryDto) {
+    return this.queryHistory({
+      ...query,
+      userId: user.id,
+    });
+  }
+
+  async listAdminHistory(query: AuthHistoryQueryDto) {
+    return this.queryHistory(query);
   }
 
   private async generateStudentCode() {
@@ -332,14 +457,14 @@ export class AuthService {
   private async issueTokens(
     userId: string,
     role: Role,
-    meta?: { ip?: string; userAgent?: string },
+    meta?: RequestMeta,
+    db: TokenDb = this.prisma,
   ): Promise<TokenPair> {
     const accessExpiresIn = this.config.getOrThrow<string>(
       'jwt.accessExpiresIn',
     );
-    const refreshExpiresIn = this.config.getOrThrow<string>(
-      'jwt.refreshExpiresIn',
-    );
+    const idle = sessionIdleForRole(role);
+    const refreshExpiresIn = idle.expiresIn;
 
     const accessToken = await this.jwt.signAsync(
       { sub: userId, role, type: 'access' },
@@ -362,12 +487,14 @@ export class AuthService {
       },
     );
 
+    const now = new Date();
     const expiresAt = this.parseExpiryDate(refreshExpiresIn);
-    await this.prisma.refreshToken.create({
+    await db.refreshToken.create({
       data: {
         userId,
         tokenHash: this.hashToken(refreshToken),
         expiresAt,
+        lastActivityAt: now,
         ipAddress: meta?.ip,
         userAgent: meta?.userAgent?.slice(0, 512),
       },
@@ -383,6 +510,96 @@ export class AuthService {
 
   private hashToken(token: string) {
     return createHash('sha256').update(token).digest('hex');
+  }
+
+  private async recordAuthEvent(input: {
+    userId?: string;
+    role?: Role;
+    type: AuthEventType;
+    identifier?: string | null;
+    meta?: RequestMeta;
+  }) {
+    try {
+      await this.prisma.authEvent.create({
+        data: {
+          userId: input.userId,
+          role: input.role,
+          type: input.type,
+          identifier: input.identifier?.slice(0, 255) || null,
+          ipAddress: input.meta?.ip?.slice(0, 64),
+          userAgent: input.meta?.userAgent?.slice(0, 512),
+        },
+      });
+    } catch (error) {
+      this.logger.warn({
+        event: 'auth_history_write_failed',
+        type: input.type,
+        reason: error instanceof Error ? error.message : 'unknown',
+      });
+    }
+  }
+
+  private async queryHistory(query: AuthHistoryQueryDto) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const search = query.search?.trim();
+    const where: Prisma.AuthEventWhereInput = {
+      ...(query.userId ? { userId: query.userId } : {}),
+      ...(query.role ? { role: query.role } : {}),
+      ...(query.type ? { type: query.type } : {}),
+      ...(search
+        ? {
+            OR: [
+              { identifier: { contains: search, mode: 'insensitive' } },
+              { ipAddress: { contains: search, mode: 'insensitive' } },
+              { user: { displayName: { contains: search, mode: 'insensitive' } } },
+            ],
+          }
+        : {}),
+    };
+
+    const [total, events] = await this.prisma.$transaction([
+      this.prisma.authEvent.count({ where }),
+      this.prisma.authEvent.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+        include: {
+          user: {
+            select: {
+              id: true,
+              displayName: true,
+              role: true,
+              nationalId: true,
+              email: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      data: {
+        events: events.map((event) => ({
+          id: event.id,
+          type: event.type,
+          role: event.role ?? event.user?.role ?? null,
+          identifier: event.identifier,
+          ipAddress: event.ipAddress,
+          userAgent: event.userAgent,
+          createdAt: event.createdAt.toISOString(),
+          user: event.user
+            ? {
+                id: event.user.id,
+                displayName: event.user.displayName,
+                role: event.user.role,
+              }
+            : null,
+        })),
+      },
+      meta: buildPaginationMeta(total, page, limit),
+    };
   }
 
   private parseExpiryDate(expiresIn: string): Date {

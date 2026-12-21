@@ -1,6 +1,8 @@
 /** Shared HTTP helpers for student + admin API clients. */
 
 import { toAudienceMessage } from "@/lib/api/errors";
+import { logSessionEnd, type SessionAudience } from "@/lib/api/session-log";
+import { withSessionLock } from "@/lib/api/session-lock";
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
@@ -64,13 +66,18 @@ export type RequestOptions = {
 };
 
 type TokenStore = {
+  audience: SessionAudience;
   getAccess: () => string | null;
   getRefresh: () => string | null;
   setTokens: (access: string, refresh: string) => void;
   clearTokens: () => void;
+  getGeneration: () => number;
+  bumpGeneration: () => number;
   /** Called after a failed refresh / expired session. Redirect; do not toast. */
   onUnauthorized?: () => void;
 };
+
+const REFRESH_TIMEOUT_MS = 15_000;
 
 export async function parseResponseData<T>(response: Response): Promise<{
   data: T;
@@ -104,35 +111,108 @@ export async function parseResponseData<T>(response: Response): Promise<{
   };
 }
 
+function isTransientStatus(status: number) {
+  return status === 429 || status >= 500;
+}
+
 export function createApiRequester(store: TokenStore) {
-  function expireSessionAndHang(): Promise<Response> {
-    store.clearTokens();
-    store.onUnauthorized?.();
-    return new Promise<Response>(() => {});
+  let refreshInFlight: Promise<string | null> | null = null;
+  let endingSession = false;
+
+  function expireSession(reason: Parameters<typeof logSessionEnd>[1]): never {
+    if (!endingSession) {
+      endingSession = true;
+      void (async () => {
+        try {
+          const { unsubscribeCurrentDevice } = await import("@/lib/pwa/push");
+          await unsubscribeCurrentDevice();
+        } catch {
+          // Keep session teardown going even if this device cannot unsubscribe.
+        }
+        store.bumpGeneration();
+        store.clearTokens();
+        logSessionEnd(store.audience, reason);
+        store.onUnauthorized?.();
+      })();
+    }
+    throw new ApiError(401, "UNAUTHORIZED", "نشست شما پایان یافته است.");
   }
 
   async function refreshAccessToken(): Promise<string | null> {
-    const refreshToken = store.getRefresh();
-    if (!refreshToken) return null;
+    if (refreshInFlight) return refreshInFlight;
 
-    const response = await fetch(`${API_BASE}/auth/refresh`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refreshToken }),
+    refreshInFlight = withSessionLock(
+      `etude-refresh-${store.audience}`,
+      async () => {
+        const generation = store.getGeneration();
+        const refreshAtStart = store.getRefresh();
+        const accessAtStart = store.getAccess();
+        if (!refreshAtStart) return null;
+
+        const latestAccess = store.getAccess();
+        const latestRefresh = store.getRefresh();
+        if (
+          latestAccess &&
+          latestRefresh &&
+          (latestAccess !== accessAtStart || latestRefresh !== refreshAtStart)
+        ) {
+          return latestAccess;
+        }
+
+        let response: Response;
+        try {
+          response = await fetch(`${API_BASE}/auth/refresh`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ refreshToken: refreshAtStart }),
+            signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
+          });
+        } catch {
+          throw new ApiError(0, "NETWORK", "اتصال برقرار نشد.");
+        }
+
+        if (store.getGeneration() !== generation) {
+          return store.getAccess();
+        }
+
+        if (isTransientStatus(response.status)) {
+          throw new ApiError(
+            response.status,
+            response.status === 429 ? "RATE_LIMITED" : "INTERNAL_SERVER_ERROR",
+            "تمدید نشست موقتاً ممکن نشد.",
+          );
+        }
+
+        if (!response.ok) {
+          const rotatedAccess = store.getAccess();
+          const rotatedRefresh = store.getRefresh();
+          if (
+            rotatedAccess &&
+            rotatedRefresh &&
+            rotatedRefresh !== refreshAtStart
+          ) {
+            return rotatedAccess;
+          }
+          return null;
+        }
+
+        const { data } = await parseResponseData<{
+          accessToken: string;
+          refreshToken: string;
+        }>(response);
+
+        if (store.getGeneration() !== generation) {
+          return store.getAccess();
+        }
+
+        store.setTokens(data.accessToken, data.refreshToken);
+        return data.accessToken;
+      },
+    ).finally(() => {
+      refreshInFlight = null;
     });
 
-    if (!response.ok) {
-      store.clearTokens();
-      return null;
-    }
-
-    const { data } = await parseResponseData<{
-      accessToken: string;
-      refreshToken: string;
-    }>(response);
-
-    store.setTokens(data.accessToken, data.refreshToken);
-    return data.accessToken;
+    return refreshInFlight;
   }
 
   async function authorizedFetch(
@@ -150,20 +230,26 @@ export function createApiRequester(store: TokenStore) {
     let response = await fetch(url, { ...init, headers, cache: "no-store" });
 
     if (response.status === 401 && useAuth) {
+      const accessAtStart = store.getAccess();
       if (store.getRefresh()) {
         let nextToken: string | null = null;
         try {
           nextToken = await refreshAccessToken();
-        } catch {
+        } catch (error) {
+          if (error instanceof ApiError) throw error;
           throw new ApiError(0, "NETWORK", "اتصال برقرار نشد.");
+        }
+        if (!nextToken && store.getAccess() && store.getAccess() !== accessAtStart) {
+          nextToken = store.getAccess();
         }
         if (nextToken) {
           headers.set("Authorization", `Bearer ${nextToken}`);
           response = await fetch(url, { ...init, headers, cache: "no-store" });
           if (response.status !== 401) return response;
+          expireSession("retry_unauthorized");
         }
       }
-      return expireSessionAndHang();
+      expireSession(store.getRefresh() ? "refresh_rejected" : "refresh_missing");
     }
 
     return response;
@@ -229,6 +315,7 @@ export function createApiRequester(store: TokenStore) {
       const { data } = await request<T>(path, options);
       return data;
     },
+    refreshAccessToken,
     upload,
     download: async (path: string): Promise<Blob> => {
       let response: Response;

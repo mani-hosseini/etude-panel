@@ -97,6 +97,16 @@ export const api = {
       };
     }>("/auth/register", { method: "POST", body, auth: false }),
 
+  authHistory: (params: { page?: number; limit?: number } = {}) => {
+    const search = new URLSearchParams();
+    if (params.page) search.set("page", String(params.page));
+    if (params.limit) search.set("limit", String(params.limit));
+    const query = search.toString();
+    return studentHttp.requestData<{
+      events: import("@/lib/api/auth-history").AuthHistoryEvent[];
+    }>(`/auth/history${query ? `?${query}` : ""}`);
+  },
+
   me: () =>
     studentHttp.requestData<{
       id: string;

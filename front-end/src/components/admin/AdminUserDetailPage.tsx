@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ClipboardCheck, Eye, EyeOff, Save } from "lucide-react";
 
+import { AuthHistoryList } from "@/components/auth/AuthHistoryList";
 import { AdminConfirmDelete } from "@/components/admin/AdminConfirmDelete";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminStudentCoursesPanel } from "@/components/admin/AdminStudentCoursesPanel";
@@ -30,6 +31,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { adminApi } from "@/lib/api/admin-client";
 import {
   adminQueryKeys,
+  useAdminAuthHistoryQuery,
   useAdminExamsQuery,
   useAdminUserQuery,
 } from "@/lib/api/admin-queries";
@@ -361,6 +363,11 @@ export function AdminUserDetailPage({ userId }: AdminUserDetailPageProps) {
   const queryClient = useQueryClient();
   const userQuery = useAdminUserQuery(userId);
   const examsQuery = useAdminExamsQuery(USER_EXAMS_PARAMS);
+  const historyQuery = useAdminAuthHistoryQuery({
+    userId,
+    page: 1,
+    limit: 20,
+  });
 
   const gradeRows = useMemo(() => {
     const exams = examsQuery.data?.exams ?? [];
@@ -567,6 +574,30 @@ export function AdminUserDetailPage({ userId }: AdminUserDetailPageProps) {
           taughtCourses={user.taughtCourses ?? []}
         />
       ) : null}
+
+      <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm">
+        <div className="border-b border-slate-100 px-5 py-4">
+          <h3 className="text-sm font-bold text-slate-900">تاریخچه ورود و خروج</h3>
+          <p className="mt-1 text-xs text-slate-500">
+            {user.role === "TEACHER"
+              ? "ورود استاد تا ۱۴ روز بدون فعالیت حفظ می‌شود."
+              : user.role === "ADMIN"
+                ? "ورود مدیر تا ۲۴ ساعت بدون فعالیت حفظ می‌شود."
+                : "ورود هنرجو تا ۳۰ روز بدون فعالیت حفظ می‌شود."}
+          </p>
+        </div>
+        <div className="px-5 py-2">
+          <AuthHistoryList
+            events={historyQuery.data?.events ?? []}
+            loading={historyQuery.isPending}
+            error={
+              historyQuery.isError
+                ? audienceError(historyQuery.error, "تاریخچه ورود در دسترس نیست.")
+                : null
+            }
+          />
+        </div>
+      </Card>
 
       {removeUser.isError ? (
         <p className="text-sm text-rose-600">

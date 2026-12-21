@@ -117,6 +117,7 @@ export const adminRoutes = {
   support: "/admin/support",
   supportTicket: (id: string) => `/admin/support/${id}`,
   logs: "/admin/logs",
+  sessions: "/admin/sessions",
   calendar: "/admin/calendar",
   sales: "/admin/sales",
   notifications: "/admin/notifications",

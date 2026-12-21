@@ -43,6 +43,7 @@ export const queryKeys = {
   schedule: (courseId?: string) =>
     ["schedule", courseId ?? "primary"] as const,
   profile: ["profile"] as const,
+  authHistory: ["auth-history"] as const,
   exams: ["exams"] as const,
   exam: (id: string) => ["exam", id] as const,
   assignments: ["assignments"] as const,
@@ -154,6 +155,13 @@ export function useProfileQuery() {
   return useQuery({
     queryKey: queryKeys.profile,
     queryFn: () => api.profile(),
+  });
+}
+
+export function useAuthHistoryQuery() {
+  return useQuery({
+    queryKey: queryKeys.authHistory,
+    queryFn: () => api.authHistory({ page: 1, limit: 20 }),
   });
 }
 

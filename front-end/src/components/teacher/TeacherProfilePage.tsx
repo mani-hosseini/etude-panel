@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { AuthHistorySection } from "@/components/auth/AuthHistorySection";
 import { PageHeader } from "@/components/panel/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -223,6 +224,13 @@ export function TeacherProfilePage() {
           ) : null}
         </ul>
       </section>
+
+      <AuthHistorySection
+        idleHint={tx(
+          "ورود استاد تا ۱۴ روز بدون فعالیت حفظ می‌شود.",
+          "Teacher sign-in stays active for 14 days without activity.",
+        )}
+      />
     </div>
   );
 }
