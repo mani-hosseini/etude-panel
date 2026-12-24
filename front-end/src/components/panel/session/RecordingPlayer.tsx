@@ -3,13 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioLines, Loader2, Pause, Play, RotateCcw } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
-import { studentHttp } from "@/lib/api/student-tokens";
+import { ApiError } from "@/lib/api/http";
+import { recordingStream, type Playback } from "./recording-stream";
 import type { SessionAttachment } from "@/lib/api/types";
 
 type Recording = NonNullable<SessionAttachment["recording"]>;
-const codec = 'audio/mp4; codecs="mp4a.40.2"';
-const secondsPerPart = 8;
-
 function clock(value: number) {
   return [Math.floor(value / 60), Math.floor(value % 60)]
     .map((n) => String(n).padStart(2, "0"))
@@ -27,137 +25,86 @@ export function RecordingPlayer({
 }) {
   const { tx, digits } = useI18n();
   const audio = useRef<HTMLAudioElement>(null);
-  const cleanup = useRef<() => void>(() => {});
+  const playback = useRef<Playback | null>(null);
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
   const [duration, setDuration] = useState(0);
   const [time, setTime] = useState(0);
-  const { sessionId, term, parts } = recording;
-
-  useEffect(() => () => cleanup.current(), []);
+  useEffect(() => () => playback.current?.dispose(), []);
 
   function toggle() {
-    const player = audio.current!;
-    if (!player.paused) {
-      player.pause();
-      return;
-    }
-    const Source =
-      window.MediaSource ??
-      (
-        window as Window & {
-          ManagedMediaSource?: typeof MediaSource;
-        }
-      ).ManagedMediaSource;
-    if (!Source?.isTypeSupported(codec)) {
-      setError(true);
-      return;
-    }
-    if (!player.hasAttribute("src")) {
-      const media = new Source();
-      const url = URL.createObjectURL(media);
-      const controller = new AbortController();
-      const { signal } = controller;
-      setError(false);
-      setLoading(true);
-      cleanup.current = () => {
-        controller.abort();
-        player.pause();
-        player.removeAttribute("src");
-        player.load();
-        URL.revokeObjectURL(url);
-      };
-      function fail() {
-        if (signal.aborted) return;
-        cleanup.current();
-        setError(true);
-        setLoading(false);
-        setPlaying(false);
-        setDuration(0);
-        setTime(0);
-      }
-      player.addEventListener("error", fail, { signal });
-      media.addEventListener(
-        "sourceopen",
-        () => {
-          try {
-            const buffer = media.addSourceBuffer(codec);
-            buffer.addEventListener("error", fail, { signal });
-            let busy = false;
-            // The final fragment gives the exact duration, including a partial last part.
-            const initial = [0, parts];
-            function pump() {
-              if (busy || signal.aborted || buffer.updating) return;
-              let part = initial.shift();
-              if (part === undefined) {
-                if (!buffer.buffered.length) return fail();
-                if (!Number.isFinite(media.duration)) {
-                  media.duration = buffer.buffered.end(
-                    buffer.buffered.length - 1,
-                  );
-                }
-                setDuration(media.duration);
-                const current = Math.min(
-                  parts,
-                  Math.floor(player.currentTime / secondsPerPart) + 1,
-                );
-                for (let n = current; n <= Math.min(parts, current + 1); n++) {
-                  const point = (n - 1) * secondsPerPart + 0.01;
-                  const ranges = buffer.buffered;
-                  let present = false;
-                  for (let i = 0; i < ranges.length; i++) {
-                    if (ranges.start(i) <= point && point < ranges.end(i))
-                      present = true;
-                  }
-                  if (!present) {
-                    part = n;
-                    break;
-                  }
-                }
-              }
-              if (part === undefined) {
-                if (
-                  media.readyState === "open" &&
-                  player.currentTime >= (parts - 1) * secondsPerPart
-                ) {
-                  media.endOfStream();
-                }
-                return;
-              }
-              busy = true;
-              void studentHttp
-                .audioPart(
-                  `/sessions/${sessionId}/recordings/${id}/${part}?term=${term}`,
-                  signal,
-                )
-                .then((data) => {
-                  if (signal.aborted) return;
-                  buffer.appendBuffer(data);
-                  busy = false;
-                })
-                .catch(fail);
-            }
-            buffer.addEventListener("updateend", pump, { signal });
-            player.addEventListener("timeupdate", pump, { signal });
-            player.addEventListener("seeking", pump, { signal });
-            pump();
-          } catch {
-            fail();
+    if (playback.current) return playback.current.toggle();
+    setError("");
+    setLoading(true);
+    playback.current = recordingStream(
+      audio.current!,
+      id,
+      recording,
+      {
+        time: setTime,
+        duration: setDuration,
+        loading: setLoading,
+        playing: setPlaying,
+        error(reason) {
+          playback.current?.dispose();
+          playback.current = null;
+          setPlaying(false);
+          setLoading(false);
+          const status = reason instanceof ApiError ? reason.status : 0;
+          if (status === 401 || status === 403) {
+            setError(
+              tx(
+                "دسترسی به ضبط تأیید نشد. دوباره وارد پنل شوید.",
+                "Access denied. Sign in again.",
+              ),
+            );
+          } else if (status === 404) {
+            setError(
+              tx(
+                "ضبط یا دسترسی این جلسه پیدا نشد. صفحه را تازه کنید.",
+                "Recording or session unavailable. Refresh the page.",
+              ),
+            );
+          } else if (status === 429) {
+            setError(
+              tx(
+                "تعداد درخواست‌ها زیاد است. کمی بعد دوباره تلاش کنید.",
+                "Too many requests. Try again shortly.",
+              ),
+            );
+          } else if (
+            reason instanceof DOMException &&
+            reason.name === "NotAllowedError"
+          ) {
+            setError(
+              tx(
+                "پخش صدا را در مرورگر مجاز کنید.",
+                "Allow audio playback in this browser.",
+              ),
+            );
+          } else if (
+            reason instanceof DOMException &&
+            reason.name === "EncodingError"
+          ) {
+            setError(
+              tx(
+                "مرورگر نتوانست صدای این ضبط را بخواند.",
+                "This browser could not decode the recording.",
+              ),
+            );
+          } else {
+            setError(
+              tx(
+                "دریافت صدا متوقف شد. برای ادامه دوباره تلاش کنید.",
+                "Audio interrupted. Retry to resume.",
+              ) + (status ? " (" + status + ")" : ""),
+            );
           }
         },
-        { once: true, signal },
-      );
-      player.disableRemotePlayback = true;
-      player.src = url;
-    }
-    void player.play().catch((reason) => {
-      if (reason.name !== "AbortError") {
-        cleanup.current();
-        setLoading(false);
-        setError(true);
-      }
-    });
+      },
+      time,
+    );
   }
 
   return (
@@ -168,35 +115,14 @@ export function RecordingPlayer({
       onTouchStart={(event) => event.stopPropagation()}
       onTouchEnd={(event) => event.stopPropagation()}
     >
-      <audio
-        ref={audio}
-        controlsList="nodownload noremoteplayback"
-        onPlaying={() => {
-          setPlaying(true);
-          setLoading(false);
-        }}
-        onWaiting={() => setLoading(true)}
-        onPause={() => {
-          setPlaying(false);
-          setLoading(false);
-        }}
-        onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
-        onEnded={() => {
-          setPlaying(false);
-          setLoading(false);
-        }}
-      />
+      <audio ref={audio} controlsList="nodownload noremoteplayback" />
       <AudioLines className="mx-auto size-10 text-blue-400" aria-hidden />
       <p dir="auto" className="mt-3 truncate font-semibold">
         {title}
       </p>
       <p role="status" className="mt-1 text-xs text-blue-100/70">
-        {error
-          ? tx(
-              "پخش ممکن نشد. اتصال و پشتیبانی مرورگر را بررسی کنید.",
-              "Check your connection and browser support.",
-            )
-          : tx("ضبط جلسه · پخش آنلاین", "Session recording · Online playback")}
+        {error ||
+          tx("ضبط جلسه · پخش آنلاین", "Session recording · Online playback")}
       </p>
       <div
         dir="ltr"
@@ -213,7 +139,7 @@ export function RecordingPlayer({
           aria-label={tx("زمان پخش", "Playback position")}
           className="h-6 min-w-0 flex-1 cursor-pointer accent-blue-500"
           onChange={(event) => {
-            audio.current!.currentTime = Number(event.target.value);
+            playback.current?.seek(Number(event.target.value));
             setTime(Number(event.target.value));
           }}
         />

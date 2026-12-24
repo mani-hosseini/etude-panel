@@ -354,13 +354,41 @@ export function createApiRequester(store: TokenStore) {
     refreshAccessToken,
     upload,
     audioPart: async (path: string, signal: AbortSignal) => {
-      const response = await authorizedFetch(
-        path, { signal, headers: { Accept: "audio/mp4" } }, true,
-      );
-      if (!response.ok || !response.headers.get("content-type")?.startsWith("audio/mp4")) {
-        throw new Error("Recording unavailable");
+      for (let attempt = 0; ; attempt++) {
+        if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
+        const request = new AbortController();
+        const cancel = () => request.abort();
+        signal.addEventListener("abort", cancel, { once: true });
+        const timer = setTimeout(cancel, 15000);
+        try {
+          const response = await authorizedFetch(
+            path,
+            { signal: request.signal, headers: { Accept: "audio/mp4" } },
+            true,
+          );
+          if (!response.ok) {
+            throw new ApiError(response.status, "AUDIO_PART", "دریافت صدا انجام نشد.");
+          }
+          const data = await response.arrayBuffer();
+          // A proxy can change the MIME type. Check the ISO BMFF box itself.
+          const type = String.fromCharCode(...new Uint8Array(data.slice(4, 8)));
+          if (!["ftyp", "styp", "sidx", "moof"].includes(type)) {
+            throw new ApiError(502, "INVALID_AUDIO", "پاسخ صوتی نامعتبر است.");
+          }
+          return data;
+        } catch (error) {
+          if (signal.aborted) throw error;
+          const status = error instanceof ApiError ? error.status : 0;
+          if (attempt >= 2 || (status > 0 && !isTransientStatus(status) && status !== 408)) {
+            throw error;
+          }
+          const delay = (status === 429 ? 1500 : 350) * (attempt + 1);
+          await new Promise((resolve) => setTimeout(resolve, delay));
+        } finally {
+          clearTimeout(timer);
+          signal.removeEventListener("abort", cancel);
+        }
       }
-      return response.arrayBuffer();
     },
     download: async (path: string): Promise<Blob> => {
       let response: Response;

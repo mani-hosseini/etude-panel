@@ -112,6 +112,46 @@ describe("session refresh", () => {
     }
   });
 
+  it("retries a transient audio failure with the same authorization", async () => {
+    const api = createApiRequester(createStore().store);
+    let calls = 0;
+    globalThis.fetch = async (_, options) => {
+      assert.equal(new Headers(options?.headers).get("Authorization"), "Bearer access-old");
+      if (++calls === 1) return new Response(null, { status: 503 });
+      return new Response("0000stypdata", { headers: { "Content-Type": "application/octet-stream" } });
+    };
+    const part = await api.audioPart("/recordings/1", new AbortController().signal);
+    assert.equal(new TextDecoder().decode(part), "0000stypdata");
+    assert.equal(calls, 2);
+  });
+
+  it("never retries private recording denials or missing fragments", async () => {
+    const api = createApiRequester(createStore().store);
+    for (const status of [403, 404]) {
+      let calls = 0;
+      globalThis.fetch = async () => {
+        calls++;
+        return new Response(null, { status });
+      };
+      await assert.rejects(api.audioPart("/recordings/1", new AbortController().signal), { status });
+      assert.equal(calls, 1);
+    }
+  });
+
+  it("cancels the in-flight audio request when leaving the player", async () => {
+    const api = createApiRequester(createStore().store);
+    const controller = new AbortController();
+    let calls = 0;
+    globalThis.fetch = (_, options) => new Promise<Response>((_, reject) => {
+      calls++;
+      options?.signal?.addEventListener("abort", () => reject(new DOMException("Cancelled", "AbortError")));
+    });
+    const request = api.audioPart("/recordings/1", controller.signal);
+    controller.abort();
+    await assert.rejects(request, { name: "AbortError" });
+    assert.equal(calls, 1);
+  });
+
   it("single-flights concurrent refresh calls", async () => {
     let refreshCalls = 0;
     globalThis.fetch = (async (input: RequestInfo | URL) => {
