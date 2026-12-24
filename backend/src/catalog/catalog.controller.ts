@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Query } from '@nestjs/common';
+import { Body, Controller, Get, Header, ParseIntPipe, ParseUUIDPipe, Param, Patch, Query } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import {
   ApiBearerAuth,
@@ -111,6 +111,20 @@ export class CatalogController {
       query.courseId,
       query.term,
     );
+  }
+
+  @Get('sessions/:id/recordings/:attachmentId/:part')
+  @Header('Cache-Control', 'private, no-store, no-transform')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @ApiOperation({ summary: 'پخش بخش صوتی ضبط جلسه' })
+  getRecordingPart(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @Param('part', ParseIntPipe) part: number,
+    @Query() query: CourseScopedQueryDto,
+  ) {
+    return this.catalog.getRecordingPart(user.id, id, attachmentId, part, query.term);
   }
 
   @Get('sessions/:id/exercises')

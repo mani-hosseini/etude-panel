@@ -79,6 +79,36 @@ type TokenStore = {
 
 const REFRESH_TIMEOUT_MS = 15_000;
 
+type UploadProgress = (percent: number) => void;
+
+// Only uploads requesting byte progress need XHR. Keep auth and refresh in authorizedFetch.
+function sendUpload(
+  url: string,
+  method: string,
+  headers: Headers,
+  body: FormData,
+  onProgress: UploadProgress,
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(Math.floor((event.loaded / event.total) * 100));
+      }
+    };
+    xhr.upload.onload = () => onProgress(100);
+    xhr.onerror = xhr.onabort = xhr.ontimeout = () => reject(new Error("Upload failed"));
+    xhr.onload = () => {
+      if (!xhr.status) return reject(new Error("No response"));
+      resolve(new Response(xhr.responseText || null, { status: xhr.status }));
+    };
+    xhr.open(method, url);
+    headers.forEach((value, name) => xhr.setRequestHeader(name, value));
+    onProgress(0);
+    xhr.send(body);
+  });
+}
+
 export async function parseResponseData<T>(response: Response): Promise<{
   data: T;
   meta?: PaginationMeta;
@@ -219,6 +249,7 @@ export function createApiRequester(store: TokenStore) {
     path: string,
     init: RequestInit,
     useAuth: boolean,
+    onProgress?: UploadProgress,
   ): Promise<Response> {
     const headers = new Headers(init.headers);
     if (!headers.has("Accept")) headers.set("Accept", "application/json");
@@ -227,7 +258,11 @@ export function createApiRequester(store: TokenStore) {
     if (token) headers.set("Authorization", `Bearer ${token}`);
 
     const url = `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
-    let response = await fetch(url, { ...init, headers, cache: "no-store" });
+    const send = () =>
+      onProgress && init.body instanceof FormData
+        ? sendUpload(url, init.method ?? "POST", headers, init.body, onProgress)
+        : fetch(url, { ...init, headers, cache: "no-store" });
+    let response = await send();
 
     if (response.status === 401 && useAuth) {
       const accessAtStart = store.getAccess();
@@ -244,7 +279,7 @@ export function createApiRequester(store: TokenStore) {
         }
         if (nextToken) {
           headers.set("Authorization", `Bearer ${nextToken}`);
-          response = await fetch(url, { ...init, headers, cache: "no-store" });
+          response = await send();
           if (response.status !== 401) return response;
           expireSession("retry_unauthorized");
         }
@@ -288,7 +323,7 @@ export function createApiRequester(store: TokenStore) {
   async function upload<T>(
     path: string,
     formData: FormData,
-    options: { method?: string; auth?: boolean } = {},
+    options: { method?: string; auth?: boolean; onProgress?: UploadProgress } = {},
   ): Promise<T> {
     const useAuth = options.auth !== false;
     let response: Response;
@@ -300,6 +335,7 @@ export function createApiRequester(store: TokenStore) {
           body: formData,
         },
         useAuth,
+        options.onProgress,
       );
     } catch (error) {
       if (error instanceof ApiError) throw error;
@@ -317,6 +353,15 @@ export function createApiRequester(store: TokenStore) {
     },
     refreshAccessToken,
     upload,
+    audioPart: async (path: string, signal: AbortSignal) => {
+      const response = await authorizedFetch(
+        path, { signal, headers: { Accept: "audio/mp4" } }, true,
+      );
+      if (!response.ok || !response.headers.get("content-type")?.startsWith("audio/mp4")) {
+        throw new Error("Recording unavailable");
+      }
+      return response.arrayBuffer();
+    },
     download: async (path: string): Promise<Blob> => {
       let response: Response;
       try {

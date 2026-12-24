@@ -173,13 +173,17 @@ export const adminCourseApi = {
       `/admin/sessions/${sessionId}/attachments`,
     ),
 
-  uploadAttachment: (sessionId: string, file: File, caption?: string) => {
-    const formData = new FormData();
-    formData.append("file", file);
-    if (caption?.trim()) formData.append("caption", caption.trim());
+  uploadAttachment: (
+    sessionId: string,
+    file: File,
+    caption?: string,
+    onProgress?: (percent: number) => void,
+  ) => {
+    const formData = fileUploadFormData(file, { caption });
     return adminHttp.upload<AdminAttachment>(
       `/admin/sessions/${sessionId}/attachments`,
       formData,
+      { onProgress },
     );
   },
 

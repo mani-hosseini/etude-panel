@@ -1,3 +1,4 @@
+import { RECORDING_MIME, recordingPrefix } from '../uploads/recording-key';
 import {
   ConflictException,
   ForbiddenException,
@@ -336,6 +337,33 @@ export async function getSessionSlides(this: CatalogService,
   }
 
 
+export async function getRecordingPart(this: CatalogService,
+    userId: string, sessionId: string, attachmentId: string, part: number, term?: number,
+  ) {
+    const course = await this.findCourseForSession(userId, sessionId);
+    if (!course.isActive) throw new NotFoundException();
+    const session = await this.findSession(course.id, sessionId);
+    const selected = await this.resolveCourseTerm(userId, course.id, term);
+    if (courseUnlocksByClassHeld(course)) {
+      const attendance = await this.sessionAttendanceForStudent(userId, [session.id], selected);
+      if (!classWasHeld(attendance.get(session.id)?.status)) throw new NotFoundException();
+    } else {
+      await this.assertSessionVisible(userId, session, course, selected);
+    }
+    const attachment = await this.prisma.sessionAttachment.findFirst({
+      where: { id: attachmentId, sessionId, mimeType: RECORDING_MIME },
+      select: { path: true },
+    });
+    if (!attachment?.path.startsWith(recordingPrefix(course.id, sessionId) + attachmentId + '/')) {
+      throw new NotFoundException();
+    }
+    const row = await this.prisma.storedFile.findUnique({
+      where: { key: attachment.path + part }, select: { data: true },
+    });
+    if (!row) throw new NotFoundException();
+    return new StreamableFile(Buffer.from(row.data), { type: RECORDING_MIME, disposition: 'inline' });
+  }
+
 export async function getSessionAttachments(this: CatalogService, 
     userId: string,
     idOrNumber: string,
@@ -367,7 +395,11 @@ export async function getSessionAttachments(this: CatalogService,
       total: attachments.length,
       attachments: attachments.map((attachment) => ({
         id: attachment.id,
-        path: attachment.path,
+        path: attachment.mimeType === RECORDING_MIME ? '' : attachment.path,
+        recording: attachment.mimeType === RECORDING_MIME ? {
+          sessionId: session.id, term: selectedTerm,
+          parts: Number(attachment.path.split('/').slice(-2)[0]),
+        } : undefined,
         caption: attachment.caption ?? undefined,
         filename: attachment.filename,
         mimeType: attachment.mimeType,

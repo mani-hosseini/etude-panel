@@ -145,7 +145,7 @@ export class AdminCatalogController {
   }
 
   @Post('sessions/:sessionId/attachments')
-  @ApiOperation({ summary: 'آپلود عکس پیوست جلسه' })
+  @ApiOperation({ summary: 'آپلود عکس یا ضبط جلسه (MP3، MP4 یا M4A)' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -165,7 +165,7 @@ export class AdminCatalogController {
     @Body() body?: UploadAttachmentDto,
   ) {
     if (!file) {
-      throw new BadRequestException('فایل تصویر ارسال نشده است.');
+      throw new BadRequestException('فایل پیوست ارسال نشده است.');
     }
     return this.adminCatalog.createAttachment(
       sessionId,

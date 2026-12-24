@@ -203,6 +203,7 @@ export type ApiSlide = {
 };
 
 export type SessionAttachment = {
+  recording?: { sessionId: string; term: number; parts: number };
   id: string;
   path: string;
   caption?: string;

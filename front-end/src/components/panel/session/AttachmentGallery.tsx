@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordingPlayer } from "./RecordingPlayer";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, ArrowRight, Images, Maximize2, X } from "lucide-react";
@@ -119,7 +120,7 @@ export function AttachmentGallery({
       </header>
 
       <main className="relative z-10 min-h-0 flex-1">
-        {total === 0 || !src ? (
+        {!item || (!src && !item.recording) ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
             <span className="grid size-14 place-items-center rounded-2xl bg-white/6 text-white/70">
               <Images className="size-6" />
@@ -142,25 +143,29 @@ export function AttachmentGallery({
               exit="exit"
               className="absolute inset-0 flex items-center justify-center px-3 py-3 sm:px-6"
             >
-              <RemoteImg
-                src={src}
-                alt={caption}
-                className="max-h-full max-w-full rounded-2xl object-contain shadow-[0_24px_80px_-32px_rgba(0,0,0,0.8)]"
-                fallback={
-                  <div className="flex max-w-md flex-col items-center gap-3 px-6 text-center">
-                    <span className="grid size-14 place-items-center rounded-2xl bg-white/6 text-white/70">
-                      <Images className="size-6" />
-                    </span>
-                    <p className="text-sm text-white/80">{caption}</p>
-                    <p className="text-xs leading-6 text-white/50">
-                      {tx(
-                        "این فایل روی سرور پیدا نشد. از پنل ادمین دوباره آپلود کنید.",
-                        "This file was not found on the server. Upload it again from the admin panel.",
-                      )}
-                    </p>
-                  </div>
-                }
-              />
+              {item.recording ? (
+                <RecordingPlayer key={item.recording.term} id={item.id} recording={item.recording} title={caption} />
+              ) : src ? (
+                <RemoteImg
+                  src={src}
+                  alt={caption}
+                  className="max-h-full max-w-full rounded-2xl object-contain shadow-[0_24px_80px_-32px_rgba(0,0,0,0.8)]"
+                  fallback={
+                    <div className="flex max-w-md flex-col items-center gap-3 px-6 text-center">
+                      <span className="grid size-14 place-items-center rounded-2xl bg-white/6 text-white/70">
+                        <Images className="size-6" />
+                      </span>
+                      <p className="text-sm text-white/80">{caption}</p>
+                      <p className="text-xs leading-6 text-white/50">
+                        {tx(
+                          "این فایل روی سرور پیدا نشد. از پنل ادمین دوباره آپلود کنید.",
+                          "This file was not found on the server. Upload it again from the admin panel.",
+                        )}
+                      </p>
+                    </div>
+                  }
+                />
+              ) : null}
             </motion.section>
           </AnimatePresence>
         )}
@@ -174,7 +179,7 @@ export function AttachmentGallery({
           <DeckNavArrow
             onClick={prev}
             disabled={index === 0 || total <= 1}
-            label={tx("عکس قبلی", "Previous photo")}
+            label={tx("پیوست قبلی", "Previous attachment")}
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-center gap-1.5">
@@ -197,7 +202,7 @@ export function AttachmentGallery({
           <DeckNavArrow
             onClick={next}
             disabled={index >= total - 1 || total <= 1}
-            label={tx("عکس بعدی", "Next photo")}
+            label={tx("پیوست بعدی", "Next attachment")}
             flip
           />
         </div>

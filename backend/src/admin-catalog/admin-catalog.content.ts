@@ -1,3 +1,7 @@
+import { randomUUID } from 'node:crypto';
+import { recordingFormat } from './attachment-upload';
+import { encodeRecording } from './recording';
+import { RECORDING_MIME, recordingPrefix } from '../uploads/recording-key';
 import {
   BadRequestException,
   ConflictException,
@@ -181,20 +185,59 @@ export async function listAttachments(this: AdminCatalogService, sessionId: stri
   }
 
 
+// Concurrent uploads may finish encoding together. Allocate order inside the insert transaction.
+async function nextAttachmentOrder(tx: Prisma.TransactionClient, sessionId: string) {
+  await tx.$queryRaw`SELECT id FROM "CourseSession" WHERE id = ${sessionId}::uuid FOR UPDATE`;
+  const result = await tx.sessionAttachment.aggregate({
+    where: { sessionId },
+    _max: { sortOrder: true },
+  });
+  return (result._max.sortOrder ?? 0) + 1;
+}
+
 export async function createAttachment(this: AdminCatalogService, 
     sessionId: string,
     file: Express.Multer.File,
     caption?: string,
     originalName?: string,
   ) {
-    await this.ensureSession(sessionId);
-    const maxOrder = await this.prisma.sessionAttachment.aggregate({
-      where: { sessionId },
-      _max: { sortOrder: true },
-    });
+    const session = await this.ensureSession(sessionId);
+    const format = recordingFormat(file);
+    if (format) {
+      const parts = await encodeRecording(file.buffer, format);
+      const id = randomUUID();
+      const path = recordingPrefix(session.courseId, session.id) + id + '/' + (parts.length - 1) + '/';
+      const attachment = await this.prisma.$transaction(async (tx) => {
+        const row = await tx.sessionAttachment.create({
+          data: {
+            id, sessionId, path, mimeType: RECORDING_MIME,
+            filename: sanitizeUploadOriginalName(originalName || file.originalname, `ضبط جلسه.${format}`),
+            size: parts.reduce((sum, part) => sum + part.length, 0),
+            caption: caption?.trim() || null,
+            sortOrder: await nextAttachmentOrder(tx, session.id),
+          },
+        });
+        for (let i = 0; i < parts.length; i += 16) {
+          await tx.storedFile.createMany({
+            data: parts.slice(i, i + 16).map((part, index) => ({
+              key: path + (i + index), mimeType: RECORDING_MIME,
+              size: part.length, data: new Uint8Array(part),
+            })),
+          });
+        }
+        return row;
+      }, { timeout: 30000 });
+      return this.mapAttachment(attachment);
+    }
+    if (file.buffer.toString('ascii', 4, 8) === 'ftyp' || file.buffer.toString('ascii', 0, 3) === 'ID3') {
+      throw new BadRequestException('ضبط را با پسوند MP3، MP4 یا M4A ارسال کنید.');
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      throw new BadRequestException('حداکثر حجم تصویر ۱۰ مگابایت است.');
+    }
     const stored = await this.uploads.save('attachments', file);
     try {
-      const attachment = await this.prisma.sessionAttachment.create({
+      const attachment = await this.prisma.$transaction(async (tx) => tx.sessionAttachment.create({
         data: {
           sessionId,
           path: stored.path,
@@ -205,9 +248,9 @@ export async function createAttachment(this: AdminCatalogService,
           mimeType: stored.mimeType,
           size: stored.size,
           caption: caption?.trim() || null,
-          sortOrder: (maxOrder._max.sortOrder ?? 0) + 1,
+          sortOrder: await nextAttachmentOrder(tx, session.id),
         },
-      });
+      }));
       return this.mapAttachment(attachment);
     } catch (error) {
       await this.uploads.remove(stored.path);
@@ -232,6 +275,13 @@ export async function updateAttachment(this: AdminCatalogService, id: string, dt
 
 export async function deleteAttachment(this: AdminCatalogService, id: string) {
     const existing = await this.ensureAttachment(id);
+    if (existing.mimeType === RECORDING_MIME && existing.path.startsWith('recordings/')) {
+      await this.prisma.$transaction([
+        this.prisma.sessionAttachment.delete({ where: { id } }),
+        this.prisma.storedFile.deleteMany({ where: { key: { startsWith: existing.path } } }),
+      ]);
+      return { deleted: true };
+    }
     await this.prisma.sessionAttachment.delete({ where: { id } });
     await this.uploads.remove(existing.path);
     return { deleted: true };
@@ -505,7 +555,7 @@ export function mapAttachment(this: AdminCatalogService, attachment: {
     return {
       id: attachment.id,
       sessionId: attachment.sessionId,
-      path: attachment.path,
+      path: attachment.mimeType === RECORDING_MIME ? '' : attachment.path,
       filename: attachment.filename,
       mimeType: attachment.mimeType,
       size: attachment.size,

@@ -426,7 +426,7 @@ export function SessionDetailPage({
             },
             {
               id: "attachments",
-              label: tx("فایل و عکس‌های پیوست", "Files and photos"),
+              label: tx("عکس و ضبط جلسه", "Photos and recordings"),
               value:
                 attachments.length > 0
                   ? fill(

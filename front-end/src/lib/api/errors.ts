@@ -56,6 +56,14 @@ export function toAudienceMessage(
     return "";
   }
 
+  if (status === 413 || code === "PAYLOAD_TOO_LARGE") {
+    return pick(
+      locale,
+      "حجم فایل از سقف مجاز سرور بیشتر است. فایل کوچک‌تری انتخاب کنید یا تنظیمات آپلود سرور را بررسی کنید.",
+      "The upload exceeds the server limit. Choose a smaller file or check the server upload settings.",
+    );
+  }
+
   const trimmed = raw.trim();
   if (locale === "fa" && EXACT_MAP[trimmed] !== undefined) {
     return EXACT_MAP[trimmed];
@@ -75,14 +83,6 @@ export function toAudienceMessage(
     }
     if (locale === "en") return "Sign-in isn’t valid.";
     return trimmed || "ورود نامعتبر است.";
-  }
-
-  if (status === 413 || code === "PAYLOAD_TOO_LARGE") {
-    return pick(
-      locale,
-      "حجم فایل حداکثر ۱۰ مگابایت باشد.",
-      "The file must be 10 MB or smaller.",
-    );
   }
 
   if (status === 404 || code === "NOT_FOUND") {

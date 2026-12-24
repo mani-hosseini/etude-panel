@@ -71,6 +71,47 @@ describe("session refresh", () => {
     stopSessionSyncBus();
   });
 
+  it("keeps authorization and progress when an upload needs a token refresh", async () => {
+    const original = globalThis.XMLHttpRequest;
+    const tokens: string[] = [];
+    const progress: number[] = [];
+    const form = new FormData();
+    class UploadRequest {
+      upload = { onprogress: (event: Partial<ProgressEvent>) => void event, onload: () => {} };
+      status = 0;
+      responseText = "";
+      onload = () => {};
+      open() {}
+      setRequestHeader(name: string, value: string) {
+        if (name === "authorization") tokens.push(value);
+      }
+      send(body: FormData) {
+        assert.equal(body, form);
+        this.upload.onprogress({ lengthComputable: true, loaded: 1, total: 2 });
+        this.upload.onload();
+        this.status = tokens.length === 1 ? 401 : 201;
+        this.responseText = JSON.stringify({ success: true, data: "saved" });
+        this.onload();
+      }
+    }
+    globalThis.XMLHttpRequest = UploadRequest as unknown as typeof XMLHttpRequest;
+    globalThis.fetch = async () => jsonResponse(200, {
+      success: true,
+      data: { accessToken: "access-new", refreshToken: "refresh-new" },
+    });
+    try {
+      const api = createApiRequester(createStore().store);
+      const result = await api.upload("/attachments", form, {
+        onProgress: (percent) => progress.push(percent),
+      });
+      assert.equal(result, "saved");
+      assert.deepEqual(tokens, ["Bearer access-old", "Bearer access-new"]);
+      assert.deepEqual(progress, [0, 50, 100, 0, 50, 100]);
+    } finally {
+      globalThis.XMLHttpRequest = original;
+    }
+  });
+
   it("single-flights concurrent refresh calls", async () => {
     let refreshCalls = 0;
     globalThis.fetch = (async (input: RequestInfo | URL) => {

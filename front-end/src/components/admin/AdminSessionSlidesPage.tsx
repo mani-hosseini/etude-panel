@@ -266,7 +266,7 @@ export function AdminSessionSlidesPage({
             })}
           </TabsTrigger>
           <TabsTrigger value="attachments">
-            {fill(tx("فایل و عکس‌های پیوست ({count})", "Files and photos ({count})"), {
+            {fill(tx("عکس و ضبط جلسه ({count})", "Photos and recordings ({count})"), {
               count: digits(session.attachmentCount ?? 0),
             })}
           </TabsTrigger>
@@ -312,7 +312,7 @@ export function AdminSessionSlidesPage({
         </TabsContent>
 
         <TabsContent value="attachments">
-          <SessionAttachmentsPanel sessionId={sessionId} courseSlug={slug} />
+          <SessionAttachmentsPanel key={sessionId} sessionId={sessionId} courseSlug={slug} />
         </TabsContent>
 
         <TabsContent value="exercises">

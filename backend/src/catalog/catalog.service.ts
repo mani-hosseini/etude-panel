@@ -6,6 +6,7 @@ import {
   listSessions,
   getSession,
   getSessionSlides,
+  getRecordingPart,
   getSessionAttachments,
   getSessionExercises,
   findPrimaryCourse,
@@ -51,6 +52,7 @@ export class CatalogService {
   declare listSessions: typeof listSessions;
   declare getSession: typeof getSession;
   declare getSessionSlides: typeof getSessionSlides;
+  declare getRecordingPart: typeof getRecordingPart;
   declare getSessionAttachments: typeof getSessionAttachments;
   declare getSessionExercises: typeof getSessionExercises;
   declare findPrimaryCourse: typeof findPrimaryCourse;
@@ -90,6 +92,7 @@ Object.assign(CatalogService.prototype, {
   listSessions,
   getSession,
   getSessionSlides,
+  getRecordingPart,
   getSessionAttachments,
   getSessionExercises,
   findPrimaryCourse,

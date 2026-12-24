@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "12mb",
     },
-    proxyClientMaxBodySize: "12mb",
+    proxyClientMaxBodySize: "66mb",
   },
   async headers() {
     return [

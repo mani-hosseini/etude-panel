@@ -1,3 +1,4 @@
+import { recordingPrefix } from '../uploads/recording-key';
 import {
   BadRequestException,
   ConflictException,
@@ -290,7 +291,12 @@ export async function updateCourse(this: AdminCatalogService, id: string, dto: U
 
 export async function deleteCourse(this: AdminCatalogService, id: string) {
     await this.ensureCourse(id);
-    await this.prisma.course.delete({ where: { id } });
+    await this.prisma.$transaction([
+      this.prisma.course.delete({ where: { id } }),
+      this.prisma.storedFile.deleteMany({
+        where: { key: { startsWith: recordingPrefix(id) } },
+      }),
+    ]);
     return { deleted: true };
   }
 
@@ -396,7 +402,12 @@ export async function deleteSession(this: AdminCatalogService, id: string) {
       where: { id },
     });
     if (!existing) throw new NotFoundException('جلسه یافت نشد.');
-    await this.prisma.courseSession.delete({ where: { id } });
+    await this.prisma.$transaction([
+      this.prisma.courseSession.delete({ where: { id } }),
+      this.prisma.storedFile.deleteMany({
+        where: { key: { startsWith: recordingPrefix(existing.courseId, id) } },
+      }),
+    ]);
     await this.syncSessionsTotal(existing.courseId);
     return { deleted: true };
   }
