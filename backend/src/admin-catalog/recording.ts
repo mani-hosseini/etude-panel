@@ -41,8 +41,6 @@ export async function encodeRecording(
           '-map_metadata',
           '-1',
           '-vn',
-          '-t',
-          '1801',
           '-af',
           'asetpts=N/SR/TB',
           '-c:a',
@@ -63,7 +61,7 @@ export async function encodeRecording(
           '$Number$.m4s',
           'manifest.mpd',
         ],
-        { cwd, timeout: 120000, killSignal: 'SIGKILL' },
+        { cwd },
       );
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
@@ -74,10 +72,8 @@ export async function encodeRecording(
     const names = (await readdir(cwd)).filter((name) =>
       /^\d+\.m4s$/.test(name),
     );
-    if (!names.length || names.length > 225) {
-      throw new BadRequestException(
-        'ضبط باید صدا داشته باشد و کوتاه‌تر از ۳۰ دقیقه باشد.',
-      );
+    if (!names.length) {
+      throw new BadRequestException('ضبط باید صدای قابل پخش داشته باشد.');
     }
     const parts = [await readFile(join(cwd, '0.mp4'))];
     for (let i = 1; i <= names.length; i++) {

@@ -59,7 +59,7 @@ export function AdminLoginForm() {
   });
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center bg-[#eef1f8] px-4 py-10">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-[#eef1f8] px-4 py-14">
       <LoginInstallAlert />
       <div className="absolute end-4 top-4">
         <LanguageSwitcher />

@@ -170,8 +170,8 @@ export function SessionAttachmentsPanel({
         </Label>
         <p className="mt-1 text-xs text-slate-500">
           {tx(
-            "عکس JPG، PNG، WEBP یا GIF تا ۱۰ مگابایت. ضبط MP3، MP4 یا M4A تا ۶۴ مگابایت و کمتر از ۳۰ دقیقه. فقط صدا برای پخش آنلاین ذخیره می‌شود.",
-            "JPG, PNG, WEBP or GIF up to 10 MB. MP3, MP4 or M4A up to 64 MB and under 30 minutes. Only audio is stored for online playback.",
+            "عکس JPG، PNG، WEBP یا GIF تا ۱۰ مگابایت. ضبط MP3، MP4 یا M4A تا ۶۴ مگابایت بدون محدودیت زمانی. فقط صدا برای پخش آنلاین ذخیره می‌شود.",
+            "JPG, PNG, WEBP or GIF up to 10 MB. MP3, MP4 or M4A up to 64 MB with no duration limit. Only audio is stored for online playback.",
           )}
         </p>
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
